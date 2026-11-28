@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.0.5 — 2026-11-29
+
+### 新增
+- **导出 `.pptx`**：`bundle/app/export.js` 用 `layouts.js` 的同一份几何生成幻灯片（13.333×7.5）
+  - 5 种版式 → 文本框/形状/图位空框；主题色进背景与文字
+  - 备注写入 notesSlide；文件名清洗非法字符
+- `bundle/vendor/pptxgen.bundle.js`（自托管，CSP 允许）
+- 导出按钮接通，浏览器直接下载；`docs/samples/demo-deck.pptx` 可样例
+- `tools/e2e-export.mjs`：真实浏览器点导出 → 文件落地 → 自家解析器校验
+- 几何一致性测试：pptx 里的坐标（EMU）与字号必须等于 `layouts.js` 的值
+
+### 修复
+- `layouts.js` 的 `text()` 被误改导致语法破坏（已恢复并补 `roleText` 导出）
+
+### 证据
+- 导出：6 页 / 85KB，解析回来页数与文本一致，坐标误差 ≤ 2 EMU
+- 测试：core 17 / pptx 11 / diff 4 / layouts 9 / pipeline 10 / export 5 / smoke 10 / e2e-gen 6 / e2e-export 6
+
 ## v0.0.4 — 2026-11-29
 
 ### 新增

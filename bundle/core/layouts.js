@@ -71,6 +71,15 @@ function text(role, box, opts) {
  * 页面 → 有几何的块列表。
  * 返回 { widthIn, heightIn, bg, fg, muted, accent, blocks[] }
  */
+export function roleText(page, role) {
+  if (role === 'title') return page.title || '';
+  if (role === 'lead') return page.lead || '';
+  if (role === 'kicker') return page.kicker || '';
+  if (role === 'subtitle') return page.subtitle || '';
+  if (role === 'meta') return page.meta || '';
+  return '';
+}
+
 export function deriveBlocks(page, themeName = 'biz') {
   const t = themeOf(themeName);
   const layout = LAYOUTS.includes(page.layoutHint) ? page.layoutHint : 'text-only';

@@ -5,6 +5,7 @@ import { mountBoard } from './board.js';
 import { renderOutline, renderThumbs } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken } from './pipeline.js';
+import { downloadPresentation } from './export.js';
 import { esc } from './util.js';
 
 const DEMO = [
@@ -232,10 +233,22 @@ document.getElementById('modeSeg').addEventListener('click', (e) => {
   render();
 });
 document.getElementById('undoBtn').addEventListener('click', () => actions.doUndo());
-document.getElementById('exportBtn').addEventListener('click', () => {
-  document
-    .getElementById('chatLog')
-    .insertAdjacentHTML('beforeend', '<div class="msg note">导出还没接（M5）。</div>');
+document.getElementById('exportBtn').addEventListener('click', async () => {
+  if (state.busy) {
+    chatNote('正在生成内容，写完再导出。');
+    return;
+  }
+  if (!window.PptxGenJS) {
+    chatNote('导出库没加载（vendor/pptxgen.bundle.js）。');
+    return;
+  }
+  const note = chatNote('正在打包 pptx…');
+  try {
+    const name = await downloadPresentation(snapshot(state.session), window.PptxGenJS);
+    note.textContent = `已导出：${name}`;
+  } catch (e) {
+    note.textContent = `导出失败：${e.message}`;
+  }
 });
 
 window.addEventListener('keydown', (e) => {

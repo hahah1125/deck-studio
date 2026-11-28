@@ -5,7 +5,10 @@
   "type": "module",
   "description": "AI 做 PPT 的 Anna App：本体 + MCP 工具 + 技能 + 看板 UI",
   "scripts": {
-    "test": "node test/core.test.js && node test/pptx.test.js && node test/diff.test.js && node test/layouts.test.js && node test/pipeline.test.js",
+    "test": "node test/core.test.js && node test/pptx.test.js && node test/diff.test.js && node test/layouts.test.js && node test/pipeline.test.js && node test/export.test.js",
     "demo": "node scripts/agent-demo.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "^3.12.0"
   }
 }
