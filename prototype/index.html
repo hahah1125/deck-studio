@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deck Studio · 交互原型</title>
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="spark">◆</span>
+    <span class="brand-name">Deck Studio</span>
+    <span class="badge">prototype</span>
+  </div>
+
+  <div class="topic">
+    <input id="topic" autocomplete="off" placeholder="一句话主题，例如：给管理层汇报 Q4 增长策略" />
+    <button id="genBtn" class="primary">生成</button>
+  </div>
+
+  <div class="actions">
+    <div class="themes" id="themes"></div>
+    <button id="exportBtn" class="ghost" title="M1 接入 pptxgenjs 后可用">导出 .pptx</button>
+  </div>
+</header>
+
+<main>
+  <aside class="rail" id="rail" aria-label="页面轨道"></aside>
+
+  <section class="stage-wrap">
+    <div class="stage-meta">
+      <span id="pageLabel">第 1 / 1 页</span>
+      <span id="modeChip" class="chip">演示模式</span>
+    </div>
+    <div class="stage-outer">
+      <div class="stage" id="stage"></div>
+    </div>
+    <div class="hint">双击文字可直接改 · 选中某块文字后，右侧的指令会作用在它上面</div>
+  </section>
+
+  <aside class="chat">
+    <div class="chat-log" id="chatLog"></div>
+    <div class="focus-chip hidden" id="focusChip"></div>
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="说说你想怎么改，比如：把第 3 页改成对比表"></textarea>
+      <button id="sendBtn" class="primary">发送</button>
+    </div>
+  </aside>
+</main>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "deck-studio-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "本地交互原型：对话 + 画布 + 页面轨道，模型调用走本地代理",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "jsdom": "^24.1.3"
+  }
+}
