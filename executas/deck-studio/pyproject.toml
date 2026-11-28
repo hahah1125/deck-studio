@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tool-dev-deck-studio"
+version = "0.1.0"
+description = "Executa for the deck-studio Anna App"
+requires-python = ">=3.10"
+
+[project.scripts]
+"tool-dev-deck-studio" = "deck_studio_plugin:main"
+
+[tool.setuptools]
+py-modules = ["deck_studio_plugin"]
