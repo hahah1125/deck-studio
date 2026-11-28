@@ -6,6 +6,7 @@ import { renderOutline, renderThumbs } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken } from './pipeline.js';
 import { downloadPresentation } from './export.js';
+import { loadLibrary, loadDeck, saveDeck } from './storage.js';
 import { esc } from './util.js';
 
 const DEMO = [
@@ -62,7 +63,7 @@ const savePrefs = () => {
 };
 
 const state = {
-  session: buildDemo(),
+  session: null,
   active: Number(params.get('p') ?? prefs.active ?? 0),
   view: params.get('view') || (prefs.view === 'slides' ? 'slides' : 'board'),
   mode: params.get('mode') || (prefs.mode === 'step' ? 'step' : 'one-shot'),
@@ -71,6 +72,26 @@ const state = {
   token: null,
   client: createClient(),
 };
+
+/** 启动：优先恢复上次的稿子；没有就建一份演示数据并落盘 */
+state.session = (() => {
+  if (params.get('fresh')) {
+    try {
+      localStorage.clear();
+    } catch {
+      /* 忽略 */
+    }
+  }
+  const lib = loadLibrary();
+  const wantId = params.get('d') || lib[0]?.id;
+  const loaded = wantId ? loadDeck(wantId) : null;
+  if (loaded && loaded.pages) return loaded;
+  const demo = buildDemo();
+  saveDeck(demo);
+  return demo;
+})();
+
+const persist = () => saveDeck(state.session);
 
 const chatLog = () => document.getElementById('chatLog');
 const pushMsg = (role, text) => {
@@ -85,7 +106,8 @@ const pushMsg = (role, text) => {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.4</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.6</span></div>
+    <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
       <div class="seg" id="viewSeg" role="group" aria-label="视图">
@@ -132,6 +154,7 @@ const actions = {
   updateBlock(pageIndex, block, value) {
     try {
       applyOp(state.session, { type: 'update_block', pageIndex, block, value }, { actor: 'user' });
+      persist();
       render();
     } catch (e) {
       console.warn('编辑被拒绝:', e.message);
@@ -142,6 +165,7 @@ const actions = {
     try {
       applyOp(state.session, { type: 'reorder', from, to }, { actor: 'user' });
       state.active = to;
+      persist();
       render();
     } catch (e) {
       console.warn('排序失败:', e.message);
@@ -149,10 +173,12 @@ const actions = {
   },
   doUndo() {
     undo(state.session, { actor: 'user' });
+    persist();
     render();
   },
   doRedo() {
     redo(state.session, { actor: 'user' });
+    persist();
     render();
   },
 };
@@ -165,6 +191,14 @@ function render() {
   if (titleEl) titleEl.textContent = deck.title;
   const countEl = document.querySelector('.outline-wrap h2 .count');
   if (countEl) countEl.textContent = `${deck.pages.length} 页`;
+
+  const sel = document.getElementById('deckSel');
+  if (sel) {
+    const lib = loadLibrary();
+    sel.innerHTML = lib
+      .map((d) => `<option value="${d.id}"${d.id === state.session.id ? ' selected' : ''}>${esc(d.title)}</option>`)
+      .join('');
+  }
   renderOutline(outlineEl, deck, state.active);
   renderThumbs(thumbsEl, deck, state.active, deck.theme);
 
@@ -233,6 +267,15 @@ document.getElementById('modeSeg').addEventListener('click', (e) => {
   render();
 });
 document.getElementById('undoBtn').addEventListener('click', () => actions.doUndo());
+document.getElementById('deckSel').addEventListener('change', (e) => {
+  const loaded = loadDeck(e.target.value);
+  if (!loaded || !loaded.pages) return;
+  state.session = loaded;
+  state.active = 0;
+  state.busy = false;
+  state.token = null;
+  render();
+});
 document.getElementById('exportBtn').addEventListener('click', async () => {
   if (state.busy) {
     chatNote('正在生成内容，写完再导出。');
@@ -273,6 +316,7 @@ async function startGeneration(topic) {
   state.token = createToken();
   state.session = createSession({ title: topic, brief: { topic } });
   state.active = 0;
+  persist();
   render();
 
   const note = chatNote('正在想结构…');
@@ -286,6 +330,7 @@ async function startGeneration(topic) {
         if (e.type === 'outline') note.textContent = `结构出来了：${e.pages} 页。`;
       },
     });
+    persist();
     render();
 
     if (state.mode === 'step') {
@@ -342,6 +387,7 @@ async function runFill(topic) {
   } finally {
     row.remove();
     state.busy = false;
+    persist();
     render();
   }
 }

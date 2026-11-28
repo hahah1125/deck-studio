@@ -4,7 +4,7 @@
 // 用法：node tools/smoke.mjs [url]   （默认 http://127.0.0.1:8790/?view=board）
 import fs from 'node:fs';
 
-const URL_ = process.argv[2] || 'http://127.0.0.1:8790/?view=board';
+const URL_ = process.argv[2] || 'http://127.0.0.1:8790/?view=board&fresh=1';
 const CDP = process.env.CDP_HTTP || 'http://127.0.0.1:9222';
 
 const ver = await fetch(`${CDP}/json/version`).then((r) => r.json()).catch(() => null);

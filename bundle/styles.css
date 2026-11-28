@@ -39,6 +39,13 @@ html, body {
   border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 6px;
 }
 .title { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.deck-select {
+  height: 28px; max-width: 200px; padding: 0 8px;
+  background: var(--panel); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 8px;
+  font-family: inherit; font-size: 12.5px; outline: none;
+}
 .actions { display: flex; align-items: center; gap: 10px; }
 
 .seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }

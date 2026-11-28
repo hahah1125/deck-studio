@@ -4,7 +4,7 @@
 //   没配 key 时直接跳过（退出码 0），并提示原因。
 import fs from 'node:fs';
 
-const URL_ = process.argv[2] || 'http://127.0.0.1:8790/?view=board';
+const URL_ = process.argv[2] || 'http://127.0.0.1:8790/?view=board&fresh=1';
 const CDP = process.env.CDP_HTTP || 'http://127.0.0.1:9222';
 const TOPIC = process.env.TOPIC || '珠海航展';
 

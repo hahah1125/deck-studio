@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readPptxBuffer } from '../bundle/core/pptx.js';
 
-const URL_ = process.argv[2] || 'http://127.0.0.1:8790/?view=board';
+const URL_ = process.argv[2] || 'http://127.0.0.1:8790/?view=board&fresh=1';
 const CDP = process.env.CDP_HTTP || 'http://127.0.0.1:9222';
 const DL = path.resolve('.tmp/downloads');
 
