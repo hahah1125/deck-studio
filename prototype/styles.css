@@ -267,8 +267,8 @@ main {
 .viewtoggle button[aria-pressed="true"] { color: var(--fg); background: rgba(255, 200, 162, 0.1); }
 
 /* ---------- 列表页 ---------- */
-main.home { grid-template-columns: minmax(0, 1fr) 372px; }
-main.home .rail { display: none; }
+main.is-home { grid-template-columns: minmax(0, 1fr) 372px; }
+main.is-home .rail { display: none; }
 
 .layout-home { background: #fff; color: #14161a; }
 .home { width: 100%; display: flex; flex-direction: column; gap: 22px; }

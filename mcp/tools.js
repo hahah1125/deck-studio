@@ -1,0 +1,267 @@
+// 工具层：把本体的操作暴露成带 schema 的工具。
+// 这里是 agent 唯一能写的入口——它拿不到 session 内部结构，只能调这些。
+import { DeckError } from '../core/schema.js';
+import {
+  createSession,
+  applyOp,
+  undo,
+  redo,
+  snapshot,
+  inspect,
+  derivePhase,
+} from '../core/session.js';
+
+const pageIndexSchema = { type: 'integer', minimum: 0, description: '页序号（从 0 开始）' };
+
+export const TOOLS = [
+  {
+    name: 'deck_create',
+    description: '新建一份演示稿。返回 sessionId。之后所有操作都带这个 id。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: '稿子标题，可省略' },
+        brief: {
+          type: 'object',
+          description: '这次协作的约定：场景/听众/页数/语气',
+          properties: {
+            scene: { type: 'string', description: 'report | proposal | lecture | launch | review | defense' },
+            audience: { type: 'string' },
+            pages: { type: 'integer', minimum: 1, maximum: 60 },
+            tone: { type: 'string' },
+          },
+        },
+      },
+    },
+    handler(store, args) {
+      const session = store.create({ title: args.title, brief: args.brief });
+      return { ok: true, sessionId: session.id, phase: 'empty', next: '调用 deck_set_outline 给出结构' };
+    },
+  },
+
+  {
+    name: 'deck_list',
+    description: '列出当前所有演示稿（id、标题、页数、阶段）。',
+    inputSchema: { type: 'object', properties: {} },
+    handler(store) {
+      return {
+        ok: true,
+        sessions: store.list().map((s) => ({ sessionId: s.id, title: s.title, ...snapshot(s).stats, phase: derivePhase(s) })),
+      };
+    },
+  },
+
+  {
+    name: 'deck_get',
+    description: '读取一份演示稿的完整内容（页面、要点、图位、备注、阶段）。',
+    inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+    handler(store, args) {
+      return { ok: true, deck: snapshot(store.get(args.sessionId)) };
+    },
+  },
+
+  {
+    name: 'deck_set_outline',
+    description: '一次性设定整份结构（会替换现有页面）。这是"大纲闸门"：先只给标题和一句话，不要写正文。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        pages: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            properties: {
+              title: { type: 'string', description: '页标题，≤24 字' },
+              lead: { type: 'string', description: '这一页的一句话结论，≤40 字，可省略' },
+              layoutHint: { type: 'string', enum: ['text-only', 'left-image', 'right-image', 'two-col', 'hero'] },
+            },
+            required: ['title'],
+          },
+        },
+      },
+      required: ['sessionId', 'pages'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const { diff, seq } = applyOp(session, { type: 'set_outline', pages: args.pages });
+      return { ok: true, seq, diff, phase: derivePhase(session), stats: snapshot(session).stats, next: '逐页调用 deck_fill_page 写内容' };
+    },
+  },
+
+  {
+    name: 'deck_fill_page',
+    description: '给某一页写内容（结论、要点、图位、备注）。只传要改的字段。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        pageIndex: pageIndexSchema,
+        lead: { type: 'string', description: '一句话结论，≤40 字' },
+        bullets: { type: 'array', maxItems: 3, items: { type: 'string' }, description: '≤3 条，每条 ≤32 字' },
+        media: {
+          type: 'array',
+          maxItems: 1,
+          items: {
+            type: 'object',
+            properties: { caption: { type: 'string' }, ratio: { type: 'string', enum: ['16:9', '4:3', '1:1'] } },
+            required: ['caption'],
+          },
+          description: '图位占位（不生成图），caption 写"放什么图"',
+        },
+        notes: { type: 'string', description: '演讲备注，≤200 字' },
+      },
+      required: ['sessionId', 'pageIndex'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const { diff, seq } = applyOp(session, {
+        type: 'fill_page',
+        pageIndex: args.pageIndex,
+        lead: args.lead,
+        bullets: args.bullets,
+        media: args.media,
+        notes: args.notes,
+      });
+      return { ok: true, seq, diff, phase: derivePhase(session), stats: snapshot(session).stats };
+    },
+  },
+
+  {
+    name: 'deck_update_block',
+    description: '精确改单个块（title/lead/bullets/media/notes/layoutHint）。改动会进撤销栈。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        pageIndex: pageIndexSchema,
+        block: { type: 'string', enum: ['title', 'lead', 'bullets', 'media', 'notes', 'layoutHint'] },
+        value: {},
+      },
+      required: ['sessionId', 'pageIndex', 'block', 'value'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const { diff, seq } = applyOp(session, {
+        type: 'update_block',
+        pageIndex: args.pageIndex,
+        block: args.block,
+        value: args.value,
+      });
+      return { ok: true, seq, diff };
+    },
+  },
+
+  {
+    name: 'deck_insert_page',
+    description: '在指定位置插入一页（默认追加到末尾）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        at: { type: 'integer', minimum: 0 },
+        title: { type: 'string' },
+        layoutHint: { type: 'string', enum: ['text-only', 'left-image', 'right-image', 'two-col', 'hero'] },
+      },
+      required: ['sessionId'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const { diff, seq } = applyOp(session, {
+        type: 'insert_page',
+        at: args.at,
+        page: { title: args.title, layoutHint: args.layoutHint },
+      });
+      return { ok: true, seq, diff, stats: snapshot(session).stats };
+    },
+  },
+
+  {
+    name: 'deck_delete_page',
+    description: '删除一页（可撤销）。',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, pageIndex: pageIndexSchema },
+      required: ['sessionId', 'pageIndex'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const { diff, seq } = applyOp(session, { type: 'delete_page', pageIndex: args.pageIndex });
+      return { ok: true, seq, diff, stats: snapshot(session).stats };
+    },
+  },
+
+  {
+    name: 'deck_reorder',
+    description: '把一页移到另一个位置（可撤销）。',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, from: pageIndexSchema, to: pageIndexSchema },
+      required: ['sessionId', 'from', 'to'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const { diff, seq } = applyOp(session, { type: 'reorder', from: args.from, to: args.to });
+      return { ok: true, seq, diff };
+    },
+  },
+
+  {
+    name: 'deck_set_theme',
+    description: '切换母版主题（biz 商务 / minimal 极简 / warm 暖色）。只影响排版，不动内容。',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, theme: { type: 'string', enum: ['biz', 'minimal', 'warm'] } },
+      required: ['sessionId', 'theme'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const { diff, seq } = applyOp(session, { type: 'set_theme', theme: args.theme });
+      return { ok: true, seq, diff };
+    },
+  },
+
+  {
+    name: 'deck_validate',
+    description: '检查文档问题（缺标题、空页、缺备注），返回 issue 列表。用来在交付前自查。',
+    inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const issues = inspect(session);
+      return { ok: true, issues, errors: issues.filter((i) => i.level === 'error').length };
+    },
+  },
+
+  {
+    name: 'deck_undo',
+    description: '撤销上一步操作。',
+    inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const { diff } = undo(session);
+      return { ok: true, diff: diff || null, stats: snapshot(session).stats };
+    },
+  },
+
+  {
+    name: 'deck_redo',
+    description: '重做上一步被撤销的操作。',
+    inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const { diff } = redo(session);
+      return { ok: true, diff: diff || null, stats: snapshot(session).stats };
+    },
+  },
+];
+
+export function toolManifest() {
+  return TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema }));
+}
+
+export function callTool(store, name, args = {}) {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool) throw new DeckError('unknown_tool', `没有这个工具: ${name}`, { tools: TOOLS.map((t) => t.name) });
+  return tool.handler(store, args || {});
+}

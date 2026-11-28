@@ -1,0 +1,259 @@
+// 本体：文档状态 + 合法操作 + 撤销。纯函数，不依赖 DOM / 网络 / LLM。
+import {
+  LIMITS,
+  DeckError,
+  validateTitle,
+  validateTheme,
+  validateLead,
+  validateBullets,
+  validateMedia,
+  validateNotes,
+  validateLayoutHint,
+  isFilled,
+} from './schema.js';
+
+let seqCounter = 0;
+export function newId(prefix = 'p') {
+  seqCounter += 1;
+  return `${prefix}${Date.now().toString(36)}${seqCounter.toString(36)}`;
+}
+
+export function createSession({ title = '未命名演示稿', brief = {} } = {}) {
+  return {
+    id: newId('s'),
+    title,
+    brief,
+    theme: 'biz',
+    pages: [],
+    seq: 0,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    undoStack: [],
+    redoStack: [],
+  };
+}
+
+export function newPage({ title = '新的一页', lead = '', bullets = [], media = [], notes = '', layoutHint = 'text-only' } = {}) {
+  return {
+    id: newId('pg'),
+    title,
+    lead,
+    bullets,
+    media,
+    notes,
+    layoutHint,
+    written: false,
+  };
+}
+
+export function derivePhase(session) {
+  if (!session.pages.length) return 'empty';
+  const filled = session.pages.filter(isFilled).length;
+  if (filled === 0) return 'outline';
+  if (filled === session.pages.length) return 'content';
+  return 'filling';
+}
+
+function pageAt(session, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= session.pages.length) {
+    throw new DeckError('not_found', `页不存在: ${index}`, { pages: session.pages.length });
+  }
+  const page = session.pages[index];
+  if (!page) throw new DeckError('not_found', `页不存在: ${index}`);
+  return page;
+}
+
+function clonePage(page) {
+  return JSON.parse(JSON.stringify(page));
+}
+
+function clonePages(pages) {
+  return JSON.parse(JSON.stringify(pages));
+}
+
+// 只改状态，不动撤销栈；返回 { inverse, diff }
+function applyInternal(session, op) {
+  switch (op.type) {
+    case 'set_title': {
+      const before = session.title;
+      session.title = validateTitle(op.title);
+      return { inverse: { type: 'set_title', title: before }, diff: { type: 'set_title', before, after: session.title } };
+    }
+
+    case 'set_theme': {
+      const before = session.theme;
+      session.theme = validateTheme(op.theme);
+      return { inverse: { type: 'set_theme', theme: before }, diff: { type: 'set_theme', before, after: session.theme } };
+    }
+
+    case 'set_outline': {
+      if (!Array.isArray(op.pages)) throw new DeckError('invalid_arg', 'pages 必须是数组');
+      if (op.pages.length > LIMITS.pages) throw new DeckError('too_many', `最多 ${LIMITS.pages} 页`);
+      const next = op.pages.map((raw, i) => {
+        const page = newPage({
+          title: validateTitle(raw.title ?? `第 ${i + 1} 页`),
+          lead: raw.lead ? validateLead(raw.lead) : '',
+          layoutHint: raw.layoutHint ? validateLayoutHint(raw.layoutHint) : 'text-only',
+        });
+        return page;
+      });
+      const before = clonePages(session.pages);
+      session.pages = next;
+      return {
+        inverse: { type: '_restore_pages', pages: before },
+        diff: { type: 'set_outline', before: before.length, after: next.length },
+      };
+    }
+
+    case 'fill_page': {
+      const page = pageAt(session, op.pageIndex);
+      const before = clonePage(page);
+      if (op.lead !== undefined) page.lead = validateLead(op.lead);
+      if (op.bullets !== undefined) page.bullets = validateBullets(op.bullets);
+      if (op.media !== undefined) page.media = validateMedia(op.media);
+      if (op.notes !== undefined) page.notes = validateNotes(op.notes);
+      page.written = true;
+      return {
+        inverse: { type: '_restore_page', index: op.pageIndex, page: before },
+        diff: { type: 'fill_page', pageIndex: op.pageIndex, after: { lead: page.lead, bullets: page.bullets } },
+      };
+    }
+
+    case 'update_block': {
+      const page = pageAt(session, op.pageIndex);
+      const before = clonePage(page);
+      const block = op.block;
+      if (block === 'title') page.title = validateTitle(op.value);
+      else if (block === 'lead') page.lead = validateLead(op.value);
+      else if (block === 'bullets') page.bullets = validateBullets(op.value);
+      else if (block === 'media') page.media = validateMedia(op.value);
+      else if (block === 'notes') page.notes = validateNotes(op.value);
+      else if (block === 'layoutHint') page.layoutHint = validateLayoutHint(op.value);
+      else throw new DeckError('invalid_arg', `未知 block: ${block}`);
+      if (['bullets', 'media', 'notes'].includes(block)) {
+        const v = page[block];
+        if (Array.isArray(v) ? v.length > 0 : Boolean(String(v || '').trim())) page.written = true;
+      }
+      return {
+        inverse: { type: '_restore_page', index: op.pageIndex, page: before },
+        diff: { type: 'update_block', pageIndex: op.pageIndex, block, before: before[block], after: page[block] },
+      };
+    }
+
+    case 'insert_page': {
+      const at = Math.max(0, Math.min(op.at ?? session.pages.length, session.pages.length));
+      const page = newPage(op.page || {});
+      session.pages.splice(at, 0, page);
+      return {
+        inverse: { type: 'delete_page', pageIndex: at },
+        diff: { type: 'insert_page', pageIndex: at, pageId: page.id },
+      };
+    }
+
+    case 'delete_page': {
+      const page = pageAt(session, op.pageIndex);
+      const snapshot = clonePage(page);
+      session.pages.splice(op.pageIndex, 1);
+      return {
+        inverse: { type: 'insert_page', at: op.pageIndex, page: snapshot },
+        diff: { type: 'delete_page', pageIndex: op.pageIndex, pageId: page.id },
+      };
+    }
+
+    case 'reorder': {
+      const from = op.from;
+      const to = op.to;
+      pageAt(session, from);
+      if (!Number.isInteger(to) || to < 0 || to >= session.pages.length) {
+        throw new DeckError('invalid_arg', `目标位置越界: ${to}`);
+      }
+      const [page] = session.pages.splice(from, 1);
+      session.pages.splice(to, 0, page);
+      return {
+        inverse: { type: 'reorder', from: to, to: from },
+        diff: { type: 'reorder', from, to },
+      };
+    }
+
+    case '_restore_pages': {
+      const before = clonePages(session.pages);
+      session.pages = clonePages(op.pages);
+      return { inverse: { type: '_restore_pages', pages: before }, diff: { type: 'restore_pages', count: op.pages.length } };
+    }
+
+    case '_restore_page': {
+      const current = clonePage(pageAt(session, op.index));
+      session.pages[op.index] = clonePage(op.page);
+      return { inverse: { type: '_restore_page', index: op.index, page: current }, diff: { type: 'restore_page', pageIndex: op.index } };
+    }
+
+    default:
+      throw new DeckError('invalid_arg', `未知操作: ${op.type}`);
+  }
+}
+
+/** 作用一个操作；成功返回 diff，失败抛 DeckError 且状态不变。 */
+export function applyOp(session, op) {
+  const { inverse, diff } = applyInternal(session, op);
+  session.undoStack.push(inverse);
+  if (session.undoStack.length > 200) session.undoStack.shift();
+  session.redoStack = [];
+  session.seq += 1;
+  session.updatedAt = Date.now();
+  return { diff, seq: session.seq };
+}
+
+export function undo(session) {
+  const inverse = session.undoStack.pop();
+  if (!inverse) return { diff: null, seq: session.seq };
+  const { inverse: forward, diff } = applyInternal(session, inverse);
+  session.redoStack.push(forward);
+  session.seq += 1;
+  session.updatedAt = Date.now();
+  return { diff, seq: session.seq };
+}
+
+export function redo(session) {
+  const forward = session.redoStack.pop();
+  if (!forward) return { diff: null, seq: session.seq };
+  const { inverse, diff } = applyInternal(session, forward);
+  session.undoStack.push(inverse);
+  session.seq += 1;
+  session.updatedAt = Date.now();
+  return { diff, seq: session.seq };
+}
+
+/** 给 agent / UI 读的快照：不含内部栈。 */
+export function snapshot(session) {
+  return {
+    id: session.id,
+    title: session.title,
+    brief: session.brief,
+    theme: session.theme,
+    phase: derivePhase(session),
+    seq: session.seq,
+    pages: session.pages.map((p) => ({
+      id: p.id,
+      title: p.title,
+      lead: p.lead,
+      bullets: p.bullets,
+      media: p.media,
+      notes: p.notes,
+      layoutHint: p.layoutHint,
+      filled: isFilled(p),
+      written: p.written === true,
+    })),
+    stats: { pages: session.pages.length, filled: session.pages.filter(isFilled).length },
+  };
+}
+
+/** 校验整份文档，返回问题列表（不抛错）。 */
+export function inspect(session) {
+  const issues = [];
+  session.pages.forEach((p, i) => {
+    if (!p.title) issues.push({ pageIndex: i, level: 'error', code: 'missing_title', message: '缺少标题' });
+    if (!isFilled(p)) issues.push({ pageIndex: i, level: 'warn', code: 'empty_page', message: '这一页还没有内容' });
+    if (!p.notes) issues.push({ pageIndex: i, level: 'info', code: 'missing_notes', message: '没有演讲备注' });
+  });
+  return issues;
+}

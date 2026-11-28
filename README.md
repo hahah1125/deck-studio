@@ -39,6 +39,28 @@ anna-app dev --no-llm           # 离线 harness，不需要账号
 anna-app dev                    # 真模型，需要先 anna-app login
 ```
 
+## 架构：本体 / 工具 / 技能
+
+行为不写在应用里，而是分成四层——**确定性的归本体，不确定性的归 agent**：
+
+```
+core/        本体：文档状态 + 合法操作 + 不变量（纯函数，不碰 LLM）
+             schema.js 约束、session.js 操作与撤销、store.js 会话
+mcp/         工具：把本体的操作暴露成带 schema 的 MCP 工具
+             server.js 同时说 MCP 与 Anna Executa 两种协议
+skills/      技能：SKILL.md 流程知识（先大纲、后内容、再自查），改流程不改代码
+bundle/      UI：本体的一个视图；人和 AI 走同一条写路径（后续接入）
+```
+
+为什么这样分层：之前把提示词和指令解析写死在 `app.js` 里，加一种改法就要改代码、测代码，模型还能返回任意结构把文档写坏。现在**模型只能调工具**，工具入口做校验，越界直接被拒（`too_long` / `too_many` / `not_found`），撤销靠操作日志而不是整份快照。
+
+工具集：`deck_create` `deck_set_outline` `deck_fill_page` `deck_update_block` `deck_insert_page` `deck_delete_page` `deck_reorder` `deck_set_theme` `deck_validate` `deck_undo` `deck_redo` `deck_get` `deck_list`。
+
+```bash
+node test/core.test.js        # 17 项：协议 + 约束 + 撤销
+node scripts/agent-demo.js    # 模拟 agent 只用工具做出 6 页珠海航展
+```
+
 ## 设计要点
 
 1. **按 PowerPoint 的层级建模**：演示稿库 → 演示稿 → 母版/主题 → 版式（5 种枚举）→ 页面 → 演讲备注。
@@ -56,14 +78,14 @@ anna-app dev                    # 真模型，需要先 anna-app login
 ```
 manifest.json            # App 清单（schema 4）
 app.json                 # 商店 listing 元数据
-bundle/                  # 静态 SPA（iframe 内运行）
-  index.html
-  app.js
-  styles.css
+core/                    # 本体：schema / session / store（无 DOM、无网络）
+mcp/                     # 工具层 + stdio 服务（MCP & Executa 双协议）
+skills/                  # 流程技能（deck-outline / deck-fill）
+scripts/agent-demo.js    # 只用工具驱动一份 deck 的演示
+test/core.test.js        # 本体与协议测试
+bundle/                  # 静态 SPA（iframe 内运行；待接 core）
 docs/                    # 交付物：单文件原型 + 交互设计说明
-  deck-studio.html
-  interaction-design.md
-prototype/               # 开发版原型（本地代理 + jsdom 测试）
+prototype/               # 旧的单文件原型（本地代理 + jsdom 测试）
 executas/deck-studio/    # 脚手架自带的本地插件（占位，当前未纳入 manifest）
 ```
 
@@ -73,7 +95,8 @@ executas/deck-studio/    # 脚手架自带的本地插件（占位，当前未�
 - [x] M0 多文档：演示稿库、每份独立保存、大纲视图、演讲备注（22 项测试）
 - [x] M0 交付物：单文件 HTML + 交互设计文档（离线 7 项测试）
 - [x] M0.5 真模型打通：DeepSeek OpenAI 兼容端点，7 页 / 7 秒 / 1 次调用（8 项测试）
-- [ ] M1 垂直切片：大纲闸门 → 导出 .pptx
-- [ ] M2 对话改稿（`entry_payload` 链路，需真模型）
-- [ ] M3 主题/版式打磨、额度面板、错误重试
+- [x] M0.6 本体化：core（约束/操作/撤销）+ MCP 工具层 + 2 个技能（17 项测试）
+- [ ] M1 看板 UI 接上 core（选中层级、拖拽、缩放）
+- [ ] M2 导出 .pptx（同一份 core 数据）
+- [ ] M3 接入 Anna：bundle + Executa 发布
 - [ ] M4 发布到 Anna staging

@@ -414,7 +414,7 @@ function renderNotes() {
 
 function updateChrome() {
   const inDeck = Boolean(state.currentId);
-  $('#main').classList.toggle('home', !inDeck);
+  $('#main').classList.toggle('is-home', !inDeck);
   $('#backBtn').classList.toggle('hidden', !inDeck);
   $('#viewToggle').classList.toggle('hidden', !inDeck);
   const title = $('#deckTitle');
