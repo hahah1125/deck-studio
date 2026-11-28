@@ -24,11 +24,14 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| [`docs/plan.md`](docs/plan.md) | **完整实施计划**：定位、交互规范、架构、里程碑、自测体系、已知问题 |
+| [`docs/plan.md`](docs/plan.md) | **总计划**：定位、交互规范、里程碑、自测体系、已知问题 |
+| [`docs/architecture.md`](docs/architecture.md) | **架构图**：四层边界、请求时序、宿主适配、失败降级 |
+| [`docs/product-spec.md`](docs/product-spec.md) | **产品需求清单（工程版）**：10 条用户故事 + 50 条带验收的功能需求 |
+| [`docs/dev-tasks.md`](docs/dev-tasks.md) | **开发清单**：M1–M6 共 40 个任务，标注改哪里、什么算完成 |
 | [`docs/deck-studio.html`](docs/deck-studio.html) | **单文件可运行原型**，双击即开，离线可用（演示数据） |
-| [`docs/interaction-design.md`](docs/interaction-design.md) | **交互设计说明**：为什么三段式、焦点绑定、入口为什么在对话里、与平台的映射 |
+| [`docs/interaction-design.md`](docs/interaction-design.md) | 交互设计说明：三段式、焦点绑定、入口在对话里 |
 | `prototype/` | 开发版原型：带本地代理，可用自己的 key 接真模型 |
-| `bundle/` | Anna App 的静态 SPA（M1 落地） |
+| `bundle/` | Anna App 的静态 SPA（M2 落地） |
 
 ## 自测工具
 
