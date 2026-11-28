@@ -7,7 +7,7 @@ import {
   estimateLines,
   estimateTextHeightIn,
   splitBullets,
-} from '../core/layouts.js';
+} from '../bundle/core/layouts.js';
 
 let pass = 0;
 let fail = 0;

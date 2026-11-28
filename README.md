@@ -59,7 +59,7 @@ anna-app dev                    # 真模型，需要先 anna-app login
 行为不写在应用里，而是分成四层——**确定性的归本体，不确定性的归 agent**：
 
 ```
-core/        本体：文档状态 + 合法操作 + 不变量（纯函数，不碰 LLM）
+bundle/core/  本体：文档状态 + 合法操作 + 不变量（纯函数，不碰 LLM）
              schema.js 约束、session.js 操作与撤销、store.js 会话
 mcp/         工具：把本体的操作暴露成带 schema 的 MCP 工具
              server.js 同时说 MCP 与 Anna Executa 两种协议
@@ -106,7 +106,7 @@ node scripts/agent-demo.js    # 模拟 agent 只用工具做出 6 页珠海航�
 ```
 manifest.json            # App 清单（schema 4）
 app.json                 # 商店 listing 元数据
-core/                    # 本体：schema / session / store（无 DOM、无网络）
+bundle/core/             # 本体：schema / session / store（无 DOM、无网络）
 mcp/                     # 工具层 + stdio 服务（MCP & Executa 双协议）
 skills/                  # 流程技能（deck-outline / deck-fill）
 scripts/agent-demo.js    # 只用工具驱动一份 deck 的演示

@@ -18,7 +18,7 @@ export function themeOf(name) {
 
 /** 把要点拆成两栏（最多 8 条，尽量均分） */
 export function splitBullets(bullets = []) {
-  const list = bullets.slice(0, 8);
+  const list = bullets.slice(0, 6);
   const mid = Math.ceil(list.length / 2);
   return [list.slice(0, mid), list.slice(mid)];
 }

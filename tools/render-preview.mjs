@@ -2,7 +2,7 @@
 // 用法：node tools/render-preview.mjs [out.html]
 import fs from 'node:fs';
 import path from 'node:path';
-import { renderDeckHTML } from '../core/render-html.js';
+import { renderDeckHTML } from '../bundle/core/render-html.js';
 
 const pages = [
   { layoutHint: 'hero', title: '珠海航展 2026：从"看飞机"到"看体系"', lead: '六页看懂这届航展真正的变化' },

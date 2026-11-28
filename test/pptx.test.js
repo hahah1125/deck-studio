@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from '../mcp/server.js';
-import { readPptxFile } from '../core/pptx.js';
-import { LIMITS } from '../core/schema.js';
+import { readPptxFile } from '../bundle/core/pptx.js';
+import { LIMITS } from '../bundle/core/schema.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE = path.join(HERE, 'fixtures', 'sample-deck.pptx');

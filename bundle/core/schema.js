@@ -8,6 +8,7 @@ export const LIMITS = {
   lead: 40,
   bullet: 32,
   bullets: 3,
+  bulletsTwoCol: 6,
   mediaCaption: 40,
   notes: 200,
   pages: 60,
@@ -40,9 +41,9 @@ export function validateLead(v) {
   return v.trim();
 }
 
-export function validateBullets(v) {
+export function validateBullets(v, max = LIMITS.bullets) {
   need(Array.isArray(v), 'invalid_arg', 'bullets 必须是数组');
-  need(v.length <= LIMITS.bullets, 'too_many', `要点最多 ${LIMITS.bullets} 条`, { count: v.length });
+  need(v.length <= max, 'too_many', `要点最多 ${max} 条`, { count: v.length, max });
   return v.map((b, i) => {
     need(isStr(b), 'invalid_arg', `第 ${i + 1} 条要点必须是字符串`);
     need(len(b) <= LIMITS.bullet, 'too_long', `第 ${i + 1} 条要点超过 ${LIMITS.bullet} 字`, { index: i, length: len(b) });

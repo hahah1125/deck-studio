@@ -29,7 +29,7 @@
 | T1.2 | 垂直居中 | 同上 + `scaleStage()` | 去掉 JS margin；上下留白相等 | T1.1 |
 | T1.3 | 备注折叠 | 样式 + `renderNotes()` | 默认一行；聚焦展开；画布高度不变 | — |
 | T1.4 | 缩略图可辨 | `renderRail()` | 色块 + 序号 + 版式图标；100px 宽可辨 | — |
-| T1.5 | 几何抽离 | 新建 `core/layouts.js` | 5 版式以英寸定义；DOM 用 `px = in×96` | — |
+| T1.5 | 几何抽离 | 新建 `bundle/core/layouts.js` | 5 版式以英寸定义；DOM 用 `px = in×96` | — |
 | T1.6 | 回归截图 | `tools/ui.mjs` | 首页/编辑/大纲三张图存 `docs/screenshots/` | T1.1–T1.5 |
 
 ## 3. M2：看板接 core

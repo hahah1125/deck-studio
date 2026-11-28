@@ -1,7 +1,7 @@
 // 变更感知：谁改的（user / agent）、改了哪、前后是什么。
 import assert from 'node:assert/strict';
 import { createServer } from '../mcp/server.js';
-import { applyOp } from '../core/session.js';
+import { applyOp } from '../bundle/core/session.js';
 
 const { handle, store } = createServer();
 let id = 0;

@@ -130,7 +130,7 @@
 ### 5.1 四层
 
 ```
-core/       本体   文档状态 + 合法操作 + 不变量（纯函数，不碰 LLM / DOM / 网络）
+bundle/core/ 本体   文档状态 + 合法操作 + 不变量（纯函数，不碰 LLM / DOM / 网络）
 mcp/        工具   带 schema 的工具；同一份服务说 MCP 与 Anna Executa 两种协议
 skills/     技能   SKILL.md 流程（大纲 / 填充 / 导入），改流程不改代码
 bundle/     UI     看板与幻灯片；人和 AI 共用一条写路径
@@ -210,10 +210,10 @@ op = { type, scope, txnId, ...payload }
 
 | 能力 | 位置 | 测试 |
 | --- | --- | --- |
-| 文档约束（长度/条数/枚举） | `core/schema.js` | core 17 项 |
-| 操作 + 撤销/重做 + diff | `core/session.js` | 同上 |
+| 文档约束（长度/条数/枚举） | `bundle/core/schema.js` | core 17 项 |
+| 操作 + 撤销/重做 + diff | `bundle/core/session.js` | 同上 |
 | 逐页读 | `deck_get_page` | core |
-| 解析真实 `.pptx` | `core/pptx.js`（自带同步 ZIP 读取器） | pptx 11 项 |
+| 解析真实 `.pptx` | `bundle/core/pptx.js`（自带同步 ZIP 读取器） | pptx 11 项 |
 | 导入 `.pptx` 到本体 | `deck_import_pptx` | 同上 |
 | MCP / Executa 双协议服务 | `mcp/server.js` | core |
 | 3 个技能 | `skills/deck-*.md` | — |

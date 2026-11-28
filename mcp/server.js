@@ -3,9 +3,9 @@
 //   MCP     — initialize / tools/list / tools/call（给 Claude Code、DSH 等 agent 用）
 //   Executa — initialize / describe / invoke（给 Anna 平台当 Executa 用）
 // 两者共用同一套工具实现，所以"本地能调"和"平台能调"是同一件事。
-import { SessionStore } from '../core/store.js';
+import { SessionStore } from '../bundle/core/store.js';
 import { callTool, toolManifest } from './tools.js';
-import { DeckError } from '../core/schema.js';
+import { DeckError } from '../bundle/core/schema.js';
 
 const NAME = 'deck-studio';
 const VERSION = '0.1.0';

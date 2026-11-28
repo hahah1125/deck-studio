@@ -68,6 +68,11 @@ function clonePage(page) {
   return JSON.parse(JSON.stringify(page));
 }
 
+/** 两栏版式天然要 4–6 条要点，其余版式仍限 3 条 */
+function maxBullets(page) {
+  return page && page.layoutHint === 'two-col' ? LIMITS.bulletsTwoCol : LIMITS.bullets;
+}
+
 function clonePages(pages) {
   return JSON.parse(JSON.stringify(pages));
 }
@@ -115,7 +120,7 @@ function applyInternal(session, op) {
       const page = pageAt(session, op.pageIndex);
       const before = clonePage(page);
       if (op.lead !== undefined) page.lead = validateLead(op.lead);
-      if (op.bullets !== undefined) page.bullets = validateBullets(op.bullets);
+      if (op.bullets !== undefined) page.bullets = validateBullets(op.bullets, maxBullets(page));
       if (op.media !== undefined) page.media = validateMedia(op.media);
       if (op.notes !== undefined) page.notes = validateNotes(op.notes);
       page.written = true;
@@ -137,7 +142,7 @@ function applyInternal(session, op) {
       const block = op.block;
       if (block === 'title') page.title = validateTitle(op.value);
       else if (block === 'lead') page.lead = validateLead(op.value);
-      else if (block === 'bullets') page.bullets = validateBullets(op.value);
+      else if (block === 'bullets') page.bullets = validateBullets(op.value, maxBullets(page));
       else if (block === 'media') page.media = validateMedia(op.value);
       else if (block === 'notes') page.notes = validateNotes(op.value);
       else if (block === 'layoutHint') page.layoutHint = validateLayoutHint(op.value);

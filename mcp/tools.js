@@ -1,7 +1,7 @@
 // 工具层：把本体的操作暴露成带 schema 的工具。
 // 这里是 agent 唯一能写的入口——它拿不到 session 内部结构，只能调这些。
-import { DeckError, LIMITS } from '../core/schema.js';
-import { readPptxFile, readPptxBuffer } from '../core/pptx.js';
+import { DeckError, LIMITS } from '../bundle/core/schema.js';
+import { readPptxFile, readPptxBuffer } from '../bundle/core/pptx.js';
 
 // 工具调用一律标记为 agent 的改动，方便与用户手改区分
 const applyAs = (session, op) => applyOp(session, op, { actor: 'agent' });
@@ -14,7 +14,7 @@ import {
   snapshot,
   inspect,
   derivePhase,
-} from '../core/session.js';
+} from '../bundle/core/session.js';
 
 const pageIndexSchema = { type: 'integer', minimum: 0, description: '页序号（从 0 开始）' };
 

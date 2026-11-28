@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.0.2 — 2026-11-29
+
+### 新增
+- `bundle/` 自包含：`core/` 移入 `bundle/core/`，整个目录可直接上传 Anna
+- 看板骨架 `bundle/app/`：顶栏（模式开关）、左栏（大纲置顶 + 缩略图）、看板卡片、对话栏
+- `tools/serve.mjs`：本地静态服务（原生 ESM 在 file:// 下会被 CORS 拦）
+- `tools/smoke.mjs`：真实浏览器冒烟（无异常 / 卡片数 / 缩略图 / 截图留档）
+- `tools/ui.mjs logs`：捕获页面异常与 console，白屏可直接定位
+
+### 修复
+- 两栏页要点上限：`two-col` 允许 4–6 条，其余版式仍 3 条（约束跟着版式走）
+- 封面卡不再显示"还没有内容"
+- 缩略图按容器宽度自适应缩放
+
+### 证据
+- 截图：`docs/screenshots/board-latest.png`
+- 测试：core 17 / pptx 11 / diff 4 / layouts 9 / smoke 4
+
 ## v0.0.1 — 2026-11-29
 
 ### 新增
