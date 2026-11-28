@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.0.9 — 2026-11-29
+
+### 新增
+- **平台适配层** `bundle/app/platform.js`：`llm / storage / files / window` 四件套
+  - 本地：`/api/complete` + `localStorage` + `<a download>`
+  - Anna：`anna.llm.complete` + `anna.storage.*` + `files.upload_init → PUT → finalize → download`
+  - 用 `?wid=` 判断是否在 Anna iframe 里，避免本地每次探测都请求 404 的 SDK
+- `storage.js` 改为异步、走适配层（Anna 侧就是平台存储）
+- `manifest.json` 清理：`required_executas: []`（不再被 gate）、view 尺寸 1200×800、`system_prompt_addendum` 写入意图协议
+- `test/platform.test.js`：用假 Anna 对象断言调用的是宿主 API（5 项）
+
+### 验证
+- `anna-app validate --strict` → `✓ validate passed`
+- 回归：smoke 10 / gen 6 / export 6 / persist 6 / import 5 / step 6 全绿
+
 ## v0.0.8 — 2026-11-29
 
 ### 新增

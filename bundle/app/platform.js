@@ -1,0 +1,140 @@
+// 平台适配层：同一份 UI 代码，本地用浏览器能力，Anna 里用宿主 API。
+// 探测顺序：先试 Anna 运行时 SDK，失败则退回本地（/api/complete + localStorage）。
+const ANNA_SDK = '/static/anna-apps/_sdk/latest/index.js';
+
+let current = null;
+
+function localAdapter() {
+  const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  return {
+    kind: 'local',
+    async health() {
+      try {
+        const res = await fetch('/api/health');
+        return await res.json();
+      } catch {
+        return { llm: false };
+      }
+    },
+    llm: {
+      async complete({ messages, maxTokens = 800, temperature }) {
+        const res = await fetch('/api/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages, maxTokens, ...(temperature ? { temperature } : {}) }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.message || json.error || `模型调用失败 (${res.status})`);
+        return { text: json.text ?? '', usage: json.usage ?? null, model: json.model };
+      },
+    },
+    storage: {
+      async get(key) {
+        const raw = localStorage.getItem(key);
+        return raw == null ? null : JSON.parse(raw);
+      },
+      async set(key, value) {
+        localStorage.setItem(key, JSON.stringify(value));
+      },
+      async remove(key) {
+        localStorage.removeItem(key);
+      },
+    },
+    files: {
+      async save(blob, filename, mime = PPTX_MIME) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        return { filename, mode: 'download' };
+      },
+    },
+    window: {
+      async setTitle(title) {
+        document.title = title;
+      },
+    },
+  };
+}
+
+export function createAnnaAdapter(anna) {
+  const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  return {
+    kind: 'anna',
+    async health() {
+      return { llm: true, model: anna.viewMeta?.title ? 'anna' : 'anna' };
+    },
+    llm: {
+      async complete({ messages, maxTokens = 800, temperature }) {
+        const res = await anna.llm.complete({
+          messages,
+          maxTokens,
+          ...(temperature ? { temperature } : {}),
+        });
+        return { text: res?.content?.text ?? '', usage: res?.usage ?? null, model: res?.model };
+      },
+    },
+    storage: {
+      async get(key) {
+        const res = await anna.storage.get({ key });
+        return res?.value ?? null;
+      },
+      async set(key, value) {
+        await anna.storage.set({ key, value });
+      },
+      async remove(key) {
+        await anna.storage.delete({ key });
+      },
+    },
+    files: {
+      async save(blob, filename, mime = PPTX_MIME) {
+        const path = `exports/${Date.now()}-${filename}`;
+        const init = await anna.files.upload_init({ path, content_type: mime, size: blob.size });
+        const put = await fetch(init.put_url, { method: 'PUT', headers: init.headers, body: blob });
+        if (!put.ok) throw new Error(`上传失败 (${put.status})`);
+        await anna.files.upload_finalize({ path });
+        await anna.files.download({ path, filename });
+        return { filename, path, mode: 'host-download' };
+      },
+    },
+    window: {
+      async setTitle(title) {
+        try {
+          await anna.window.set_title({ title });
+        } catch {
+          /* 宿主不支持就算了 */
+        }
+      },
+    },
+  };
+}
+
+/** 探测并缓存平台。
+ *  Anna 的 bundle 跑在带 `?wid=…&t=…` 的 iframe 里；本地没有这两个参数，
+ *  所以先用参数判断，避免每次本地加载都去请求一个 404 的 SDK。
+ */
+export async function detectPlatform() {
+  if (current) return current;
+  const inAnna = new URLSearchParams(location.search).has('wid');
+  if (!inAnna) {
+    current = localAdapter();
+    return current;
+  }
+  try {
+    const mod = await import(/* @vite-ignore */ ANNA_SDK);
+    const anna = await mod.AnnaAppRuntime.connect();
+    globalThis.__annaRuntime = anna;
+    current = createAnnaAdapter(anna);
+  } catch {
+    current = localAdapter();
+  }
+  return current;
+}
+
+export function getPlatform() {
+  return current || localAdapter();
+}

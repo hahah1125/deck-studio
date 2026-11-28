@@ -87,11 +87,20 @@
 
 | 宿主 | agent 从哪来 | 模型调用 | 存储 | 导出 |
 | --- | --- | --- | --- | --- |
-| 本地开发 | 无（脚本/Claude Code/DSH 通过 MCP） | `POST /api/complete` | 内存 + `DECKSTORE_DIR` | 待接 |
-| Anna App | 平台聊天（主）+ `agent.session`（工作） | `anna.llm.complete` | `anna.storage` | `anna.files.*` |
+| 本地开发 | 无（脚本/Claude Code/DSH 通过 MCP） | `POST /api/complete` | 内存 + `DECKSTORE_DIR` | 浏览器下载 |
+| Anna App | 平台聊天（主）+ 工作 agent | `anna.llm.complete` | `anna.storage` | `files.*` |
 | 纯 MCP 客户端 | Claude Code / DSH | 客户端自己 | 文件 | 由客户端取数据 |
 
-适配收敛在 `app/platform.js`：启动时探测是否存在 Anna 运行时，没有就用本地实现。
+适配收敛在 `bundle/app/platform.js`：启动时用 `?wid=` 判断是否在 Anna iframe 里，
+是则 `AnnaAppRuntime.connect()`，否则本地实现。四件套：
+
+| 能力 | 本地 | Anna |
+| --- | --- | --- |
+| llm | `POST /api/complete` | `anna.llm.complete({messages,maxTokens})` |
+| storage | `localStorage`（JSON） | `anna.storage.get/set/delete({key,value})` |
+| files | `<a download>` + Blob URL | `files.upload_init → PUT → finalize → files.download` |
+| window | `document.title` | `anna.window.set_title` |
+
 
 ## 5. 关键数据流
 

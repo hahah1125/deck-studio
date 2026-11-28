@@ -1,15 +1,18 @@
-// Deck Studio bundle：看板 / 幻灯片两种视图，全部写操作走 core 的 applyOp。
+// Deck Studio bundle：看板 / 幻灯片两种视图；所有写操作走 core 的 applyOp。
+// 平台差异收敛在 platform.js（llm / storage / files / window）。
 import { createSession, applyOp, undo, redo, snapshot } from '../core/session.js';
 import { renderSlideHTML } from '../core/render-html.js';
+import { readPptxBuffer, toPages } from '../core/pptx.js';
 import { mountBoard } from './board.js';
 import { renderOutline, renderThumbs } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken } from './pipeline.js';
 import { downloadPresentation } from './export.js';
-import { readPptxBuffer, toPages } from '../core/pptx.js';
+import { detectPlatform } from './platform.js';
 import { loadLibrary, loadDeck, saveDeck } from './storage.js';
 import { esc } from './util.js';
 
+/* ---------- 演示数据（首次启动用） ---------- */
 const DEMO = [
   { title: '珠海航展 2026：从"看飞机"到"看体系"', lead: '六页看懂这届航展真正的变化', layoutHint: 'hero' },
   { title: '一页看懂', lead: '规模创纪录，但真正的变化在"体系"', layoutHint: 'text-only' },
@@ -46,7 +49,9 @@ function buildDemo() {
   return s;
 }
 
+/* ---------- 偏好与参数 ---------- */
 const PREF_KEY = 'ds.ui.v1';
+const params = new URLSearchParams(location.search);
 const prefs = (() => {
   try {
     return JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
@@ -54,7 +59,6 @@ const prefs = (() => {
     return {};
   }
 })();
-const params = new URLSearchParams(location.search);
 const savePrefs = () => {
   try {
     localStorage.setItem(PREF_KEY, JSON.stringify({ view: state.view, mode: state.mode }));
@@ -63,19 +67,21 @@ const savePrefs = () => {
   }
 };
 
+/* ---------- 平台与状态 ---------- */
+const platform = await detectPlatform();
+
 const state = {
   session: null,
+  library: [],
   active: Number(params.get('p') ?? prefs.active ?? 0),
   view: params.get('view') || (prefs.view === 'slides' ? 'slides' : 'board'),
   mode: params.get('mode') || (prefs.mode === 'step' ? 'step' : 'one-shot'),
-  editing: false,
   busy: false,
   token: null,
-  client: createClient(),
+  client: createClient(platform),
 };
 
-/** 启动：优先恢复上次的稿子；没有就建一份演示数据并落盘 */
-state.session = (() => {
+async function boot() {
   if (params.get('fresh')) {
     try {
       localStorage.clear();
@@ -83,31 +89,38 @@ state.session = (() => {
       /* 忽略 */
     }
   }
-  const lib = loadLibrary();
-  const wantId = params.get('d') || lib[0]?.id;
-  const loaded = wantId ? loadDeck(wantId) : null;
-  if (loaded && loaded.pages) return loaded;
+  state.library = await loadLibrary();
+  const wantId = params.get('d') || state.library[0]?.id;
+  const loaded = wantId ? await loadDeck(wantId) : null;
+  if (loaded && loaded.pages) {
+    state.session = loaded;
+    return;
+  }
   const demo = buildDemo();
-  saveDeck(demo);
-  return demo;
-})();
+  state.session = demo;
+  await saveDeck(demo);
+  state.library = await loadLibrary();
+}
 
-const persist = () => saveDeck(state.session);
+await boot();
 
-const chatLog = () => document.getElementById('chatLog');
-const pushMsg = (role, text) => {
-  const el = document.createElement('div');
-  el.className = `msg ${role}`;
-  el.textContent = text;
-  chatLog().append(el);
-  chatLog().scrollTop = chatLog().scrollHeight;
-  return el;
-};
+/* ---------- 落盘（同步更新缓存，异步写存储） ---------- */
+function persist() {
+  const s = state.session;
+  const entry = { id: s.id, title: s.title, theme: s.theme, pages: s.pages.length, updatedAt: Date.now() };
+  const lib = state.library.slice();
+  const i = lib.findIndex((d) => d.id === s.id);
+  if (i >= 0) lib[i] = entry;
+  else lib.unshift(entry);
+  state.library = lib;
+  saveDeck(s).catch(() => {});
+}
 
+/* ---------- 外壳 ---------- */
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.8</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.9</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -146,6 +159,17 @@ app.innerHTML = `
 const outlineEl = document.getElementById('outline');
 const thumbsEl = document.getElementById('thumbs');
 const boardWrap = document.getElementById('boardWrap');
+const chatLog = () => document.getElementById('chatLog');
+
+const pushMsg = (role, text) => {
+  const el = document.createElement('div');
+  el.className = `msg ${role}`;
+  el.textContent = text;
+  chatLog().append(el);
+  chatLog().scrollTop = chatLog().scrollHeight;
+  return el;
+};
+const chatNote = (text) => pushMsg('note', text);
 
 /* ---------- actions ---------- */
 const actions = {
@@ -186,21 +210,27 @@ const actions = {
 };
 
 /* ---------- 渲染 ---------- */
+let lastTitle = '';
 function render() {
   const deck = snapshot(state.session);
-  state.active = Math.min(state.active, deck.pages.length - 1);
+  state.active = Math.max(0, Math.min(state.active, deck.pages.length - 1));
+
   const titleEl = document.querySelector('.topbar .title');
   if (titleEl) titleEl.textContent = deck.title;
+  if (deck.title !== lastTitle) {
+    lastTitle = deck.title;
+    platform.window.setTitle(deck.title).catch(() => {});
+  }
   const countEl = document.querySelector('.outline-wrap h2 .count');
   if (countEl) countEl.textContent = `${deck.pages.length} 页`;
 
   const sel = document.getElementById('deckSel');
   if (sel) {
-    const lib = loadLibrary();
-    sel.innerHTML = lib
+    sel.innerHTML = state.library
       .map((d) => `<option value="${d.id}"${d.id === state.session.id ? ' selected' : ''}>${esc(d.title)}</option>`)
       .join('');
   }
+
   renderOutline(outlineEl, deck, state.active);
   renderThumbs(thumbsEl, deck, state.active, deck.theme);
 
@@ -269,8 +299,8 @@ document.getElementById('modeSeg').addEventListener('click', (e) => {
   render();
 });
 document.getElementById('undoBtn').addEventListener('click', () => actions.doUndo());
-document.getElementById('deckSel').addEventListener('change', (e) => {
-  const loaded = loadDeck(e.target.value);
+document.getElementById('deckSel').addEventListener('change', async (e) => {
+  const loaded = await loadDeck(e.target.value);
   if (!loaded || !loaded.pages) return;
   state.session = loaded;
   state.active = 0;
@@ -278,39 +308,8 @@ document.getElementById('deckSel').addEventListener('change', (e) => {
   state.token = null;
   render();
 });
-document.getElementById('exportBtn').addEventListener('click', async () => {
-  if (state.busy) {
-    chatNote('正在生成内容，写完再导出。');
-    return;
-  }
-  if (!window.PptxGenJS) {
-    chatNote('导出库没加载（vendor/pptxgen.bundle.js）。');
-    return;
-  }
-  const note = chatNote('正在打包 pptx…');
-  try {
-    const name = await downloadPresentation(snapshot(state.session), window.PptxGenJS);
-    note.textContent = `已导出：${name}`;
-  } catch (e) {
-    note.textContent = `导出失败：${e.message}`;
-  }
-});
 
-window.addEventListener('keydown', (e) => {
-  const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.key.toLowerCase() === 'z') {
-    e.preventDefault();
-    e.shiftKey ? actions.doRedo() : actions.doUndo();
-    return;
-  }
-  if (!mod && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-    const target = e.target;
-    if (target && (target.isContentEditable || target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) return;
-    actions.select(state.active + (e.key === 'ArrowRight' ? 1 : -1));
-  }
-});
-
-/* ---------- 导入 .pptx ---------- */
+/* ---------- 导入 ---------- */
 const fileInput = document.createElement('input');
 fileInput.type = 'file';
 fileInput.accept = '.pptx';
@@ -319,7 +318,6 @@ fileInput.id = 'fileInput';
 document.body.append(fileInput);
 
 document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
-
 fileInput.addEventListener('change', async () => {
   const f = fileInput.files && fileInput.files[0];
   if (!f) return;
@@ -350,9 +348,41 @@ fileInput.addEventListener('change', async () => {
   }
 });
 
-/* ---------- 生成流程 ---------- */
-const chatNote = (text) => pushMsg('note', text);
+/* ---------- 导出 ---------- */
+document.getElementById('exportBtn').addEventListener('click', async () => {
+  if (state.busy) {
+    chatNote('正在生成内容，写完再导出。');
+    return;
+  }
+  if (!window.PptxGenJS) {
+    chatNote('导出库没加载（vendor/pptxgen.bundle.js）。');
+    return;
+  }
+  const note = chatNote('正在打包 pptx…');
+  try {
+    const out = await downloadPresentation(snapshot(state.session), window.PptxGenJS, platform);
+    note.textContent = `已导出：${out.filename}`;
+  } catch (e) {
+    note.textContent = `导出失败：${e.message}`;
+  }
+});
 
+/* ---------- 键盘 ---------- */
+window.addEventListener('keydown', (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    e.shiftKey ? actions.doRedo() : actions.doUndo();
+    return;
+  }
+  if (!mod && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const t = e.target;
+    if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) return;
+    actions.select(state.active + (e.key === 'ArrowRight' ? 1 : -1));
+  }
+});
+
+/* ---------- 生成 ---------- */
 async function startGeneration(topic) {
   state.busy = true;
   state.token = createToken();
@@ -434,6 +464,7 @@ async function runFill(topic) {
   }
 }
 
+/* ---------- 对话输入 ---------- */
 function wireComposer() {
   const input = document.getElementById('input');
   const send = async () => {
@@ -456,7 +487,8 @@ function wireComposer() {
   });
 }
 
-document.getElementById('chatLog').innerHTML =
+/* ---------- 启动 ---------- */
+chatLog().innerHTML =
   '<div class="msg bot">你好，我是 Deck Studio。\n说一句主题，我按 8 页出结构再逐页写；双击卡片上的文字能直接改，Ctrl+Z 撤销。</div>';
 
 wireComposer();
@@ -466,6 +498,6 @@ state.client.health().then((h) => {
   if (!h.llm) {
     chatNote('当前没配模型 key（/api/complete 返回 501），生成会失败；上面的演示数据可以直接编辑。');
   } else {
-    chatNote(`模型就绪：${h.model}`);
+    chatNote(`模型就绪：${h.model || 'anna'}（${platform.kind}）`);
   }
 });

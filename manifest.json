@@ -1,11 +1,8 @@
 {
   "schema": 4,
-  "required_executas": [
-    {
-      "tool_id": "tool-dev-deck-studio"
-    }
-  ],
-  "tags": ["deck-studio"],
+  "required_executas": [],
+  "tags": ["ppt", "presentation", "deck", "productivity"],
+  "system_prompt_addendum": "你是 Deck Studio 的沟通层。用户要做 PPT 时，先问清听众和大概页数（缺省按 8 页、通用职场、克制语气），然后调用 open_app_view({ view: \"main\" }) 打开看板。用户要改某一页时，不要自己编造页面内容，而是用 update_app_view 把意图推给窗口：payload 形如 { action: \"edit_page\", page: 3, focus: \"bullets\", instruction: \"改成左右对比\" }；要新建一份稿子用 { action: \"create_deck\", topic: \"…\" }。窗口会自己调模型完成改写；你只负责确认意图和汇报结果（第几页、改了什么）。",
   "ui": {
     "bundle": {
       "format": "static-spa",
@@ -15,10 +12,15 @@
     "views": [
       {
         "name": "main",
-        "title": "deck-studio",
+        "title": "Deck Studio",
         "default": true,
-        "default_size": { "w": 480, "h": 360 },
-        "min_size": { "w": 320, "h": 240 }
+        "min_size": { "w": 720, "h": 480 },
+        "default_size": { "w": 1200, "h": 800 },
+        "max_size": { "w": 1920, "h": 1200 },
+        "resizable": true,
+        "movable": true,
+        "single_instance": true,
+        "summary_template": "演示稿：{title}"
       }
     ],
     "csp_overrides": {},

@@ -1,6 +1,6 @@
-// 导出 .pptx：几何与 DOM 预览共用 layouts.js，避免"预览好看、导出变形"。
-// PptxGenJS 由调用方注入（浏览器用 vendor 的全局，Node 测试用 npm 包）。
+// 导出 .pptx：几何与 DOM 预览共用 layouts.js；落盘/下载交给平台适配层。
 import { deriveBlocks, themeOf, roleText } from '../core/layouts.js';
+import { getPlatform } from './platform.js';
 
 const hex = (c) => String(c || '000000').replace('#', '').toUpperCase();
 
@@ -96,17 +96,9 @@ export function buildPresentation(deck, PptxGenJS) {
   return { pptx, filename: safeFileName(deck.title) };
 }
 
-/** 浏览器里直接触发下载 */
-export async function downloadPresentation(deck, PptxGenJS) {
+/** 导出并交给平台落盘（本地=下载，Anna=上传 R2 + 宿主下载） */
+export async function downloadPresentation(deck, PptxGenJS, platform = getPlatform()) {
   const { pptx, filename } = buildPresentation(deck, PptxGenJS);
   const blob = await pptx.write({ outputType: 'blob' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return filename;
+  return platform.files.save(blob, filename);
 }
