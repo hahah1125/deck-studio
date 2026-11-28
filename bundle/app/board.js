@@ -1,4 +1,4 @@
-// 看板：所有页平铺成卡片，一屏看全。卡片是"文字卡"，不是缩略图——保证可读。
+// 看板：卡片渲染 + 就地编辑 + 拖拽排序 + 选中
 import { esc } from './util.js';
 
 const LAYOUT_LABEL = {
@@ -11,11 +11,13 @@ const LAYOUT_LABEL = {
 
 export function cardHTML(page, index, active) {
   const isHero = page.layoutHint === 'hero';
-  const bullets = (page.bullets || []).map((b) => `<li>${esc(b)}</li>`).join('');
+  const bullets = (page.bullets || [])
+    .map((b, i) => `<li data-field="bullet" data-bi="${i}">${esc(b)}</li>`)
+    .join('');
   const media = (page.media || [])
     .map((m) => `<div class="card-media">🖼 ${esc(m.caption)}</div>`)
     .join('');
-  const notes = page.notes ? `<div class="card-notes">${esc(page.notes)}</div>` : '';
+  const notes = page.notes ? `<div class="card-notes" data-field="notes">${esc(page.notes)}</div>` : '';
 
   const body = isHero
     ? ''
@@ -24,18 +26,114 @@ export function cardHTML(page, index, active) {
       : '<div class="card-empty">还没有内容</div>';
 
   return `<article class="card${active ? ' is-active' : ''}${isHero ? ' is-hero' : ''}" data-index="${index}">
-    <header class="card-head">
+    <header class="card-head" draggable="true" title="拖动排序">
       <span class="card-no">${String(index + 1).padStart(2, '0')}</span>
       <span class="card-layout">${LAYOUT_LABEL[page.layoutHint] || page.layoutHint}</span>
     </header>
-    <h3 class="card-title">${esc(page.title || '（无标题）')}</h3>
-    ${page.lead ? `<p class="card-lead">${esc(page.lead)}</p>` : ''}
+    <h3 class="card-title" data-field="title">${esc(page.title || '（无标题）')}</h3>
+    ${page.lead ? `<p class="card-lead" data-field="lead">${esc(page.lead)}</p>` : ''}
     ${body}
     ${media}
     ${notes}
   </article>`;
 }
 
-export function renderBoard(el, deck, activeIndex) {
-  el.innerHTML = deck.pages.map((p, i) => cardHTML(p, i, i === activeIndex)).join('');
+/** 把卡片墙挂上去：选中、双击编辑、拖拽排序 */
+export function mountBoard(el, deck, active, actions) {
+  el.innerHTML = deck.pages.map((p, i) => cardHTML(p, i, i === active)).join('');
+
+  el.onclick = (e) => {
+    if (el.querySelector('[contenteditable="true"]')) return;
+    const card = e.target.closest('.card');
+    if (card) actions.select(Number(card.dataset.index));
+  };
+
+  el.ondblclick = (e) => {
+    const field = e.target.closest('[data-field]');
+    if (!field) return;
+    e.preventDefault();
+    e.stopPropagation();
+    beginEdit(field, Number(field.closest('.card').dataset.index), actions);
+  };
+
+  enableDrag(el, actions);
+}
+
+function beginEdit(field, pageIndex, actions) {
+  const kind = field.dataset.field;
+  const original = field.textContent;
+  field.contentEditable = 'plaintext-only';
+  field.classList.add('editing');
+  field.focus();
+
+  const sel = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(field);
+  sel.removeAllRanges();
+  sel.addRange(range);
+
+  let done = false;
+  const finish = (commit) => {
+    if (done) return;
+    done = true;
+    field.contentEditable = 'false';
+    field.classList.remove('editing');
+    const value = field.textContent.trim();
+    if (!commit || value === original.trim()) return;
+    if (kind === 'title') actions.updateBlock(pageIndex, 'title', value);
+    else if (kind === 'lead') actions.updateBlock(pageIndex, 'lead', value);
+    else if (kind === 'notes') actions.updateBlock(pageIndex, 'notes', value);
+    else if (kind === 'bullet') {
+      const bi = Number(field.dataset.bi);
+      const next = [...(field.closest('.card').querySelectorAll('[data-field="bullet"]') || [])].map((n) =>
+        n === field ? value : n.textContent.trim()
+      );
+      actions.updateBlock(pageIndex, 'bullets', next);
+    }
+  };
+
+  field.addEventListener('blur', () => finish(true), { once: true });
+  field.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !ev.shiftKey) {
+      ev.preventDefault();
+      field.blur();
+    }
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      field.textContent = original;
+      finish(false);
+    }
+  });
+}
+
+function enableDrag(el, actions) {
+  let from = null;
+
+  el.querySelectorAll('.card').forEach((card) => {
+    const head = card.querySelector('.card-head');
+    head.addEventListener('dragstart', (e) => {
+      from = Number(card.dataset.index);
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(from));
+    });
+    head.addEventListener('dragend', () => {
+      from = null;
+      card.classList.remove('dragging');
+      el.querySelectorAll('.card').forEach((c) => c.classList.remove('drop-target'));
+    });
+
+    card.addEventListener('dragover', (e) => {
+      if (from === null) return;
+      e.preventDefault();
+      card.classList.add('drop-target');
+    });
+    card.addEventListener('dragleave', () => card.classList.remove('drop-target'));
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.classList.remove('drop-target');
+      const to = Number(card.dataset.index);
+      if (from !== null && to !== from) actions.reorder(from, to);
+    });
+  });
 }

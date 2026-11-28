@@ -41,13 +41,14 @@ html, body {
 .title { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { display: flex; align-items: center; gap: 10px; }
 
-.modes { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
-.modes button {
+.seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button {
   height: 28px; padding: 0 10px; font-size: 12px;
   border: none; border-radius: 0; background: transparent; color: var(--muted);
   cursor: pointer; font-family: inherit;
 }
-.modes button.is-on { background: rgba(255, 200, 162, 0.12); color: var(--fg); }
+.seg button.is-on { background: rgba(255, 200, 162, 0.12); color: var(--fg); }
+.seg button:disabled { opacity: 0.4; cursor: default; }
 
 button.ghost {
   height: 30px; padding: 0 12px; font-size: 12px;
@@ -142,6 +143,31 @@ main {
 }
 .card-notes { font-size: 11px; color: var(--dim); border-top: 1px solid var(--line); padding-top: 8px; }
 .card-empty { font-size: 12px; color: var(--dim); font-style: italic; }
+
+/* 拖拽 */
+.card-head { cursor: grab; }
+.card-head:active { cursor: grabbing; }
+.card.dragging { opacity: 0.45; }
+.card.drop-target { outline: 2px dashed var(--accent); outline-offset: 2px; }
+
+/* 就地编辑 */
+[contenteditable="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+  cursor: text;
+}
+
+/* 幻灯片视图 */
+.slides { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.slide-fit { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.slide-holder { overflow: hidden; border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.slides-nav {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 10px 0 2px; color: var(--muted); font-size: 12px;
+}
+.slides-nav button { height: 26px; padding: 0 10px; font-size: 12px; }
+.empty { color: var(--dim); padding: 48px; text-align: center; }
 
 /* ---------- 对话 ---------- */
 .chat { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }

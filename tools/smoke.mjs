@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// 冒烟：真实浏览器里加载 bundle，断言渲染结果、截图留档、无 JS 异常。
-// 用法：node tools/smoke.mjs [url]   （默认 http://127.0.0.1:8790/）
+// 冒烟：真实浏览器里加载 bundle，跑一遍"选中 → 就地编辑 → 撤销 → 幻灯片视图"，
+// 断言渲染结果、截图留档、无 JS 异常。
+// 用法：node tools/smoke.mjs [url]   （默认 http://127.0.0.1:8790/?view=board）
 import fs from 'node:fs';
 
-const URL_ = process.argv[2] || 'http://127.0.0.1:8790/';
+const URL_ = process.argv[2] || 'http://127.0.0.1:8790/?view=board';
 const CDP = process.env.CDP_HTTP || 'http://127.0.0.1:9222';
 
 const ver = await fetch(`${CDP}/json/version`).then((r) => r.json()).catch(() => null);
@@ -43,8 +44,12 @@ const send = (method, params = {}, sessionId) =>
 const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
 const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
 
-let out = [];
-let failed = 0;
+const out = [];
+const check = (name, ok, detail = '') => {
+  out.push(ok);
+  console.log(`${ok ? '✓' : '✗'} ${name}${detail ? '  ' + detail : ''}`);
+};
+
 try {
   await send('Runtime.enable', {}, sessionId);
   await send('Page.enable', {}, sessionId);
@@ -58,6 +63,7 @@ try {
 
   const evalIn = async (expr) => {
     const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, sessionId);
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result?.value;
   };
 
@@ -66,14 +72,40 @@ try {
   const thumbs = await evalIn('document.querySelectorAll(".thumb").length');
   const title = await evalIn('document.querySelector(".title")?.textContent || ""');
 
-  const check = (name, ok, detail = '') => {
-    out.push(ok);
-    console.log(`${ok ? '✓' : '✗'} ${name}${detail ? '  ' + detail : ''}`);
-  };
   check('页面无 JS 异常', errors.length === 0, errors.join(' | ').slice(0, 200));
   check('卡片数 = 大纲行数', cards === rows && cards > 0, `cards=${cards} rows=${rows}`);
   check('缩略图数量一致', thumbs === cards, `thumbs=${thumbs}`);
   check('标题已渲染', Boolean(title), title);
+
+  // 交互：选中 → 双击改标题 → 提交 → 撤销
+  const flow = await evalIn(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const cards = () => document.querySelectorAll('.card');
+    const log = {};
+    cards()[2].click(); await sleep(60);
+    log.active = document.querySelector('.card.is-active')?.dataset.index;
+    const t = cards()[2].querySelector('.card-title');
+    t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await sleep(40);
+    log.editable = t.getAttribute('contenteditable');
+    t.textContent = '冒烟改过的标题';
+    t.dispatchEvent(new Event('blur')); await sleep(120);
+    log.afterEdit = cards()[2].querySelector('.card-title').textContent;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
+    await sleep(120);
+    log.afterUndo = cards()[2].querySelector('.card-title').textContent;
+    document.querySelector('[data-view=slides]').click(); await sleep(180);
+    log.slideShown = Boolean(document.querySelector('.slide-fit .slide'));
+    log.nav = document.querySelector('.slides-nav span')?.textContent;
+    document.querySelector('[data-view=board]').click(); await sleep(120);
+    return log;
+  })()`);
+
+  check('点卡片能选中', flow.active === '2', flow.active);
+  check('双击进入编辑', flow.editable === 'plaintext-only', flow.editable);
+  check('编辑写回文档', flow.afterEdit === '冒烟改过的标题', flow.afterEdit);
+  check('Ctrl+Z 能撤销', flow.afterUndo === '亮点装备', flow.afterUndo);
+  check('幻灯片视图可用', flow.slideShown === true && /3 \/ 6/.test(flow.nav || ''), flow.nav);
+  check('交互过程无新异常', errors.length === 0, errors.slice(-1).join('').slice(0, 160));
 
   const { data } = await send('Page.captureScreenshot', { format: 'png' }, sessionId);
   fs.mkdirSync('docs/screenshots', { recursive: true });
@@ -84,6 +116,6 @@ try {
   ws.close();
 }
 
-failed = out.filter((x) => !x).length;
+const failed = out.filter((x) => !x).length;
 console.log(`\n${out.length - failed}/${out.length} passed`);
 process.exit(failed ? 1 : 0);
