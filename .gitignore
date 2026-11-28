@@ -25,3 +25,8 @@ fixtures/*.jsonl
 out/
 *.pptx
 !docs/samples/*.pptx
+
+# 本地自测产物
+.browser-profile/
+.tmp/
+screenshots/

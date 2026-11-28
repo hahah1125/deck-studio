@@ -24,10 +24,22 @@
 
 | 文件 | 说明 |
 | --- | --- |
+| [`docs/plan.md`](docs/plan.md) | **完整实施计划**：定位、交互规范、架构、里程碑、自测体系、已知问题 |
 | [`docs/deck-studio.html`](docs/deck-studio.html) | **单文件可运行原型**，双击即开，离线可用（演示数据） |
 | [`docs/interaction-design.md`](docs/interaction-design.md) | **交互设计说明**：为什么三段式、焦点绑定、入口为什么在对话里、与平台的映射 |
 | `prototype/` | 开发版原型：带本地代理，可用自己的 key 接真模型 |
 | `bundle/` | Anna App 的静态 SPA（M1 落地） |
+
+## 自测工具
+
+```bash
+# 常驻无头浏览器（需较高权限），之后可反复截图
+powershell -ExecutionPolicy Bypass -File tools/browser.ps1
+
+node tools/ui.mjs shot http://127.0.0.1:8787/ out.png 1600 900 --wait=1500
+node tools/ui.mjs eval http://127.0.0.1:8787/ "JSON.stringify(document.querySelector('#stage').getBoundingClientRect())"
+node tools/ui.mjs dom  http://127.0.0.1:8787/
+```
 
 ## 本地运行
 

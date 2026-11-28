@@ -242,7 +242,10 @@ main {
   border: 1px solid var(--line); border-radius: 10px;
   padding: 9px 11px; font-family: inherit; font-size: 13px; line-height: 1.5;
   outline: none;
+  overflow-y: auto;
+  scrollbar-width: none;
 }
+.composer textarea::-webkit-scrollbar { width: 0; height: 0; }
 .composer textarea:focus { border-color: var(--line-strong); }
 
 /* ---------- 通用 ---------- */
