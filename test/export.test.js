@@ -72,7 +72,7 @@ await checkAsync('导出后用自家解析器能读回同样的页数与文本',
   fs.mkdirSync('.tmp', { recursive: true });
   fs.writeFileSync('.tmp/export-test.pptx', buf);
 
-  const parsed = readPptxBuffer(buf);
+  const parsed = await readPptxBuffer(buf);
   assert.equal(parsed.count, deck.pages.length, '页数不一致');
 
   const texts = parsed.slides.map((s) => s.title + ' ' + s.paragraphs.map((p) => p.text).join(' '));
@@ -88,7 +88,7 @@ await checkAsync('备注写进 notesSlide', async () => {
   const deck = demoDeck();
   const { pptx } = buildPresentation(deck, PptxGenJS);
   const buf = await pptx.write({ outputType: 'nodebuffer' });
-  const parsed = readPptxBuffer(buf);
+  const parsed = await readPptxBuffer(buf);
   assert.match(parsed.slides[1].notes || '', /数字只讲三个/, '第 2 页备注缺失');
   assert.match(parsed.slides[4].notes || '', /收尾留提问时间/, '第 5 页备注缺失');
 });
@@ -97,7 +97,7 @@ await checkAsync('图片占位以"空框 + 说明"进文件', async () => {
   const deck = demoDeck();
   const { pptx } = buildPresentation(deck, PptxGenJS);
   const buf = await pptx.write({ outputType: 'nodebuffer' });
-  const parsed = readPptxBuffer(buf);
+  const parsed = await readPptxBuffer(buf);
   const page4 = parsed.slides[3];
   assert.match(page4.paragraphs.map((p) => p.text).join(' '), /歼-35A 横版/);
 });
@@ -108,7 +108,7 @@ await checkAsync('几何与 layouts.js 一致（坐标 + 字号）', async () =>
   const buf = await pptx.write({ outputType: 'nodebuffer' });
 
   const { readZip } = await import('../bundle/core/pptx.js');
-  const zip = readZip(buf);
+  const zip = await readZip(buf);
   const xml = zip.get('ppt/slides/slide2.xml').toString('utf8');
 
   const geo = deriveBlocks(deck.pages[1], deck.theme);

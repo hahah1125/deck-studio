@@ -92,7 +92,7 @@ try {
 
   if (file) {
     const buf = fs.readFileSync(file);
-    const parsed = readPptxBuffer(buf);
+    const parsed = await readPptxBuffer(buf);
     check('文件能被解析', parsed.count > 0, `${parsed.count} 页 / ${(buf.length / 1024).toFixed(0)}KB`);
     check('页数与看板一致', parsed.count === cardCount, `${parsed.count} vs ${cardCount}`);
     check('第一页有标题文本', Boolean(parsed.slides[0].title), parsed.slides[0].title);

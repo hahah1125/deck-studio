@@ -1,7 +1,7 @@
 // 工具层：把本体的操作暴露成带 schema 的工具。
 // 这里是 agent 唯一能写的入口——它拿不到 session 内部结构，只能调这些。
 import { DeckError, LIMITS } from '../bundle/core/schema.js';
-import { readPptxFile, readPptxBuffer } from '../bundle/core/pptx.js';
+import { readPptxFile, readPptxBuffer, toPages } from '../bundle/core/pptx.js';
 
 // 工具调用一律标记为 agent 的改动，方便与用户手改区分
 const applyAs = (session, op) => applyOp(session, op, { actor: 'agent' });
@@ -119,10 +119,10 @@ export const TOOLS = [
       },
       required: ['path'],
     },
-    handler(store, args) {
+    async handler(store, args) {
       let parsed;
       try {
-        parsed = readPptxFile(args.path);
+        parsed = await readPptxFile(args.path);
       } catch (e) {
         throw new DeckError('invalid_arg', `读不了这个文件：${e.message}`);
       }
@@ -150,33 +150,16 @@ export const TOOLS = [
       },
       required: ['path'],
     },
-    handler(store, args) {
+    async handler(store, args) {
       let parsed;
       try {
-        parsed = readPptxFile(args.path);
+        parsed = await readPptxFile(args.path);
       } catch (e) {
         throw new DeckError('invalid_arg', `读不了这个文件：${e.message}`);
       }
       if (!parsed.count) throw new DeckError('invalid_arg', '这份 pptx 里没有幻灯片');
 
-      let truncated = 0;
-      const pages = parsed.slides.map((s, i) => {
-        const paras = s.paragraphs.map((p) => p.text);
-        let lead = '';
-        let bullets = paras;
-        if (paras.length >= 4) {
-          lead = clip(paras[0], LIMITS.lead);
-          bullets = paras.slice(1);
-        }
-        if (bullets.length > LIMITS.bullets) truncated += 1;
-        return {
-          title: clip(s.title || `第 ${i + 1} 页`, LIMITS.title),
-          lead,
-          bullets: bullets.slice(0, LIMITS.bullets).map((b) => clip(b, LIMITS.bullet)),
-          notes: clip(s.notes, LIMITS.notes),
-          layoutHint: i === 0 ? 'hero' : 'text-only',
-        };
-      });
+      const { pages, truncated } = toPages(parsed, LIMITS);
 
       const session = store.create({ title: clip(args.title || pages[0].title, LIMITS.title) });
       applyAs(session, {

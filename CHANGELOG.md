@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.0.7 — 2026-11-29
+
+### 新增
+- **导入 `.pptx`**：顶栏「导入」→ 选文件 → 解析成页面（只导文字，超限截断并提示）
+- `core/pptx.js` 改为**浏览器可用**：用 `DecompressionStream('deflate-raw')` 解压，去掉 `node:zlib` / `node:fs` 的静态依赖；解析因此变成异步
+- 工具层支持异步 handler：MCP `tools/call` 与 Executa `invoke` 统一 await，stdio 循环等待结果
+- `toPages()` 抽到 core，工具层与 UI 共用同一份映射
+- `tools/e2e-import.mjs`：CDP `DOM.setFileInputFiles` 塞入 fixture → 断言 3 页
+
+### 修复
+- 导入把 `node:` 模块带进 bundle，浏览器整页崩（CORS 拒绝 `node:zlib`）
+- `e2e-export` 未 await 异步解析导致读不到页数
+
+### 证据
+- 导入 e2e 5/5；回归 smoke 10/10、gen 6/6、export 6/6、persist 6/6
+- 单测：core 17 / pptx 11 / diff 4 / layouts 9 / pipeline 10 / export 5
+
 ## v0.0.6 — 2026-11-29
 
 ### 新增

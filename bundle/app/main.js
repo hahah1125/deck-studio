@@ -6,6 +6,7 @@ import { renderOutline, renderThumbs } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken } from './pipeline.js';
 import { downloadPresentation } from './export.js';
+import { readPptxBuffer, toPages } from '../core/pptx.js';
 import { loadLibrary, loadDeck, saveDeck } from './storage.js';
 import { esc } from './util.js';
 
@@ -106,7 +107,7 @@ const pushMsg = (role, text) => {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.6</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.7</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -119,6 +120,7 @@ app.innerHTML = `
         <button data-mode="step">一步步来</button>
       </div>
       <button class="ghost" id="undoBtn" title="撤销 Ctrl+Z">撤销</button>
+      <button class="ghost" id="importBtn" title="导入 .pptx（只导文字）">导入</button>
       <button class="ghost" id="exportBtn">导出 .pptx</button>
     </div>
   </header>
@@ -305,6 +307,46 @@ window.addEventListener('keydown', (e) => {
     const target = e.target;
     if (target && (target.isContentEditable || target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) return;
     actions.select(state.active + (e.key === 'ArrowRight' ? 1 : -1));
+  }
+});
+
+/* ---------- 导入 .pptx ---------- */
+const fileInput = document.createElement('input');
+fileInput.type = 'file';
+fileInput.accept = '.pptx';
+fileInput.style.display = 'none';
+fileInput.id = 'fileInput';
+document.body.append(fileInput);
+
+document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', async () => {
+  const f = fileInput.files && fileInput.files[0];
+  if (!f) return;
+  const note = chatNote(`正在导入 ${f.name}…`);
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const parsed = await readPptxBuffer(buf);
+    if (!parsed.count) throw new Error('这份 pptx 里没有幻灯片');
+    const { pages, truncated } = toPages(parsed);
+    const session = createSession({ title: pages[0].title || f.name.replace(/\.pptx$/i, '') });
+    applyOp(
+      session,
+      { type: 'set_outline', pages: pages.map((p) => ({ title: p.title, lead: p.lead, layoutHint: p.layoutHint })) },
+      { actor: 'agent' }
+    );
+    pages.forEach((p, i) => {
+      applyOp(session, { type: 'fill_page', pageIndex: i, bullets: p.bullets, notes: p.notes }, { actor: 'agent' });
+    });
+    state.session = session;
+    state.active = 0;
+    persist();
+    render();
+    note.textContent = `导入完成：${pages.length} 页${truncated ? `（${truncated} 页文字被截断）` : ''}。只导入了文字，图片/动画不在。`;
+  } catch (e) {
+    note.textContent = `导入失败：${e.message}`;
+  } finally {
+    fileInput.value = '';
   }
 });
 
