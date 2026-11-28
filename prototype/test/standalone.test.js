@@ -32,7 +32,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(120);
 
   const doc = window.document;
-  check('渲染出起点态', /想讲一个什么故事/.test(doc.querySelector('#stage').textContent || ''));
+  check('渲染出列表页', /我的演示稿/.test(doc.querySelector('#stage').textContent || ''));
+  check('列表页有示例入口', doc.querySelectorAll('#stage .example').length === 4);
   check('模式标为演示', /演示模式/.test(doc.querySelector('#modeChip').textContent || ''));
 
   doc.querySelectorAll('#stage .example')[1].click();

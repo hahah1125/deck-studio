@@ -15,23 +15,34 @@
     <span class="badge">prototype</span>
   </div>
 
+  <button id="backBtn" class="ghost hidden" title="返回演示稿列表">← 列表</button>
+  <input id="deckTitle" class="deck-title hidden" placeholder="未命名演示稿" />
+
   <div class="actions">
+    <div class="viewtoggle hidden" id="viewToggle">
+      <button data-view="thumbs" aria-pressed="true">缩略图</button>
+      <button data-view="outline" aria-pressed="false">大纲</button>
+    </div>
     <div class="themes" id="themes"></div>
-    <button id="newBtn" class="ghost" title="清空当前内容，回到起点">新建</button>
+    <button id="newBtn" class="ghost" title="回到列表，开始新的一份">新建</button>
     <button id="exportBtn" class="ghost" title="M1 接入 pptxgenjs 后可用">导出 .pptx</button>
   </div>
 </header>
 
-<main>
+<main id="main" class="home">
   <aside class="rail" id="rail" aria-label="页面轨道"></aside>
 
   <section class="stage-wrap">
     <div class="stage-meta">
-      <span id="pageLabel">第 0 / 0 页</span>
+      <span id="pageLabel">演示稿列表</span>
       <span id="modeChip" class="chip">演示模式</span>
     </div>
     <div class="stage-outer">
       <div class="stage" id="stage"></div>
+    </div>
+    <div class="notes hidden" id="notesWrap">
+      <label for="notes">演讲备注</label>
+      <div id="notes" contenteditable="plaintext-only" spellcheck="false"></div>
     </div>
     <div class="hint">双击文字可直接改 · 选中某块文字后，右侧的指令会作用在它上面</div>
   </section>

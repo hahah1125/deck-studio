@@ -1,18 +1,10 @@
 /* Deck Studio — 交互原型
- * 三段式：页面轨道 / 画布 / 对话。三者共享一个"焦点"（当前页 + 当前字段）。
+ * 层级参考 PowerPoint：演示稿库 → 演示稿 → 母版(主题) → 版式(layout) → 页面 → 备注
+ * 三段式视图：页面轨道 / 画布 / 对话。三者共享"焦点"（当前页 + 当前字段）。
  * 没有配置模型 key 时走演示模式（本地模板），配置后 /api/complete 走真模型。
  */
 
 const $ = (s) => document.querySelector(s);
-
-const state = {
-  deck: { title: '', theme: 'biz', slides: [] },
-  active: 0,
-  focus: null, // { slide: index, field: 'title' | 'bullets' | 'column', index?: number }
-  busy: false,
-  llm: false,
-  undo: [],
-};
 
 const THEMES = [
   { id: 'biz', label: '商务', swatch: '#0f1b33' },
@@ -20,7 +12,6 @@ const THEMES = [
   { id: 'warm', label: '暖色', swatch: '#fff7ee' },
 ];
 
-// 起始示例：点一下直接生成，是"入口在交互里"的最短路径
 const EXAMPLES = [
   { label: '工作汇报', sub: 'Q4 增长策略复盘', topic: '给管理层汇报 Q4 增长策略复盘' },
   { label: '课程讲解', sub: '用生活例子讲复利', topic: '给高中生讲复利，用生活里的例子' },
@@ -28,7 +19,6 @@ const EXAMPLES = [
   { label: '年终总结', sub: '团队这一年', topic: '团队年终总结：一年做了什么、明年怎么走' },
 ];
 
-// 输入框里的句式模板：点了只填入、不直接生成，留给用户补主题
 const STARTERS = [
   '帮我做一份工作汇报，主题是',
   '帮我做一份课程讲解，主题是',
@@ -36,9 +26,21 @@ const STARTERS = [
   '帮我做一份年终总结，主题是',
 ];
 
-const CN_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+const LAYOUT_LABEL = { cover: '封面', section: '章节', bullets: '要点', compare: '对比', closing: '结尾' };
+const STORAGE_KEY = 'deckstudio.library.v1';
 
-/* ---------------- 基础工具 ---------------- */
+const state = {
+  library: [],
+  currentId: null,
+  active: 0,
+  focus: null,
+  busy: false,
+  llm: false,
+  undo: [],
+  view: 'thumbs', // thumbs | outline
+};
+
+/* ---------------- 工具 ---------------- */
 
 function h(tag, cls, text) {
   const n = document.createElement(tag);
@@ -47,23 +49,63 @@ function h(tag, cls, text) {
   return n;
 }
 
+function uid() {
+  return 'd' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+}
+
+function currentDeck() {
+  return state.library.find((d) => d.id === state.currentId) || null;
+}
+
+function loadLibrary() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) state.library = parsed;
+    }
+  } catch {
+    /* file:// 或隐私模式下不可用，退回内存态 */
+  }
+}
+
+function saveLibrary() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.library));
+  } catch {
+    /* 忽略：内存态仍可用 */
+  }
+}
+
+function touch(deck) {
+  if (deck) deck.updatedAt = Date.now();
+}
+
 function snapshot() {
-  state.undo.push(JSON.stringify(state.deck));
+  const d = currentDeck();
+  if (!d) return;
+  state.undo.push(JSON.stringify(d));
   if (state.undo.length > 30) state.undo.shift();
+}
+
+function undo() {
+  const prev = state.undo.pop();
+  if (!prev) return;
+  const d = currentDeck();
+  if (!d) return;
+  Object.assign(d, JSON.parse(prev));
+  saveLibrary();
+  renderAll();
 }
 
 function toast(text, undoable = false) {
   const t = $('#toast');
   t.innerHTML = '';
   t.append(h('span', null, text));
-  if (undoable && state.undo.length) {
+  if (undoable) {
     const b = h('button', 'ghost', '撤销');
     b.onclick = () => {
-      const prev = state.undo.pop();
-      if (prev) {
-        state.deck = JSON.parse(prev);
-        renderAll();
-      }
+      undo();
       hideToast();
     };
     t.append(b);
@@ -77,13 +119,57 @@ function hideToast() {
   $('#toast').classList.add('hidden');
 }
 
-/* ---------------- 渲染：幻灯片 ---------------- */
-
-function slideChrome(slide) {
-  const s = h('div', `slide layout-${slide.layout}`);
-  s.dataset.theme = state.deck.theme;
-  return s;
+function fmtTime(ts) {
+  const d = new Date(ts || Date.now());
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/* ---------------- 演示稿库 ---------------- */
+
+function newDeck(topic) {
+  const deck = {
+    id: uid(),
+    title: topic || '未命名演示稿',
+    theme: (currentDeck() && currentDeck().theme) || 'biz',
+    updatedAt: Date.now(),
+    slides: [],
+  };
+  state.library.unshift(deck);
+  state.currentId = deck.id;
+  state.active = 0;
+  state.focus = null;
+  saveLibrary();
+  return deck;
+}
+
+function openDeck(id) {
+  state.currentId = id;
+  state.active = 0;
+  state.focus = null;
+  state.undo = [];
+  renderAll();
+}
+
+function closeDeck() {
+  state.currentId = null;
+  state.active = 0;
+  state.focus = null;
+  state.undo = [];
+  renderAll();
+}
+
+function deleteDeck(id) {
+  const idx = state.library.findIndex((d) => d.id === id);
+  if (idx < 0) return;
+  const [removed] = state.library.splice(idx, 1);
+  if (state.currentId === id) closeDeck();
+  saveLibrary();
+  renderAll();
+  toast(`已删除「${removed.title}」`, false);
+}
+
+/* ---------------- 幻灯片渲染 ---------------- */
 
 function editField(node, slideIdx, field, extra) {
   node.contentEditable = 'plaintext-only';
@@ -102,7 +188,8 @@ function editField(node, slideIdx, field, extra) {
 }
 
 function commitField(node, slideIdx, field, extra) {
-  const slide = state.deck.slides[slideIdx];
+  const deck = currentDeck();
+  const slide = deck && deck.slides[slideIdx];
   if (!slide) return;
   const text = (node.textContent || '').trim();
   if (field === 'title') slide.title = text;
@@ -113,11 +200,15 @@ function commitField(node, slideIdx, field, extra) {
     const [c, i] = String(extra).split(':').map(Number);
     slide.columns[c].bullets[i] = text;
   }
-  renderRail();
+  if (field === 'notes') slide.notes = text;
+  touch(deck);
+  saveLibrary();
+  if (state.view === 'thumbs') renderRail();
 }
 
-function renderSlideNode(slide, idx) {
-  const s = slideChrome(slide);
+function renderSlideNode(slide, idx, theme) {
+  const s = h('div', `slide layout-${slide.layout}`);
+  s.dataset.theme = theme;
 
   if (slide.layout === 'cover') {
     s.append(h('div', 'rule'));
@@ -147,9 +238,7 @@ function renderSlideNode(slide, idx) {
     const ul = h('ul');
     (slide.bullets || []).forEach((b, i) => {
       const li = h('li');
-      const span = h('span', null, b);
-      editField(span, idx, 'bullets', i);
-      li.append(span);
+      li.append(editField(h('span', null, b), idx, 'bullets', i));
       ul.append(li);
     });
     s.append(ul);
@@ -162,9 +251,7 @@ function renderSlideNode(slide, idx) {
     const cols = h('div', 'cols');
     (slide.columns || []).forEach((col, c) => {
       const box = h('div', 'col');
-      const hd = h('h3', null, col.heading);
-      editField(hd, idx, 'column-heading', c);
-      box.append(hd);
+      box.append(editField(h('h3', null, col.heading), idx, 'column-heading', c));
       const ul = h('ul');
       (col.bullets || []).forEach((b, i) => {
         const li = h('li');
@@ -191,53 +278,115 @@ function renderSlideNode(slide, idx) {
   return s;
 }
 
-function renderEmptyState() {
-  const slide = h('div', 'slide layout-empty');
+/* ---------------- 列表页 ---------------- */
+
+function renderHome() {
+  const slide = h('div', 'slide layout-home');
   slide.dataset.theme = 'minimal';
 
-  const card = h('div', 'start-card');
-  card.append(h('div', 'start-kicker', '从这里开始'));
-  card.append(h('h1', 'start-title', '想讲一个什么故事？'));
+  const home = h('div', 'home');
+  const head = h('div', 'home-head');
+  head.append(h('h1', 'home-title', '我的演示稿'));
+  head.append(h('div', 'home-sub', '说一句话就开始，或者打开之前的稿子继续改。'));
+  home.append(head);
 
-  const grid = h('div', 'start-examples');
+  const starters = h('div', 'starter-row');
   EXAMPLES.forEach((ex) => {
     const b = h('button', 'example');
     b.append(h('span', 'ex-label', ex.label), h('span', 'ex-sub', ex.sub));
     b.onclick = () => generate(ex.topic);
-    grid.append(b);
+    starters.append(b);
   });
-  card.append(grid);
-  card.append(h('div', 'start-hint', '也可以直接在右侧告诉我，比如「给投资人讲我们的增长模型」'));
+  home.append(starters);
 
-  slide.append(card);
+  if (state.library.length) {
+    home.append(h('div', 'home-kicker', `最近编辑 · ${state.library.length}`));
+    const grid = h('div', 'deck-grid');
+    state.library
+      .slice()
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .forEach((deck) => {
+        const card = h('button', 'deck-card');
+        const mini = h('div', 'deck-mini');
+        mini.dataset.theme = deck.theme;
+        mini.append(h('span', 'mini-title', deck.title));
+        const meta = h('div', 'deck-meta');
+        meta.append(h('span', null, `${deck.slides.length} 页 · ${fmtTime(deck.updatedAt)}`));
+        const del = h('span', 'deck-del', '删除');
+        del.onclick = (e) => {
+          e.stopPropagation();
+          deleteDeck(deck.id);
+        };
+        meta.append(del);
+        card.append(mini, meta);
+        card.onclick = () => openDeck(deck.id);
+        grid.append(card);
+      });
+    home.append(grid);
+  } else {
+    home.append(h('div', 'home-empty', '还没有演示稿。点上面的示例，或者直接在右侧告诉我主题。'));
+  }
+
+  slide.append(home);
   return slide;
 }
+
+/* ---------------- 视图 ---------------- */
 
 function renderStage() {
   const stage = $('#stage');
   stage.innerHTML = '';
-  const slide = state.deck.slides[state.active];
-  if (!slide) {
-    stage.append(renderEmptyState());
+
+  if (!state.currentId) {
+    stage.append(renderHome());
   } else {
-    stage.append(renderSlideNode(slide, state.active));
+    const deck = currentDeck();
+    const slide = deck && deck.slides[state.active];
+    if (!slide) {
+      const empty = h('div', 'slide layout-empty');
+      empty.dataset.theme = 'minimal';
+      empty.append(h('div', 'sub', '这份演示稿还没有页面，跟我说说主题，我来加。'));
+      stage.append(empty);
+    } else {
+      stage.append(renderSlideNode(slide, state.active, deck.theme));
+    }
   }
-  $('#pageLabel').textContent = state.deck.slides.length
-    ? `第 ${state.active + 1} / ${state.deck.slides.length} 页`
-    : '第 0 / 0 页';
+
+  updateChrome();
   scaleStage();
 }
 
 function renderRail() {
   const rail = $('#rail');
   rail.innerHTML = '';
-  state.deck.slides.forEach((slide, i) => {
+  const deck = currentDeck();
+  if (!deck) return;
+
+  if (state.view === 'outline') {
+    deck.slides.forEach((slide, i) => {
+      const row = h('div', 'orow');
+      row.dataset.active = String(i === state.active);
+      row.append(h('span', 'ono', String(i + 1).padStart(2, '0')));
+      row.append(h('span', 'olay', LAYOUT_LABEL[slide.layout] || slide.layout));
+      row.append(h('span', 'ott', slide.title || '（无标题）'));
+      row.onclick = () => {
+        state.active = i;
+        renderAll();
+      };
+      rail.append(row);
+    });
+    const add = h('button', 'oadd', '＋ 新页');
+    add.onclick = () => addSlide(deck.slides.length - 1);
+    rail.append(add);
+    return;
+  }
+
+  deck.slides.forEach((slide, i) => {
     const t = h('div', 'thumb');
     t.dataset.active = String(i === state.active);
     const inner = h('div', 'thumb-inner');
-    inner.append(renderSlideNode(slide, i));
-    const badge = h('span', 'idx', String(i + 1));
-    t.append(inner, badge);
+    inner.append(renderSlideNode(slide, i, deck.theme));
+    t.append(inner, h('span', 'idx', String(i + 1)));
     t.onclick = () => {
       state.active = i;
       state.focus = null;
@@ -247,12 +396,66 @@ function renderRail() {
   });
 }
 
+function renderNotes() {
+  const wrap = $('#notesWrap');
+  const deck = currentDeck();
+  const slide = deck && deck.slides[state.active];
+  if (!slide) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  wrap.classList.remove('hidden');
+  const box = $('#notes');
+  if (box.dataset.for !== `${state.currentId}:${state.active}`) {
+    box.dataset.for = `${state.currentId}:${state.active}`;
+    box.textContent = slide.notes || '';
+  }
+}
+
+function updateChrome() {
+  const inDeck = Boolean(state.currentId);
+  $('#main').classList.toggle('home', !inDeck);
+  $('#backBtn').classList.toggle('hidden', !inDeck);
+  $('#viewToggle').classList.toggle('hidden', !inDeck);
+  const title = $('#deckTitle');
+  title.classList.toggle('hidden', !inDeck);
+
+  const deck = currentDeck();
+  if (deck) {
+    if (document.activeElement !== title) title.value = deck.title;
+    $('#pageLabel').textContent = deck.slides.length
+      ? `第 ${state.active + 1} / ${deck.slides.length} 页`
+      : '空演示稿';
+  } else {
+    $('#pageLabel').textContent = `演示稿列表 · ${state.library.length} 份`;
+  }
+}
+
+function renderAll() {
+  updateChrome();
+  renderRail();
+  renderStage();
+  renderNotes();
+  syncThemeButtons();
+}
+
+function syncThemeButtons() {
+  const deck = currentDeck();
+  const active = deck ? deck.theme : 'biz';
+  document.querySelectorAll('#themes button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.theme === active));
+  });
+}
+
+
+/* ---------------- 缩放 ---------------- */
+
 function scaleStage() {
   const outer = document.querySelector('.stage-outer');
   const stage = $('#stage');
   if (!outer || !stage) return;
   const w = outer.clientWidth - 48;
-  const hgt = outer.clientHeight - 32;
+  const hgt = outer.clientHeight - 24;
   const k = Math.min(w / 1280, hgt / 720, 1);
   stage.style.transform = `scale(${k})`;
   stage.style.margin = `${Math.max(0, (hgt - 720 * k) / 2)}px 0`;
@@ -263,10 +466,10 @@ function scaleStage() {
 function setFocus(slideIdx, field, extra) {
   state.focus = { slide: slideIdx, field, extra };
   document.querySelectorAll('.sel').forEach((n) => n.classList.remove('sel'));
-  const node = document.querySelector(`#stage [data-field="${field}"]${extra != null ? `[data-extra="${extra}"]` : ''}`);
-  if (node) node.classList.add('sel');
+  const sel = `#stage [data-field="${field}"]${extra != null ? `[data-extra="${extra}"]` : ''}`;
+  const node = document.querySelector(sel);
+  if (node && field !== 'notes') node.classList.add('sel');
 
-  const slide = state.deck.slides[slideIdx];
   const label = {
     title: '标题',
     subtitle: '副标题',
@@ -274,6 +477,7 @@ function setFocus(slideIdx, field, extra) {
     'column-heading': '栏标题',
     'column-bullets': '栏内容',
   }[field] || field;
+
   const chip = $('#focusChip');
   chip.classList.remove('hidden');
   chip.textContent = `第 ${slideIdx + 1} 页 · ${label} ✕`;
@@ -289,7 +493,9 @@ function setFocus(slideIdx, field, extra) {
 function updatePlaceholder() {
   const input = $('#input');
   if (!state.focus) {
-    input.placeholder = '说说你想讲什么，比如：给管理层汇报 Q4 增长策略';
+    input.placeholder = state.currentId
+      ? '说说你想怎么改，比如：把第 3 页改成对比表'
+      : '说说你想讲什么，比如：给管理层汇报 Q4 增长策略';
     return;
   }
   const label = { title: '标题', subtitle: '副标题', bullets: '要点', 'column-heading': '栏标题', 'column-bullets': '栏内容' }[state.focus.field];
@@ -306,15 +512,9 @@ function pushMsg(role, text) {
   return m;
 }
 
-function pushBot(text) {
-  return pushMsg('bot', text);
-}
+const pushBot = (text) => pushMsg('bot', text);
+const pushNote = (text) => pushMsg('note', text);
 
-function pushNote(text) {
-  return pushMsg('note', text);
-}
-
-// 欢迎语 + 句式模板：入口在对话里，点一下只是把句式填进输入框，主题仍由用户补
 function pushWelcome() {
   pushBot('你好，我是 Deck Studio。\n先说说你想讲什么，我给你出结构，再逐页填内容。');
   const log = $('#chatLog');
@@ -333,18 +533,12 @@ function pushWelcome() {
   log.scrollTop = log.scrollHeight;
 }
 
-function renderAll() {
-  renderRail();
-  renderStage();
-}
+/* ---------------- 生成 ---------------- */
 
-/* ---------------- 内容生成 ---------------- */
-
-function makeDeck(topic) {
+function makeDeckContent(topic) {
   const t = topic.trim() || '未命名主题';
   return {
     title: t,
-    theme: state.deck.theme,
     slides: [
       {
         layout: 'cover',
@@ -362,6 +556,7 @@ function makeDeck(topic) {
           '真正卡住的不是排版，而是"先想清楚讲什么"',
           '谁能把"想清楚"这件事变成对话，谁就拿到入口',
         ],
+        notes: '这一页是全场的地基：先把"贵"和"想不清"这两个痛点钉死。',
       },
       {
         layout: 'bullets',
@@ -397,7 +592,7 @@ async function llmJSON(messages, maxTokens = 1600) {
 }
 
 function parseJSON(text) {
-  const cleaned = text.replace(/^```(?:json)?/i, '').replace(/```$/,'').trim();
+  const cleaned = text.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
   const start = cleaned.indexOf('{');
   const end = cleaned.lastIndexOf('}');
   return JSON.parse(cleaned.slice(start, end + 1));
@@ -410,7 +605,7 @@ async function generateFromLLM(topic) {
     '{"title":string,"slides":[',
     ' {"layout":"cover","kicker":string,"title":string,"subtitle":string,"meta":string},',
     ' {"layout":"section","num":"01","title":string},',
-    ' {"layout":"bullets","title":string,"bullets":[string,string,string]},',
+    ' {"layout":"bullets","title":string,"bullets":[string,string,string],"notes":string},',
     ' {"layout":"compare","title":string,"columns":[{"heading":string,"bullets":[string,string]},{"heading":string,"bullets":[string,string]}]},',
     ' {"layout":"closing","title":string,"subtitle":string}]}',
     '约束：每页标题 ≤ 18 字；要点 ≤ 3 条且每条 ≤ 28 字；必须包含 1 个 cover、1 个 closing、至少 1 个 compare。',
@@ -422,64 +617,68 @@ async function generateFromLLM(topic) {
   ], 1800);
   const data = parseJSON(out.text);
   if (!data.slides || !data.slides.length) throw new Error('模型没有返回 slides');
-  return { title: data.title || topic, theme: state.deck.theme, slides: data.slides };
+  return { title: data.title || topic, slides: data.slides };
 }
 
-async function generate(topic) {
+async function generate(topic, silent = false) {
   if (state.busy) return;
-  const t = topic.trim();
-  if (!t) {
-    toast('先写一个主题');
+  const t = (topic || '').trim();
+  if (t.length < 2) {
+    toast('再说具体一点，比如：给管理层汇报 Q4 增长策略');
     return;
   }
+
+  if (!silent) pushMsg('user', `帮我做一份 PPT：${t}`);
+
+  const deck = newDeck(t);
   state.busy = true;
-  snapshot();
-
-  pushMsg('user', `帮我做一份 PPT：${t}`);
-  const progress = pushNote('正在想结构…');
-
-  let deck;
-  try {
-    deck = state.llm ? await generateFromLLM(t) : makeDeck(t);
-  } catch (e) {
-    progress.textContent = `模型调用失败：${e.message}，已退回演示模板`;
-    deck = makeDeck(t);
-  }
-
-  state.deck = { title: deck.title, theme: state.deck.theme, slides: [] };
-  state.active = 0;
+  pushNote('正在想结构…');
   renderAll();
 
-  const total = deck.slides.length;
-  for (let i = 0; i < deck.slides.length; i++) {
-    await new Promise((r) => setTimeout(r, 90));
-    state.deck.slides.push(deck.slides[i]);
-    if (i === 0) {
-      state.active = 0;
-    }
+  let content;
+  try {
+    content = state.llm ? await generateFromLLM(t) : makeDeckContent(t);
+  } catch (e) {
+    pushNote(`模型调用失败：${e.message}，已退回本地模板`);
+    content = makeDeckContent(t);
+  }
+
+  deck.title = content.title || t;
+  deck.slides = [];
+  const progress = pushNote('开始逐页生成…');
+  const total = content.slides.length;
+
+  for (let i = 0; i < content.slides.length; i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    deck.slides.push(content.slides[i]);
+    state.active = Math.min(state.active, i);
     renderAll();
     progress.textContent = `已生成 ${i + 1} / ${total} 页`;
   }
 
+  touch(deck);
+  saveLibrary();
+  renderAll();
   progress.textContent = `完成，共 ${total} 页。`;
   pushBot('大纲和文案已经出来了。你可以：\n· 直接双击画布上的文字改\n· 或者告诉我"第 3 页改成对比表"');
   state.busy = false;
 }
 
-/* ---------------- 指令解析 ---------------- */
+/* ---------------- 指令 ---------------- */
+
+const CN_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 
 function parsePageIndex(text) {
   const m = text.match(/第\s*([0-9]+|[一二三四五六七八九十]+)\s*页/);
   if (!m) return null;
   const raw = m[1];
   const n = /^[0-9]+$/.test(raw) ? Number(raw) : CN_NUM[raw];
-  if (!n) return null;
-  return n - 1;
+  return n ? n - 1 : null;
 }
 
-function targetSlide(text) {
+function targetSlide(text, deck) {
   const idx = parsePageIndex(text);
-  if (idx != null && state.deck.slides[idx]) return idx;
+  if (idx != null && deck.slides[idx]) return idx;
   if (state.focus != null) return state.focus.slide;
   return state.active;
 }
@@ -509,6 +708,19 @@ function writeFocusValue(slide, f, value) {
   }
 }
 
+function addSlide(afterIdx) {
+  const deck = currentDeck();
+  if (!deck) return;
+  snapshot();
+  const at = Math.max(0, Math.min(afterIdx + 1, deck.slides.length));
+  deck.slides.splice(at, 0, { layout: 'bullets', title: '新的一页', bullets: ['要点一', '要点二'], notes: '' });
+  state.active = at;
+  touch(deck);
+  saveLibrary();
+  renderAll();
+  toast('已插入一页', true);
+}
+
 function shortenBullets(slide) {
   const short = (s) => (s.length > 16 ? s.slice(0, 15) + '…' : s);
   if (slide.layout === 'bullets') slide.bullets = slide.bullets.map(short).slice(0, 3);
@@ -533,13 +745,12 @@ function toCompare(slide) {
 }
 
 async function handleCommand(text) {
-  const t = text.trim();
+  const t = (text || '').trim();
   if (!t) return;
-
   pushMsg('user', t);
 
-  // 空状态下，第一句话就是主题——入口在这条对话里，不在表单里
-  if (!state.deck.slides.length) {
+  // 列表页：第一句话就是主题
+  if (!state.currentId) {
     const topic = t
       .replace(/^(帮我|请|麻烦)?\s*(做|来|生成|整)?\s*(一份|一个|个)?\s*(关于)?/, '')
       .replace(/(的)?\s*(ppt|PPT|幻灯片|演示文稿)$/, '')
@@ -548,38 +759,48 @@ async function handleCommand(text) {
       pushBot('再说具体一点？比如「给管理层汇报 Q4 增长策略」，或者点画布上的示例。');
       return;
     }
-    await generate(topic);
+    await generate(topic, true);
     return;
   }
+
+  const deck = currentDeck();
+  if (!deck) return;
 
   if (/^(生成|做一份|帮我做|来一份|重新做)/.test(t)) {
     const topic = t.replace(/^(生成|做一份|帮我做|来一份|重新做)(一份)?(关于)?/, '').replace(/(的)?(ppt|PPT)$/, '').trim();
     if (topic.length >= 2) {
-      await generate(topic);
+      closeDeck();
+      await generate(topic, true);
       return;
     }
   }
 
-  const idx = targetSlide(t);
-  const slide = state.deck.slides[idx];
+  if (!deck.slides.length) {
+    await generate(t.replace(/^(帮我|请)?\s*(做|来|生成)?\s*(一份)?/, '').trim() || t, true);
+    return;
+  }
+
+  const idx = targetSlide(t, deck);
+  const slide = deck.slides[idx];
   const pageNo = idx + 1;
 
-  // 焦点优先：选中某个字段时，"短一点 / 换个说法"只作用于它
   const wantsRewrite = /(短一点|再短|精简|简洁|换个说法|改写|重写|更专业|更口语)/.test(t);
   if (wantsRewrite && state.focus && state.focus.slide === idx) {
     const f = state.focus;
     snapshot();
+    const fieldName = { title: '标题', subtitle: '副标题', bullets: '要点', 'column-heading': '栏标题', 'column-bullets': '栏内容' }[f.field];
 
     if (state.llm) {
       try {
         pushNote('正在改写选中的这一段…');
-        const fieldName = { title: '标题', subtitle: '副标题', bullets: '要点', 'column-heading': '栏标题', 'column-bullets': '栏内容' }[f.field];
         const current = readFocusValue(slide, f);
         const out = await llmJSON([
           { role: 'system', content: '你在改写 PPT 里的一小段文字。只输出改写后的纯文本，不要引号、不要解释。' },
           { role: 'user', content: `这是第 ${pageNo} 页的${fieldName}：${current}\n要求：${t}。保持原意，长度不超过 24 字。` },
         ], 200);
         writeFocusValue(slide, f, out.text.trim().replace(/^["「]|["」]$/g, ''));
+        touch(deck);
+        saveLibrary();
         renderAll();
         pushBot(`第 ${pageNo} 页的${fieldName}已改：${readFocusValue(slide, f)}`);
         toast('已改写选中段', true);
@@ -591,16 +812,24 @@ async function handleCommand(text) {
 
     const short = (s) => (s.length > 14 ? s.slice(0, 13) + '…' : s);
     writeFocusValue(slide, f, short(readFocusValue(slide, f)));
+    touch(deck);
+    saveLibrary();
     renderAll();
-    pushBot(`已把选中的那段缩短。只动了这一处，其余不变。`);
+    pushBot('已把选中的那段缩短。只动了这一处，其余不变。');
     toast('已改写选中段', true);
     return;
   }
 
   if (/(删|删除|去掉)/.test(t) && /页/.test(t)) {
+    if (deck.slides.length <= 1) {
+      pushBot('只剩一页了，再删就空了。要重做的话说「重新做一份…」。');
+      return;
+    }
     snapshot();
-    state.deck.slides.splice(idx, 1);
-    state.active = Math.max(0, Math.min(state.active, state.deck.slides.length - 1));
+    deck.slides.splice(idx, 1);
+    state.active = Math.max(0, Math.min(state.active, deck.slides.length - 1));
+    touch(deck);
+    saveLibrary();
     renderAll();
     pushBot(`已删除第 ${pageNo} 页。`);
     toast(`已删除第 ${pageNo} 页`, true);
@@ -609,8 +838,10 @@ async function handleCommand(text) {
 
   if (/(对比|两栏|左右)/.test(t)) {
     snapshot();
-    state.deck.slides[idx] = toCompare(slide);
+    deck.slides[idx] = toCompare(slide);
     state.active = idx;
+    touch(deck);
+    saveLibrary();
     renderAll();
     pushBot(`第 ${pageNo} 页已换成对比版式（左：现状 / 右：下一步）。要改小标题直接双击。`);
     pushNote('变更：版式 要点 → 对比');
@@ -620,8 +851,10 @@ async function handleCommand(text) {
 
   if (/(精简|短一点|简洁|太啰嗦)/.test(t)) {
     snapshot();
-    state.deck.slides[idx] = shortenBullets(slide);
+    deck.slides[idx] = shortenBullets(slide);
     state.active = idx;
+    touch(deck);
+    saveLibrary();
     renderAll();
     pushBot(`第 ${pageNo} 页已压缩到更短的表述。`);
     toast('已精简', true);
@@ -629,13 +862,8 @@ async function handleCommand(text) {
   }
 
   if (/(加|新增|插入)(一)?页/.test(t)) {
-    snapshot();
-    const newSlide = { layout: 'bullets', title: '新的一页', bullets: ['要点一', '要点二', '要点三'] };
-    state.deck.slides.splice(idx + 1, 0, newSlide);
-    state.active = idx + 1;
-    renderAll();
+    addSlide(idx);
     pushBot(`已在第 ${pageNo} 页后插入一页，标题和要点可以直接改。`);
-    toast('已插入一页', true);
     return;
   }
 
@@ -643,7 +871,9 @@ async function handleCommand(text) {
     const m = t.match(/[「"“](.+?)[」"”]/);
     if (m) {
       snapshot();
-      state.deck.slides[idx].title = m[1];
+      deck.slides[idx].title = m[1];
+      touch(deck);
+      saveLibrary();
       renderAll();
       pushBot(`第 ${pageNo} 页标题改为「${m[1]}」。`);
       toast('已更新标题', true);
@@ -657,16 +887,15 @@ async function handleCommand(text) {
     try {
       pushNote('正在让模型改写这一页…');
       const out = await llmJSON([
-        {
-          role: 'system',
-          content: '你在改写 PPT 单页。只输出 JSON，字段与原页面一致（layout/title/subtitle/bullets/columns 中的相关项），不要解释。',
-        },
+        { role: 'system', content: '你在改写 PPT 单页。只输出 JSON，字段与原页面一致（layout/title/subtitle/bullets/columns 中的相关项），不要解释。' },
         { role: 'user', content: `当前页 JSON：${JSON.stringify(slide)}\n修改要求：${t}` },
       ], 900);
       const patch = parseJSON(out.text);
       snapshot();
-      state.deck.slides[idx] = { ...slide, ...patch };
+      deck.slides[idx] = { ...slide, ...patch };
       state.active = idx;
+      touch(deck);
+      saveLibrary();
       renderAll();
       pushBot(`第 ${pageNo} 页已按你的要求改好。`);
       toast('已更新这一页', true);
@@ -676,40 +905,54 @@ async function handleCommand(text) {
     return;
   }
 
-  pushBot('我还没接上模型，只能做这几件事：\n· 第 N 页改成对比表\n· 第 N 页精简一点\n· 第 N 页后加一页\n· 第 N 页删掉\n· 第 N 页标题改成「…」');
+  pushBot('我还没接上模型，只能做这几件事：\n· 第 N 页改成对比表\n· 第 N 页精简一点\n· 第 N 页后加一页\n· 第 N 页删掉\n· 第 N 页标题改成「…」\n· 选中某块文字后说"再短一点"');
 }
 
-/* ---------------- 事件绑定 ---------------- */
+/* ---------------- 初始化 ---------------- */
 
 function init() {
-  // 主题按钮
   const themes = $('#themes');
   THEMES.forEach((th) => {
     const b = h('button');
     b.style.background = th.swatch;
     b.title = th.label;
-    b.setAttribute('aria-pressed', String(state.deck.theme === th.id));
+    b.dataset.theme = th.id;
     b.onclick = () => {
-      state.deck.theme = th.id;
-      [...themes.children].forEach((c) => c.setAttribute('aria-pressed', 'false'));
-      b.setAttribute('aria-pressed', 'true');
+      const deck = currentDeck();
+      if (!deck) {
+        toast('先打开一份演示稿再换主题');
+        return;
+      }
+      deck.theme = th.id;
+      touch(deck);
+      saveLibrary();
       renderAll();
     };
     themes.append(b);
   });
 
+  $('#backBtn').onclick = () => closeDeck();
   $('#newBtn').onclick = () => {
-    if (!state.deck.slides.length) return;
-    snapshot();
-    state.deck.slides = [];
-    state.active = 0;
-    state.focus = null;
-    $('#focusChip').classList.add('hidden');
-    document.querySelectorAll('.sel').forEach((n) => n.classList.remove('sel'));
-    renderAll();
-    pushNote('已清空，重新开始。');
+    closeDeck();
     $('#input').focus();
   };
+
+  const title = $('#deckTitle');
+  title.addEventListener('input', () => {
+    const deck = currentDeck();
+    if (!deck) return;
+    deck.title = title.value;
+    touch(deck);
+    saveLibrary();
+  });
+
+  document.querySelectorAll('#viewToggle button').forEach((b) => {
+    b.onclick = () => {
+      state.view = b.dataset.view;
+      document.querySelectorAll('#viewToggle button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      renderRail();
+    };
+  });
 
   const input = $('#input');
   input.addEventListener('input', () => {
@@ -732,9 +975,18 @@ function init() {
     handleCommand(v);
   };
 
+  $('#notes').addEventListener('blur', () => {
+    const deck = currentDeck();
+    const slide = deck && deck.slides[state.active];
+    if (!slide) return;
+    slide.notes = $('#notes').textContent.trim();
+    touch(deck);
+    saveLibrary();
+  });
+
   $('#exportBtn').onclick = () => toast('导出在 M1 接 pptxgenjs 后启用');
 
-  // 初始状态
+  loadLibrary();
   renderAll();
   scaleStage();
   new ResizeObserver(scaleStage).observe(document.querySelector('.stage-outer'));
@@ -742,7 +994,6 @@ function init() {
 
   pushWelcome();
 
-  // 探测模型是否可用
   fetch('/api/health')
     .then((r) => r.json())
     .then((j) => {
@@ -751,7 +1002,10 @@ function init() {
       chip.textContent = j.llm ? `真模型 · ${j.model}` : '演示模式 · 未配置 key';
       chip.classList.toggle('live', Boolean(j.llm));
     })
-    .catch(() => {});
+    .catch(() => {
+      const chip = $('#modeChip');
+      chip.textContent = '演示模式 · 离线';
+    });
 }
 
 document.addEventListener('DOMContentLoaded', init);
