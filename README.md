@@ -54,12 +54,23 @@ bundle/      UI：本体的一个视图；人和 AI 走同一条写路径（后�
 
 为什么这样分层：之前把提示词和指令解析写死在 `app.js` 里，加一种改法就要改代码、测代码，模型还能返回任意结构把文档写坏。现在**模型只能调工具**，工具入口做校验，越界直接被拒（`too_long` / `too_many` / `not_found`），撤销靠操作日志而不是整份快照。
 
-工具集：`deck_create` `deck_set_outline` `deck_fill_page` `deck_update_block` `deck_insert_page` `deck_delete_page` `deck_reorder` `deck_set_theme` `deck_validate` `deck_undo` `deck_redo` `deck_get` `deck_list`。
+工具集：`deck_create` `deck_set_outline` `deck_fill_page` `deck_update_block` `deck_insert_page` `deck_delete_page` `deck_reorder` `deck_set_theme` `deck_validate` `deck_undo` `deck_redo` `deck_get` `deck_get_page` `deck_list` `pptx_read` `deck_import_pptx`。
+
+**读取能力**（agent 能读自己的产物，也能读成品文件）：
+
+- `deck_get` / `deck_get_page`：逐页读当前文档的结构化内容；
+- `pptx_read({path, from, to})`：解析磁盘上的真实 `.pptx`（自带同步 ZIP 读取器，只用 `node:zlib`），返回逐页标题/段落/备注，支持分段读；
+- `deck_import_pptx({path})`：把 `.pptx` 读进本体，转成可继续编辑的页面（只导文字，超限截断并报告数量）。
 
 ```bash
-node test/core.test.js        # 17 项：协议 + 约束 + 撤销
+npm test                      # core 17 项 + pptx 11 项
 node scripts/agent-demo.js    # 模拟 agent 只用工具做出 6 页珠海航展
 ```
+
+## 交互约定（随看板 UI 一起落地）
+
+1. **生成模式由用户决定**：默认「一步生成」，可切「一步步来」（大纲闸门 → 逐页 → 风格）。
+2. **左栏大纲固定置顶**：大纲常驻在左栏最上方、始终可见，与下方页面缩略图在视觉上区分开（不强调高亮）。
 
 ## 设计要点
 

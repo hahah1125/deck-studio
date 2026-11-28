@@ -1,6 +1,7 @@
 // 工具层：把本体的操作暴露成带 schema 的工具。
 // 这里是 agent 唯一能写的入口——它拿不到 session 内部结构，只能调这些。
-import { DeckError } from '../core/schema.js';
+import { DeckError, LIMITS } from '../core/schema.js';
+import { readPptxFile, readPptxBuffer } from '../core/pptx.js';
 import {
   createSession,
   applyOp,
@@ -12,6 +13,12 @@ import {
 } from '../core/session.js';
 
 const pageIndexSchema = { type: 'integer', minimum: 0, description: '页序号（从 0 开始）' };
+
+/** 按"字"截断（不是字节），超长补省略号 */
+function clip(s, n) {
+  const chars = [...String(s || '').trim()];
+  return chars.length <= n ? chars.join('') : chars.slice(0, n - 1).join('') + '…';
+}
 
 export const TOOLS = [
   {
@@ -57,6 +64,115 @@ export const TOOLS = [
     inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
     handler(store, args) {
       return { ok: true, deck: snapshot(store.get(args.sessionId)) };
+    },
+  },
+
+  {
+    name: 'deck_get_page',
+    description: '只读一页（逐页读自己的产物，避免一次拉全文）。',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, pageIndex: pageIndexSchema },
+      required: ['sessionId', 'pageIndex'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const page = session.pages[args.pageIndex];
+      if (!page) throw new DeckError('not_found', `页不存在: ${args.pageIndex}`);
+      return { ok: true, pageIndex: args.pageIndex, page, total: session.pages.length };
+    },
+  },
+
+  {
+    name: 'pptx_read',
+    description:
+      '读取磁盘上的真实 .pptx（成品或别人给的稿子），返回逐页文字：标题、段落、备注。用 from/to 分段读，避免一次灌满上下文。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: '本机文件路径' },
+        from: { type: 'integer', minimum: 0, description: '起始页（0 基）' },
+        to: { type: 'integer', minimum: 0, description: '结束页（含）' },
+      },
+      required: ['path'],
+    },
+    handler(store, args) {
+      let parsed;
+      try {
+        parsed = readPptxFile(args.path);
+      } catch (e) {
+        throw new DeckError('invalid_arg', `读不了这个文件：${e.message}`);
+      }
+      const from = args.from ?? 0;
+      const to = Math.min(args.to ?? parsed.count - 1, parsed.count - 1);
+      return {
+        ok: true,
+        total: parsed.count,
+        from,
+        to,
+        slides: parsed.slides.filter((s) => s.index - 1 >= from && s.index - 1 <= to),
+      };
+    },
+  },
+
+  {
+    name: 'deck_import_pptx',
+    description:
+      '把一份真实 .pptx 读进来，转成本体的页面（可继续用工具改）。文字超限会被截断，返回 truncated 数量。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: '本机文件路径' },
+        title: { type: 'string', description: '新稿标题，默认取第一页标题' },
+      },
+      required: ['path'],
+    },
+    handler(store, args) {
+      let parsed;
+      try {
+        parsed = readPptxFile(args.path);
+      } catch (e) {
+        throw new DeckError('invalid_arg', `读不了这个文件：${e.message}`);
+      }
+      if (!parsed.count) throw new DeckError('invalid_arg', '这份 pptx 里没有幻灯片');
+
+      let truncated = 0;
+      const pages = parsed.slides.map((s, i) => {
+        const paras = s.paragraphs.map((p) => p.text);
+        let lead = '';
+        let bullets = paras;
+        if (paras.length >= 4) {
+          lead = clip(paras[0], LIMITS.lead);
+          bullets = paras.slice(1);
+        }
+        if (bullets.length > LIMITS.bullets) truncated += 1;
+        return {
+          title: clip(s.title || `第 ${i + 1} 页`, LIMITS.title),
+          lead,
+          bullets: bullets.slice(0, LIMITS.bullets).map((b) => clip(b, LIMITS.bullet)),
+          notes: clip(s.notes, LIMITS.notes),
+          layoutHint: i === 0 ? 'hero' : 'text-only',
+        };
+      });
+
+      const session = store.create({ title: clip(args.title || pages[0].title, LIMITS.title) });
+      applyOp(session, {
+        type: 'set_outline',
+        pages: pages.map((p) => ({ title: p.title, lead: p.lead, layoutHint: p.layoutHint })),
+      });
+      pages.forEach((p, i) => {
+        applyOp(session, { type: 'fill_page', pageIndex: i, bullets: p.bullets, notes: p.notes });
+      });
+      store.persist(session);
+
+      return {
+        ok: true,
+        sessionId: session.id,
+        pages: pages.length,
+        truncated,
+        phase: derivePhase(session),
+        next: '可以用 deck_get / deck_get_page 复查，或用 deck_update_block 改',
+      };
     },
   },
 
