@@ -3,6 +3,8 @@ import { createSession, applyOp, undo, redo, snapshot } from '../core/session.js
 import { renderSlideHTML } from '../core/render-html.js';
 import { mountBoard } from './board.js';
 import { renderOutline, renderThumbs } from './rail.js';
+import { createClient } from './llm.js';
+import { generateOutline, fillPages, createToken } from './pipeline.js';
 import { esc } from './util.js';
 
 const DEMO = [
@@ -64,12 +66,25 @@ const state = {
   view: params.get('view') || (prefs.view === 'slides' ? 'slides' : 'board'),
   mode: params.get('mode') || (prefs.mode === 'step' ? 'step' : 'one-shot'),
   editing: false,
+  busy: false,
+  token: null,
+  client: createClient(),
+};
+
+const chatLog = () => document.getElementById('chatLog');
+const pushMsg = (role, text) => {
+  const el = document.createElement('div');
+  el.className = `msg ${role}`;
+  el.textContent = text;
+  chatLog().append(el);
+  chatLog().scrollTop = chatLog().scrollHeight;
+  return el;
 };
 
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.3</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.4</span></div>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
       <div class="seg" id="viewSeg" role="group" aria-label="视图">
@@ -145,6 +160,10 @@ const actions = {
 function render() {
   const deck = snapshot(state.session);
   state.active = Math.min(state.active, deck.pages.length - 1);
+  const titleEl = document.querySelector('.topbar .title');
+  if (titleEl) titleEl.textContent = deck.title;
+  const countEl = document.querySelector('.outline-wrap h2 .count');
+  if (countEl) countEl.textContent = `${deck.pages.length} 页`;
   renderOutline(outlineEl, deck, state.active);
   renderThumbs(thumbsEl, deck, state.active, deck.theme);
 
@@ -233,7 +252,119 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-document.getElementById('chatLog').innerHTML =
-  '<div class="msg bot">你好，我是 Deck Studio。\n双击卡片上的文字就能直接改；拖动卡片顶部可以排序；Ctrl+Z 撤销。</div>';
+/* ---------- 生成流程 ---------- */
+const chatNote = (text) => pushMsg('note', text);
 
+async function startGeneration(topic) {
+  state.busy = true;
+  state.token = createToken();
+  state.session = createSession({ title: topic, brief: { topic } });
+  state.active = 0;
+  render();
+
+  const note = chatNote('正在想结构…');
+  try {
+    await generateOutline({
+      session: state.session,
+      client: state.client,
+      topic,
+      pages: 8,
+      onEvent: (e) => {
+        if (e.type === 'outline') note.textContent = `结构出来了：${e.pages} 页。`;
+      },
+    });
+    render();
+
+    if (state.mode === 'step') {
+      state.busy = false;
+      const row = document.createElement('div');
+      row.className = 'msg note';
+      row.innerHTML = '<button class="ghost" id="confirmOutline">确认大纲，开始写内容</button>';
+      chatLog().append(row);
+      document.getElementById('confirmOutline').onclick = () => {
+        row.remove();
+        runFill(topic);
+      };
+      return;
+    }
+
+    await runFill(topic);
+  } catch (e) {
+    note.textContent = `生成失败：${e.message}`;
+    state.busy = false;
+  }
+}
+
+async function runFill(topic) {
+  state.busy = true;
+  if (!state.token) state.token = createToken();
+  const note = chatNote('开始写内容…');
+
+  const row = document.createElement('div');
+  row.className = 'msg note';
+  const stop = document.createElement('button');
+  stop.className = 'ghost';
+  stop.textContent = '停止';
+  stop.onclick = () => {
+    state.token.cancelled = true;
+    stop.disabled = true;
+  };
+  row.append(stop);
+  chatLog().append(row);
+
+  try {
+    const r = await fillPages({
+      session: state.session,
+      client: state.client,
+      topic,
+      token: state.token,
+      onEvent: (e) => {
+        if (e.type === 'page_done') note.textContent = `已写 ${e.written} / ${e.total} 页`;
+        if (e.type === 'page_error') note.textContent = `第 ${e.index + 1} 页失败：${e.error}`;
+      },
+    });
+    note.textContent = state.token.cancelled ? `已停止，完成 ${r.done} 页。` : `完成：${r.done} 页。`;
+  } catch (e) {
+    note.textContent = `写内容失败：${e.message}`;
+  } finally {
+    row.remove();
+    state.busy = false;
+    render();
+  }
+}
+
+function wireComposer() {
+  const input = document.getElementById('input');
+  const send = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    pushMsg('user', text);
+    if (state.busy) {
+      chatNote('还在生成中，先等它写完（或点停止）。');
+      return;
+    }
+    await startGeneration(text);
+  };
+  document.querySelector('.composer .primary').onclick = send;
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      send();
+    }
+  });
+}
+
+document.getElementById('chatLog').innerHTML =
+  '<div class="msg bot">你好，我是 Deck Studio。\n说一句主题，我按 8 页出结构再逐页写；双击卡片上的文字能直接改，Ctrl+Z 撤销。</div>';
+
+wireComposer();
 render();
+
+state.client.health().then((h) => {
+  if (!h.llm) {
+    chatNote('当前没配模型 key（/api/complete 返回 501），生成会失败；上面的演示数据可以直接编辑。');
+  } else {
+    chatNote(`模型就绪：${h.model}`);
+  }
+});

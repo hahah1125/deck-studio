@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.0.4 — 2026-11-29
+
+### 新增
+- **生成管线接通**：聊天框输入主题 → `generateOutline`（结构）→ `fillPages`（逐页，并发 2）→ 画布实时出现
+- `bundle/app/prompts.js`：提示构建（大纲/单页）+ JSON 容错解析 + 归一化（截断、非法版式兜底）
+- `bundle/app/pipeline.js`：重试（坏 JSON 一次）、取消（停止按钮）、进度事件
+- `bundle/app/llm.js`：有 Anna 运行时走 `anna.llm.complete`，否则走本地 `/api/complete`
+- `tools/serve.mjs` 增加 `/api/health` 与 `/api/complete`（OpenAI 兼容，默认关思考）
+- `tools/e2e-gen.mjs`：真实浏览器 + 模型，跑完"输入主题 → 生成 → 校验"
+- `test/mock-upstream.js`：按提示类型返回大纲/正文的假上游（支持页数、延迟、坏 JSON）
+
+### 修复
+- 卡片墙丢失网格（`mountBoard` 把卡片塞进了容器而不是 `.board`）
+- 顶栏标题与大纲页数不随生成更新
+
+### 证据
+- 截图：`docs/screenshots/generated.png`（mock 模型生成 4 页）
+- 测试：core 17 / pptx 11 / diff 4 / layouts 9 / pipeline 10 / smoke 10 / e2e-gen 6
+
 ## v0.0.3 — 2026-11-29
 
 ### 新增

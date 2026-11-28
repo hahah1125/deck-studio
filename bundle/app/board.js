@@ -40,7 +40,7 @@ export function cardHTML(page, index, active) {
 
 /** 把卡片墙挂上去：选中、双击编辑、拖拽排序 */
 export function mountBoard(el, deck, active, actions) {
-  el.innerHTML = deck.pages.map((p, i) => cardHTML(p, i, i === active)).join('');
+  el.innerHTML = `<div class="board">${deck.pages.map((p, i) => cardHTML(p, i, i === active)).join('')}</div>`;
 
   el.onclick = (e) => {
     if (el.querySelector('[contenteditable="true"]')) return;

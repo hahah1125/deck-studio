@@ -1,0 +1,70 @@
+// 假 OpenAI 上游：按提示类型返回大纲 / 单页正文，用于端到端测试（不花钱）。
+// 用法：node test/mock-upstream.js   → http://127.0.0.1:9999/v1
+//   MOCK_PAGES=6    大纲页数（默认 4）
+//   MOCK_DELAY=0    每次响应延迟（ms）
+//   MOCK_BAD_JSON=0 前 N 次返回坏 JSON（测重试）
+import http from 'node:http';
+
+const PAGES = Number(process.env.MOCK_PAGES || 4);
+const DELAY = Number(process.env.MOCK_DELAY || 0);
+let badJson = Number(process.env.MOCK_BAD_JSON || 0);
+
+function outline() {
+  const layouts = ['hero', 'text-only', 'two-col', 'left-image', 'text-only', 'right-image'];
+  return {
+    title: 'MOCK 珠海航展 2026',
+    pages: Array.from({ length: PAGES }, (_, i) => ({
+      title: `MOCK 第 ${i + 1} 页`,
+      lead: `这是第 ${i + 1} 页的一句话结论`,
+      layoutHint: i === 0 ? 'hero' : layouts[i % layouts.length] === 'hero' ? 'text-only' : layouts[i % layouts.length],
+    })),
+  };
+}
+
+function pageContent() {
+  return {
+    lead: 'MOCK 结论：一句话说清楚这一页',
+    bullets: ['MOCK 要点一', 'MOCK 要点二', 'MOCK 要点三'],
+    notes: 'MOCK 备注：先讲结论，再讲依据',
+  };
+}
+
+const server = http.createServer((req, res) => {
+  if (req.method !== 'POST' || !req.url.endsWith('/chat/completions')) {
+    res.writeHead(404).end('{}');
+    return;
+  }
+  let body = '';
+  req.on('data', (c) => (body += c));
+  req.on('end', () => {
+    let payload = {};
+    try {
+      payload = JSON.parse(body || '{}');
+    } catch {
+      /* ignore */
+    }
+    const system = payload.messages?.[0]?.content || '';
+    const isOutline = system.includes('结构大纲');
+    let content;
+
+    if (badJson > 0) {
+      badJson -= 1;
+      content = '这不是 JSON';
+    } else {
+      content = JSON.stringify(isOutline ? outline() : pageContent());
+    }
+
+    setTimeout(() => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          model: 'mock-model',
+          choices: [{ message: { role: 'assistant', content } }],
+          usage: { prompt_tokens: 100, completion_tokens: 200, total_tokens: 300 },
+        })
+      );
+    }, DELAY);
+  });
+});
+
+server.listen(9999, '127.0.0.1', () => console.log('mock upstream http://127.0.0.1:9999/v1'));
