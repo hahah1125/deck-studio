@@ -34,11 +34,12 @@ async function main() {
 
   await sleep(50);
   check('初始化后聊天有欢迎语', document.querySelectorAll('#chatLog .msg').length >= 1);
-  check('空状态画布有提示', /生成/.test(document.querySelector('#stage').textContent || ''));
+  check('起点态展示示例入口', /想讲一个什么故事/.test(document.querySelector('#stage').textContent || ''));
+  check('起点态有 4 个示例', document.querySelectorAll('#stage .example').length === 4);
+  check('对话里有句式模板', document.querySelectorAll('#chatLog .chip-btn').length >= 3);
 
-  // 生成
-  document.querySelector('#topic').value = '给管理层汇报 Q4 增长策略';
-  document.querySelector('#genBtn').click();
+  // 点示例 → 直接生成（入口在交互里）
+  document.querySelectorAll('#stage .example')[0].click();
   await sleep(1600);
 
   const thumbs = document.querySelectorAll('.thumb').length;

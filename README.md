@@ -20,6 +20,15 @@
 | 开发者 handle | 待回填 |
 | 平台地址 | 待回填 `https://staging.anna.partners/apps/@<handle>/deck-studio` |
 
+## 交付物
+
+| 文件 | 说明 |
+| --- | --- |
+| [`docs/deck-studio.html`](docs/deck-studio.html) | **单文件可运行原型**，双击即开，离线可用（演示数据） |
+| [`docs/interaction-design.md`](docs/interaction-design.md) | **交互设计说明**：为什么三段式、焦点绑定、入口为什么在对话里、与平台的映射 |
+| `prototype/` | 开发版原型：带本地代理，可用自己的 key 接真模型 |
+| `bundle/` | Anna App 的静态 SPA（M1 落地） |
+
 ## 本地运行
 
 前置：Node 22+、`uv`、`anna-app` CLI。本工作区的现成环境见 `../anna/README.md`。
@@ -49,13 +58,18 @@ bundle/                  # 静态 SPA（iframe 内运行）
   index.html
   app.js
   styles.css
+docs/                    # 交付物：单文件原型 + 交互设计说明
+  deck-studio.html
+  interaction-design.md
+prototype/               # 开发版原型（本地代理 + jsdom 测试）
 executas/deck-studio/    # 脚手架自带的本地插件（占位，当前未纳入 manifest）
 ```
 
 ## 进度
 
-- [x] 脚手架 + 本地 harness 跑通
-- [ ] M1 垂直切片：主题 → 大纲 → 3 页 → 导出 .pptx
+- [x] M0 交互原型：三段式布局、焦点绑定、对话指令、撤销（15 项测试通过）
+- [x] M0 交付物：单文件 HTML + 交互设计文档
+- [ ] M1 垂直切片：大纲态 → 3 页 → 导出 .pptx
 - [ ] M2 对话改稿（`entry_payload` 链路，需真模型）
 - [ ] M3 主题/版式打磨、额度面板、错误重试
 - [ ] M4 发布到 Anna staging

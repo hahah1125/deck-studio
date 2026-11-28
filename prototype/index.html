@@ -15,13 +15,9 @@
     <span class="badge">prototype</span>
   </div>
 
-  <div class="topic">
-    <input id="topic" autocomplete="off" placeholder="一句话主题，例如：给管理层汇报 Q4 增长策略" />
-    <button id="genBtn" class="primary">生成</button>
-  </div>
-
   <div class="actions">
     <div class="themes" id="themes"></div>
+    <button id="newBtn" class="ghost" title="清空当前内容，回到起点">新建</button>
     <button id="exportBtn" class="ghost" title="M1 接入 pptxgenjs 后可用">导出 .pptx</button>
   </div>
 </header>
@@ -31,7 +27,7 @@
 
   <section class="stage-wrap">
     <div class="stage-meta">
-      <span id="pageLabel">第 1 / 1 页</span>
+      <span id="pageLabel">第 0 / 0 页</span>
       <span id="modeChip" class="chip">演示模式</span>
     </div>
     <div class="stage-outer">
@@ -44,7 +40,7 @@
     <div class="chat-log" id="chatLog"></div>
     <div class="focus-chip hidden" id="focusChip"></div>
     <div class="composer">
-      <textarea id="input" rows="1" placeholder="说说你想怎么改，比如：把第 3 页改成对比表"></textarea>
+      <textarea id="input" rows="1" placeholder="说说你想讲什么，比如：给管理层汇报 Q4 增长策略"></textarea>
       <button id="sendBtn" class="primary">发送</button>
     </div>
   </aside>

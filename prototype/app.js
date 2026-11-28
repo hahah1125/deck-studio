@@ -20,6 +20,22 @@ const THEMES = [
   { id: 'warm', label: '暖色', swatch: '#fff7ee' },
 ];
 
+// 起始示例：点一下直接生成，是"入口在交互里"的最短路径
+const EXAMPLES = [
+  { label: '工作汇报', sub: 'Q4 增长策略复盘', topic: '给管理层汇报 Q4 增长策略复盘' },
+  { label: '课程讲解', sub: '用生活例子讲复利', topic: '给高中生讲复利，用生活里的例子' },
+  { label: '产品发布', sub: '面向创作者的笔记工具', topic: '发布一款面向创作者的桌面笔记工具' },
+  { label: '年终总结', sub: '团队这一年', topic: '团队年终总结：一年做了什么、明年怎么走' },
+];
+
+// 输入框里的句式模板：点了只填入、不直接生成，留给用户补主题
+const STARTERS = [
+  '帮我做一份工作汇报，主题是',
+  '帮我做一份课程讲解，主题是',
+  '帮我做一份产品发布，主题是',
+  '帮我做一份年终总结，主题是',
+];
+
 const CN_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 
 /* ---------------- 基础工具 ---------------- */
@@ -175,15 +191,34 @@ function renderSlideNode(slide, idx) {
   return s;
 }
 
+function renderEmptyState() {
+  const slide = h('div', 'slide layout-empty');
+  slide.dataset.theme = 'minimal';
+
+  const card = h('div', 'start-card');
+  card.append(h('div', 'start-kicker', '从这里开始'));
+  card.append(h('h1', 'start-title', '想讲一个什么故事？'));
+
+  const grid = h('div', 'start-examples');
+  EXAMPLES.forEach((ex) => {
+    const b = h('button', 'example');
+    b.append(h('span', 'ex-label', ex.label), h('span', 'ex-sub', ex.sub));
+    b.onclick = () => generate(ex.topic);
+    grid.append(b);
+  });
+  card.append(grid);
+  card.append(h('div', 'start-hint', '也可以直接在右侧告诉我，比如「给投资人讲我们的增长模型」'));
+
+  slide.append(card);
+  return slide;
+}
+
 function renderStage() {
   const stage = $('#stage');
   stage.innerHTML = '';
   const slide = state.deck.slides[state.active];
   if (!slide) {
-    const empty = h('div', 'slide');
-    empty.dataset.theme = state.deck.theme;
-    empty.append(h('div', 'sub', '左侧输入一句话主题，点「生成」开始'));
-    stage.append(empty);
+    stage.append(renderEmptyState());
   } else {
     stage.append(renderSlideNode(slide, state.active));
   }
@@ -254,7 +289,7 @@ function setFocus(slideIdx, field, extra) {
 function updatePlaceholder() {
   const input = $('#input');
   if (!state.focus) {
-    input.placeholder = '说说你想怎么改，比如：把第 3 页改成对比表';
+    input.placeholder = '说说你想讲什么，比如：给管理层汇报 Q4 增长策略';
     return;
   }
   const label = { title: '标题', subtitle: '副标题', bullets: '要点', 'column-heading': '栏标题', 'column-bullets': '栏内容' }[state.focus.field];
@@ -277,6 +312,25 @@ function pushBot(text) {
 
 function pushNote(text) {
   return pushMsg('note', text);
+}
+
+// 欢迎语 + 句式模板：入口在对话里，点一下只是把句式填进输入框，主题仍由用户补
+function pushWelcome() {
+  pushBot('你好，我是 Deck Studio。\n先说说你想讲什么，我给你出结构，再逐页填内容。');
+  const log = $('#chatLog');
+  const chips = h('div', 'chips');
+  STARTERS.forEach((s) => {
+    const b = h('button', 'chip-btn', s.replace('，主题是', ''));
+    b.onclick = () => {
+      const input = $('#input');
+      input.value = s;
+      input.focus();
+      input.dispatchEvent(new Event('input'));
+    };
+    chips.append(b);
+  });
+  log.append(chips);
+  log.scrollTop = log.scrollHeight;
 }
 
 function renderAll() {
@@ -379,7 +433,6 @@ async function generate(topic) {
     return;
   }
   state.busy = true;
-  $('#genBtn').disabled = true;
   snapshot();
 
   pushMsg('user', `帮我做一份 PPT：${t}`);
@@ -411,7 +464,6 @@ async function generate(topic) {
   progress.textContent = `完成，共 ${total} 页。`;
   pushBot('大纲和文案已经出来了。你可以：\n· 直接双击画布上的文字改\n· 或者告诉我"第 3 页改成对比表"');
   state.busy = false;
-  $('#genBtn').disabled = false;
 }
 
 /* ---------------- 指令解析 ---------------- */
@@ -486,15 +538,26 @@ async function handleCommand(text) {
 
   pushMsg('user', t);
 
-  if (/^(生成|做一份|帮我做|来一份)/.test(t) || (!state.deck.slides.length && !state.llm)) {
-    const topic = t.replace(/^(生成|做一份|帮我做|来一份)(一份)?(关于)?/, '').replace(/(的)?(ppt|PPT)$/, '').trim();
-    await generate(topic || t);
+  // 空状态下，第一句话就是主题——入口在这条对话里，不在表单里
+  if (!state.deck.slides.length) {
+    const topic = t
+      .replace(/^(帮我|请|麻烦)?\s*(做|来|生成|整)?\s*(一份|一个|个)?\s*(关于)?/, '')
+      .replace(/(的)?\s*(ppt|PPT|幻灯片|演示文稿)$/, '')
+      .trim();
+    if (topic.length < 2) {
+      pushBot('再说具体一点？比如「给管理层汇报 Q4 增长策略」，或者点画布上的示例。');
+      return;
+    }
+    await generate(topic);
     return;
   }
 
-  if (!state.deck.slides.length) {
-    pushBot('还没有内容，先在顶部输入主题生成一份。');
-    return;
+  if (/^(生成|做一份|帮我做|来一份|重新做)/.test(t)) {
+    const topic = t.replace(/^(生成|做一份|帮我做|来一份|重新做)(一份)?(关于)?/, '').replace(/(的)?(ppt|PPT)$/, '').trim();
+    if (topic.length >= 2) {
+      await generate(topic);
+      return;
+    }
   }
 
   const idx = targetSlide(t);
@@ -635,11 +698,18 @@ function init() {
     themes.append(b);
   });
 
-  $('#genBtn').onclick = () => generate($('#topic').value);
-
-  $('#topic').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing) generate($('#topic').value);
-  });
+  $('#newBtn').onclick = () => {
+    if (!state.deck.slides.length) return;
+    snapshot();
+    state.deck.slides = [];
+    state.active = 0;
+    state.focus = null;
+    $('#focusChip').classList.add('hidden');
+    document.querySelectorAll('.sel').forEach((n) => n.classList.remove('sel'));
+    renderAll();
+    pushNote('已清空，重新开始。');
+    $('#input').focus();
+  };
 
   const input = $('#input');
   input.addEventListener('input', () => {
@@ -670,7 +740,7 @@ function init() {
   new ResizeObserver(scaleStage).observe(document.querySelector('.stage-outer'));
   window.addEventListener('resize', scaleStage);
 
-  pushBot('你好，我是 Deck Studio。\n给我一句话主题，我先出结构，再逐页填内容；之后你说哪儿不对，我改哪儿。');
+  pushWelcome();
 
   // 探测模型是否可用
   fetch('/api/health')
