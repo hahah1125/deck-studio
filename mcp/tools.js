@@ -2,11 +2,15 @@
 // 这里是 agent 唯一能写的入口——它拿不到 session 内部结构，只能调这些。
 import { DeckError, LIMITS } from '../core/schema.js';
 import { readPptxFile, readPptxBuffer } from '../core/pptx.js';
+
+// 工具调用一律标记为 agent 的改动，方便与用户手改区分
+const applyAs = (session, op) => applyOp(session, op, { actor: 'agent' });
 import {
   createSession,
   applyOp,
   undo,
   redo,
+  diffSince,
   snapshot,
   inspect,
   derivePhase,
@@ -84,6 +88,25 @@ export const TOOLS = [
   },
 
   {
+    name: 'deck_diff',
+    description:
+      '像 git diff：看自 sinceSeq 以来发生了什么——谁改的（user 手改 / agent 工具改）、改了哪页哪块、前后内容。动工前先调一次，就知道用户自己改过什么。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        sinceSeq: { type: 'integer', minimum: 0, description: '上次读到的 seq（deck_get 返回）' },
+        limit: { type: 'integer', minimum: 1, maximum: 200 },
+      },
+      required: ['sessionId'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      return { ok: true, ...diffSince(session, args.sinceSeq ?? 0, args.limit ?? 50) };
+    },
+  },
+
+  {
     name: 'pptx_read',
     description:
       '读取磁盘上的真实 .pptx（成品或别人给的稿子），返回逐页文字：标题、段落、备注。用 from/to 分段读，避免一次灌满上下文。',
@@ -156,12 +179,12 @@ export const TOOLS = [
       });
 
       const session = store.create({ title: clip(args.title || pages[0].title, LIMITS.title) });
-      applyOp(session, {
+      applyAs(session, {
         type: 'set_outline',
         pages: pages.map((p) => ({ title: p.title, lead: p.lead, layoutHint: p.layoutHint })),
       });
       pages.forEach((p, i) => {
-        applyOp(session, { type: 'fill_page', pageIndex: i, bullets: p.bullets, notes: p.notes });
+        applyAs(session, { type: 'fill_page', pageIndex: i, bullets: p.bullets, notes: p.notes });
       });
       store.persist(session);
 
@@ -201,7 +224,7 @@ export const TOOLS = [
     },
     handler(store, args) {
       const session = store.get(args.sessionId);
-      const { diff, seq } = applyOp(session, { type: 'set_outline', pages: args.pages });
+      const { diff, seq } = applyAs(session, { type: 'set_outline', pages: args.pages });
       return { ok: true, seq, diff, phase: derivePhase(session), stats: snapshot(session).stats, next: '逐页调用 deck_fill_page 写内容' };
     },
   },
@@ -232,7 +255,7 @@ export const TOOLS = [
     },
     handler(store, args) {
       const session = store.get(args.sessionId);
-      const { diff, seq } = applyOp(session, {
+      const { diff, seq } = applyAs(session, {
         type: 'fill_page',
         pageIndex: args.pageIndex,
         lead: args.lead,
@@ -259,7 +282,7 @@ export const TOOLS = [
     },
     handler(store, args) {
       const session = store.get(args.sessionId);
-      const { diff, seq } = applyOp(session, {
+      const { diff, seq } = applyAs(session, {
         type: 'update_block',
         pageIndex: args.pageIndex,
         block: args.block,
@@ -284,7 +307,7 @@ export const TOOLS = [
     },
     handler(store, args) {
       const session = store.get(args.sessionId);
-      const { diff, seq } = applyOp(session, {
+      const { diff, seq } = applyAs(session, {
         type: 'insert_page',
         at: args.at,
         page: { title: args.title, layoutHint: args.layoutHint },
@@ -303,7 +326,7 @@ export const TOOLS = [
     },
     handler(store, args) {
       const session = store.get(args.sessionId);
-      const { diff, seq } = applyOp(session, { type: 'delete_page', pageIndex: args.pageIndex });
+      const { diff, seq } = applyAs(session, { type: 'delete_page', pageIndex: args.pageIndex });
       return { ok: true, seq, diff, stats: snapshot(session).stats };
     },
   },
@@ -318,7 +341,7 @@ export const TOOLS = [
     },
     handler(store, args) {
       const session = store.get(args.sessionId);
-      const { diff, seq } = applyOp(session, { type: 'reorder', from: args.from, to: args.to });
+      const { diff, seq } = applyAs(session, { type: 'reorder', from: args.from, to: args.to });
       return { ok: true, seq, diff };
     },
   },
@@ -333,7 +356,7 @@ export const TOOLS = [
     },
     handler(store, args) {
       const session = store.get(args.sessionId);
-      const { diff, seq } = applyOp(session, { type: 'set_theme', theme: args.theme });
+      const { diff, seq } = applyAs(session, { type: 'set_theme', theme: args.theme });
       return { ok: true, seq, diff };
     },
   },
@@ -355,7 +378,7 @@ export const TOOLS = [
     inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
     handler(store, args) {
       const session = store.get(args.sessionId);
-      const { diff } = undo(session);
+      const { diff } = undo(session, { actor: 'agent' });
       return { ok: true, diff: diff || null, stats: snapshot(session).stats };
     },
   },
@@ -366,7 +389,7 @@ export const TOOLS = [
     inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
     handler(store, args) {
       const session = store.get(args.sessionId);
-      const { diff } = redo(session);
+      const { diff } = redo(session, { actor: 'agent' });
       return { ok: true, diff: diff || null, stats: snapshot(session).stats };
     },
   },

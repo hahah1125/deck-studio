@@ -66,7 +66,9 @@ bundle/      UI：本体的一个视图；人和 AI 走同一条写路径（后�
 
 为什么这样分层：之前把提示词和指令解析写死在 `app.js` 里，加一种改法就要改代码、测代码，模型还能返回任意结构把文档写坏。现在**模型只能调工具**，工具入口做校验，越界直接被拒（`too_long` / `too_many` / `not_found`），撤销靠操作日志而不是整份快照。
 
-工具集：`deck_create` `deck_set_outline` `deck_fill_page` `deck_update_block` `deck_insert_page` `deck_delete_page` `deck_reorder` `deck_set_theme` `deck_validate` `deck_undo` `deck_redo` `deck_get` `deck_get_page` `deck_list` `pptx_read` `deck_import_pptx`。
+工具集：`deck_create` `deck_set_outline` `deck_fill_page` `deck_update_block` `deck_insert_page` `deck_delete_page` `deck_reorder` `deck_set_theme` `deck_validate` `deck_undo` `deck_redo` `deck_get` `deck_get_page` `deck_diff` `deck_list` `pptx_read` `deck_import_pptx`。
+
+**变更感知（像 git）**：每个操作记 `seq / actor(user|agent) / type / diff{before,after}`；`deck_get` 给 `seq`，`deck_diff(sinceSeq)` 只回答"之后发生了什么"。工作 agent 动工前必须先 diff，否则会覆盖用户的手改。
 
 **读取能力**（agent 能读自己的产物，也能读成品文件）：
 

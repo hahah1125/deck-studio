@@ -1,8 +1,9 @@
 // 本体 + 工具 + MCP 的协议测试。不打网络、不起进程。
 import assert from 'node:assert/strict';
 import { createServer } from '../mcp/server.js';
+import { applyOp } from '../core/session.js';
 
-const { handle } = createServer();
+const { handle, store } = createServer();
 let id = 0;
 const rpc = (method, params) => handle({ jsonrpc: '2.0', id: ++id, method, params });
 const call = (name, args) => {

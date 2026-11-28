@@ -30,6 +30,7 @@ export function createSession({ title = '未命名演示稿', brief = {} } = {})
     updatedAt: Date.now(),
     undoStack: [],
     redoStack: [],
+    history: [],
   };
 }
 
@@ -101,7 +102,12 @@ function applyInternal(session, op) {
       session.pages = next;
       return {
         inverse: { type: '_restore_pages', pages: before },
-        diff: { type: 'set_outline', before: before.length, after: next.length },
+        diff: {
+          type: 'set_outline',
+          before: before.length,
+          after: next.length,
+          titles: next.map((p) => p.title),
+        },
       };
     }
 
@@ -115,7 +121,13 @@ function applyInternal(session, op) {
       page.written = true;
       return {
         inverse: { type: '_restore_page', index: op.pageIndex, page: before },
-        diff: { type: 'fill_page', pageIndex: op.pageIndex, after: { lead: page.lead, bullets: page.bullets } },
+        diff: {
+          type: 'fill_page',
+          pageIndex: op.pageIndex,
+          pageTitle: page.title,
+          before: { lead: before.lead, bullets: before.bullets },
+          after: { lead: page.lead, bullets: page.bullets },
+        },
       };
     }
 
@@ -146,7 +158,7 @@ function applyInternal(session, op) {
       session.pages.splice(at, 0, page);
       return {
         inverse: { type: 'delete_page', pageIndex: at },
-        diff: { type: 'insert_page', pageIndex: at, pageId: page.id },
+        diff: { type: 'insert_page', pageIndex: at, pageId: page.id, pageTitle: page.title },
       };
     }
 
@@ -156,7 +168,7 @@ function applyInternal(session, op) {
       session.pages.splice(op.pageIndex, 1);
       return {
         inverse: { type: 'insert_page', at: op.pageIndex, page: snapshot },
-        diff: { type: 'delete_page', pageIndex: op.pageIndex, pageId: page.id },
+        diff: { type: 'delete_page', pageIndex: op.pageIndex, pageId: page.id, pageTitle: page.title },
       };
     }
 
@@ -171,7 +183,7 @@ function applyInternal(session, op) {
       session.pages.splice(to, 0, page);
       return {
         inverse: { type: 'reorder', from: to, to: from },
-        diff: { type: 'reorder', from, to },
+        diff: { type: 'reorder', from, to, pageTitle: page.title },
       };
     }
 
@@ -193,34 +205,57 @@ function applyInternal(session, op) {
 }
 
 /** 作用一个操作；成功返回 diff，失败抛 DeckError 且状态不变。 */
-export function applyOp(session, op) {
+/** 作用一个操作；成功返回 diff，失败抛 DeckError 且状态不变。
+ *  meta.actor 记录"谁改的"（user / agent），用于像 git 一样追溯。 */
+export function applyOp(session, op, meta = {}) {
   const { inverse, diff } = applyInternal(session, op);
   session.undoStack.push(inverse);
   if (session.undoStack.length > 200) session.undoStack.shift();
   session.redoStack = [];
   session.seq += 1;
   session.updatedAt = Date.now();
+  session.history.push({
+    seq: session.seq,
+    actor: meta.actor || 'user',
+    type: op.type,
+    diff,
+    ts: Date.now(),
+  });
+  if (session.history.length > 500) session.history.shift();
   return { diff, seq: session.seq };
 }
 
-export function undo(session) {
+export function undo(session, meta = {}) {
   const inverse = session.undoStack.pop();
   if (!inverse) return { diff: null, seq: session.seq };
   const { inverse: forward, diff } = applyInternal(session, inverse);
   session.redoStack.push(forward);
   session.seq += 1;
   session.updatedAt = Date.now();
+  session.history.push({ seq: session.seq, actor: meta.actor || 'user', type: 'undo', diff, ts: Date.now() });
   return { diff, seq: session.seq };
 }
 
-export function redo(session) {
+export function redo(session, meta = {}) {
   const forward = session.redoStack.pop();
   if (!forward) return { diff: null, seq: session.seq };
   const { inverse, diff } = applyInternal(session, forward);
   session.undoStack.push(inverse);
   session.seq += 1;
   session.updatedAt = Date.now();
+  session.history.push({ seq: session.seq, actor: meta.actor || 'user', type: 'redo', diff, ts: Date.now() });
   return { diff, seq: session.seq };
+}
+
+/** 自 sinceSeq 以来发生了什么（像 git diff）。 */
+export function diffSince(session, sinceSeq = 0, limit = 50) {
+  const entries = session.history.filter((h) => h.seq > sinceSeq);
+  return {
+    from: sinceSeq,
+    to: session.seq,
+    count: entries.length,
+    entries: entries.slice(-limit),
+  };
 }
 
 /** 给 agent / UI 读的快照：不含内部栈。 */
