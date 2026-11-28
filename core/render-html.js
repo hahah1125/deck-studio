@@ -1,0 +1,74 @@
+// 把页面渲染成 HTML（绝对定位，几何来自 layouts.js）。
+// 看板卡片、幻灯片视图、预览页都用它，保证"看到的就是导出前的那一份"。
+import { deriveBlocks, blockRectPx, SLIDE } from './layouts.js';
+
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ESC[c]);
+
+function roleText(page, role) {
+  if (role === 'title') return page.title || '';
+  if (role === 'lead') return page.lead || '';
+  if (role === 'kicker') return page.kicker || '';
+  if (role === 'subtitle') return page.subtitle || '';
+  if (role === 'meta') return page.meta || '';
+  return '';
+}
+
+/**
+ * @param page 页面对象
+ * @param theme 主题名
+ * @param opts.scale 缩放（1 = 1280×720）
+ * @param opts.interactive 是否给文本块加 contenteditable 与 data 属性
+ */
+export function renderSlideHTML(page, theme = 'biz', opts = {}) {
+  const { scale = 1, interactive = false } = opts;
+  const { bg, fg, muted, accent, blocks } = deriveBlocks(page, theme);
+  const color = (k) => (k === 'accent' ? accent : k === 'muted' ? muted : fg);
+
+  const inner = blocks
+    .map((b) => {
+      const r = blockRectPx(b);
+      const box = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
+
+      if (b.kind === 'rule') {
+        return `<div class="blk-rule" style="${box}background:${color(b.color)};border-radius:3px"></div>`;
+      }
+
+      if (b.kind === 'image') {
+        return `<div class="blk-image" style="${box}background:rgba(128,128,128,.10);border:2px dashed rgba(128,128,128,.45);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:${muted};font-size:14px;line-height:1.5">🖼 ${esc(b.caption)}</div>`;
+      }
+
+      const items = b.items || (b.role === 'bullets' ? page.bullets || [] : []);
+      const common = `font-size:${r.fontSize}px;line-height:${r.lineHeight};font-weight:${b.weight};color:${color(b.color)};letter-spacing:${(b.letterSpacing * r.fontSize) / 100}px;`;
+      const editable = interactive ? ` contenteditable="plaintext-only" data-role="${b.role}"` : '';
+
+      if (items.length) {
+        const lis = items
+          .map((it) => `<li style="margin:0 0 ${Math.round(r.fontSize * 0.5)}px">${esc(it)}</li>`)
+          .join('');
+        return `<div class="blk-text" style="${box}${common}"><ul style="margin:0;padding-left:${b.bullet ? Math.round(r.fontSize * 1.1) : 0}px;list-style:${b.bullet ? 'disc' : 'none'}">${lis}</ul></div>`;
+      }
+
+      const txt = roleText(page, b.role);
+      if (!txt) return '';
+      return `<div class="blk-text"${editable} style="${box}${common}">${esc(txt)}</div>`;
+    })
+    .join('');
+
+  return `<div class="slide" style="width:${SLIDE.widthIn * SLIDE.pxPerIn}px;height:${SLIDE.heightIn * SLIDE.pxPerIn}px;background:${bg};color:${fg};position:relative;overflow:hidden;transform:scale(${scale});transform-origin:top left">${inner}</div>`;
+}
+
+/** 多页预览：一屏看全（用于截图验收） */
+export function renderDeckHTML(pages, theme, { scale = 0.32, cols = 3 } = {}) {
+  const w = SLIDE.widthIn * SLIDE.pxPerIn * scale;
+  const h = SLIDE.heightIn * SLIDE.pxPerIn * scale;
+  const cells = pages
+    .map(
+      (p, i) => `<div class="cell" style="width:${w}px;height:${h}px;overflow:hidden;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25);position:relative">
+        ${renderSlideHTML(p, theme, { scale })}
+        <span class="no" style="position:absolute;left:6px;bottom:4px;font:11px/1 system-ui;color:#888">${i + 1}</span>
+      </div>`
+    )
+    .join('');
+  return `<div class="grid" style="display:grid;grid-template-columns:repeat(${cols},${w}px);gap:16px;padding:24px;background:#111318">${cells}</div>`;
+}
