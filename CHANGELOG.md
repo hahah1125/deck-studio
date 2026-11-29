@@ -1,5 +1,9 @@
 # Changelog
 
+## 未发布
+
+- 默认模型切换为 **`deepseek-flash`**（`tools/serve.mjs` 的 `LLM_MODEL`，缺省值一直是 flash）；8791 真模型服务已改用 flash 复测：8 页生成 6/6 通过，截图更新为 flash 产出。需要更强内容时设 `LLM_MODEL=deepseek-v4-pro` 即可。
+
 ## v0.0.12 — 2026-11-29
 
 ### 新增（M4 闭环：让 agent/用户都能"看"）

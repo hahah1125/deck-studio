@@ -136,7 +136,7 @@ executas/deck-studio/    # 脚手架自带的本地插件（占位，当前未�
 | 项 | 值 |
 | --- | --- |
 | 测试 | 单元 71 + 端到端 65 = **136** |
-| 真模型 | DeepSeek v4-pro，8 页 / 1 次大纲 + 8 次单页 |
+| 真模型 | DeepSeek **flash**（默认），8 页 / 1 次大纲 + 8 次单页；也支持 `deepseek-v4-pro`（`LLM_MODEL` 切换） |
 | 宿主 | Anna harness 内 `platform=anna`，写入走 `anna.storage`（RPC 日志可查） |
 | 导出 | 6 页 / 85KB，坐标与 `layouts.js` 一致（误差 ≤2 EMU） |
 | 发布 | `anna-app validate --strict` 通过；`apps publish --dry-run` 仅剩 `no PAT` |
