@@ -66,7 +66,7 @@ check('文件名清洗非法字符', () => {
 
 await checkAsync('导出后用自家解析器能读回同样的页数与文本', async () => {
   const deck = demoDeck();
-  const { pptx, filename } = buildPresentation(deck, PptxGenJS);
+  const { pptx, filename } = await buildPresentation(deck, PptxGenJS);
   const buf = await pptx.write({ outputType: 'nodebuffer' });
   assert.ok(buf.length > 10_000, `文件太小: ${buf.length}`);
   fs.mkdirSync('.tmp', { recursive: true });
@@ -86,7 +86,7 @@ await checkAsync('导出后用自家解析器能读回同样的页数与文本',
 
 await checkAsync('备注写进 notesSlide', async () => {
   const deck = demoDeck();
-  const { pptx } = buildPresentation(deck, PptxGenJS);
+  const { pptx } = await buildPresentation(deck, PptxGenJS);
   const buf = await pptx.write({ outputType: 'nodebuffer' });
   const parsed = await readPptxBuffer(buf);
   assert.match(parsed.slides[1].notes || '', /数字只讲三个/, '第 2 页备注缺失');
@@ -95,7 +95,7 @@ await checkAsync('备注写进 notesSlide', async () => {
 
 await checkAsync('图片占位以"空框 + 说明"进文件', async () => {
   const deck = demoDeck();
-  const { pptx } = buildPresentation(deck, PptxGenJS);
+  const { pptx } = await buildPresentation(deck, PptxGenJS);
   const buf = await pptx.write({ outputType: 'nodebuffer' });
   const parsed = await readPptxBuffer(buf);
   const page4 = parsed.slides[3];
@@ -104,7 +104,7 @@ await checkAsync('图片占位以"空框 + 说明"进文件', async () => {
 
 await checkAsync('几何与 layouts.js 一致（坐标 + 字号）', async () => {
   const deck = demoDeck();
-  const { pptx } = buildPresentation(deck, PptxGenJS);
+  const { pptx } = await buildPresentation(deck, PptxGenJS);
   const buf = await pptx.write({ outputType: 'nodebuffer' });
 
   const { readZip } = await import('../bundle/core/pptx.js');

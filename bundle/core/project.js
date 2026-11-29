@@ -60,7 +60,7 @@ export function filesFromSession(session, { exports = [] } = {}) {
         const ext = mime.split('/')[1].replace('jpeg', 'jpg');
         const path = `assets/${p.id}.${ext}`;
         files[path] = { kind: 'binary', mime, data: m.src.split(',')[1], page: p.id };
-        return { caption: m.caption, ratio: m.ratio, asset: path, ...(m.source ? { source: m.source } : {}) };
+        return { caption: m.caption, ratio: m.ratio, fit: m.fit || 'cover', asset: path, ...(m.source ? { source: m.source } : {}) };
       }
       return { caption: m.caption, ratio: m.ratio };
     });
@@ -134,6 +134,7 @@ export function sessionFromFiles(files, { id, title } = {}) {
         return {
           caption: m.caption,
           ratio: m.ratio || '16:9',
+          fit: m.fit || 'cover',
           src: `data:${a.mime};base64,${a.data}`,
           ...(m.source ? { source: m.source } : {}),
         };

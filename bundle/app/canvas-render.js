@@ -35,15 +35,27 @@ export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, hei
 
     if (b.kind === 'image') {
       if (mediaImg) {
-        // cover：按比例铺满图位，居中裁切
-        const scale = Math.max(r.width / mediaImg.width, r.height / mediaImg.height);
-        const dw = mediaImg.width * scale;
-        const dh = mediaImg.height * scale;
+        const fit = (page.media && page.media[0] && page.media[0].fit) || 'cover';
         ctx.save();
         ctx.beginPath();
         ctx.rect(r.left, r.top, r.width, r.height);
         ctx.clip();
-        ctx.drawImage(mediaImg, r.left + (r.width - dw) / 2, r.top + (r.height - dh) / 2, dw, dh);
+        if (fit === 'fill') {
+          // 拉伸铺满
+          ctx.drawImage(mediaImg, r.left, r.top, r.width, r.height);
+        } else if (fit === 'contain') {
+          // 完整显示，留边
+          const scale = Math.min(r.width / mediaImg.width, r.height / mediaImg.height);
+          const dw = mediaImg.width * scale;
+          const dh = mediaImg.height * scale;
+          ctx.drawImage(mediaImg, r.left + (r.width - dw) / 2, r.top + (r.height - dh) / 2, dw, dh);
+        } else {
+          // cover：按比例铺满图位，居中裁切
+          const scale = Math.max(r.width / mediaImg.width, r.height / mediaImg.height);
+          const dw = mediaImg.width * scale;
+          const dh = mediaImg.height * scale;
+          ctx.drawImage(mediaImg, r.left + (r.width - dw) / 2, r.top + (r.height - dh) / 2, dw, dh);
+        }
         ctx.restore();
       } else {
         const g = ctx.createLinearGradient(r.left, r.top, r.left + r.width, r.top + r.height);

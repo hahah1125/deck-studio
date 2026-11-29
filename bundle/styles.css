@@ -392,6 +392,11 @@ body.block-dragging { user-select: none; cursor: move; }
 .page-tools .pt-label { font-size: 11px; color: var(--dim); letter-spacing: 0.12em; }
 .page-tools .pt-spacer { flex: 1; }
 .page-tools .seg button { padding: 3px 8px; font-size: 12px; }
+.fit-sel {
+  padding: 3px 6px; font-size: 12px; border-radius: 6px;
+  background: var(--panel-2); color: var(--fg); border: 1px solid var(--line);
+  font-family: inherit;
+}
 .notes-editor {
   width: 100%; box-sizing: border-box; min-height: 64px; resize: vertical;
   margin-bottom: 10px; padding: 8px 10px; border-radius: 8px;

@@ -68,7 +68,8 @@ export function validateMedia(v) {
       need(src.length <= LIMITS.mediaSrc, 'too_long', `单张图片太大（约 ${Math.round(src.length / 1024)}KB），请压到 90KB 以内`);
     }
     const source = isStr(m.source) ? m.source.slice(0, 300) : '';
-    return { caption: m.caption.trim(), ratio, ...(src ? { src } : {}), ...(source ? { source } : {}) };
+    const fit = ['cover', 'fill', 'contain'].includes(m.fit) ? m.fit : 'cover';
+    return { caption: m.caption.trim(), ratio, fit, ...(src ? { src } : {}), ...(source ? { source } : {}) };
   });
 }
 

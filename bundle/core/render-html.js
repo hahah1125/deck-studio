@@ -41,9 +41,10 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
         const f = interactive ? ' data-field="media" title="点击换图"' : '';
         if (mediaSrc) {
           const src = (page.media && page.media[0] && page.media[0].source) || '';
+          const fit = (page.media && page.media[0] && page.media[0].fit) || 'cover';
           const tip = src ? ` title="来源：${esc(src)}（网络图片，请确认版权）"` : '';
           return `<div class="blk-image has-src" data-block-id="${b.id}"${f} style="${box}border-radius:12px;overflow:hidden">
-            <img src="${esc(mediaSrc)}" alt="${esc(b.caption)}"${tip} style="width:100%;height:100%;object-fit:cover;display:block" />
+            <img src="${esc(mediaSrc)}" alt="${esc(b.caption)}"${tip} style="width:100%;height:100%;object-fit:${fit};display:block" />
           </div>`;
         }
         return `<div class="blk-image" data-block-id="${b.id}"${f} style="${box}background:rgba(128,128,128,.10);border:2px dashed rgba(128,128,128,.45);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:${muted};font-size:14px;line-height:1.5">🖼 ${esc(b.caption)}</div>`;

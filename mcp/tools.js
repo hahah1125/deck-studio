@@ -638,7 +638,7 @@ export const TOOLS = [
       const s = store.get(args.sessionId);
       const deck = snapshot(s);
       if (!deck.pages.length) throw new DeckError('invalid_arg', '这份稿还没有页');
-      const { pptx, filename } = buildPresentation(deck, PptxGenJS);
+      const { pptx, filename } = await buildPresentation(deck, PptxGenJS);
       const buf = await pptx.write({ outputType: 'nodebuffer' });
       const out = args.path ? path.resolve(args.path) : path.resolve('exports', filename);
       fs.mkdirSync(path.dirname(out), { recursive: true });

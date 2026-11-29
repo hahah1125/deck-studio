@@ -6,6 +6,28 @@ import { getPlatform } from './platform.js';
 
 const hex = (c) => String(c || '000000').replace('#', '').toUpperCase();
 
+/** 按目标宽高比做 cover 裁切；Node 环境没有 DOM 时返回 null */
+async function coverDataURL(src, aspect) {
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error('image load failed'));
+    i.src = src;
+  }).catch(() => null);
+  if (!img || !img.naturalWidth) return null;
+  const cw = 1024;
+  const ch = Math.max(1, Math.round(cw / aspect));
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+  const dw = img.naturalWidth * s;
+  const dh = img.naturalHeight * s;
+  canvas.getContext('2d').drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+  return canvas.toDataURL('image/jpeg', 0.86);
+}
+
 export function safeFileName(title) {
   const cleaned = String(title || 'deck')
     .replace(/[\\/:*?"<>|\r\n]+/g, ' ')
@@ -16,7 +38,7 @@ export function safeFileName(title) {
 }
 
 /** 构建演示文稿对象（尚未落盘） */
-export function buildPresentation(deck, PptxGenJS) {
+export async function buildPresentation(deck, PptxGenJS) {
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_WIDE'; // 13.333 × 7.5
   pptx.author = 'Deck Studio';
@@ -45,7 +67,27 @@ export function buildPresentation(deck, PptxGenJS) {
       if (b.kind === 'image') {
         const src = page.media && page.media[0] && page.media[0].src;
         if (src) {
-          slide.addImage({ data: src, x: b.x, y: b.y, w: b.w, h: b.h, sizing: { type: 'cover', w: b.w, h: b.h } });
+          const fit = (page.media && page.media[0] && page.media[0].fit) || 'cover';
+          if (fit === 'fill') {
+            // 拉伸铺满：直接按框尺寸放，PowerPoint 里就是拉伸
+            slide.addImage({ data: src, x: b.x, y: b.y, w: b.w, h: b.h });
+            continue;
+          }
+          if (fit === 'contain') {
+            // 完整显示：等比放进框内，留边
+            slide.addImage({ data: src, x: b.x, y: b.y, w: b.w, h: b.h, sizing: { type: 'contain', w: b.w, h: b.h } });
+            continue;
+          }
+          // cover：先按框比例裁好再放，避免 PowerPoint 把图拉伸变形
+          const cropped = (await coverDataURL(src, b.w / b.h)) || src;
+          slide.addImage({
+            data: cropped,
+            x: b.x,
+            y: b.y,
+            w: b.w,
+            h: b.h,
+            ...(cropped === src ? { sizing: { type: 'cover', w: b.w, h: b.h } } : {}),
+          });
           continue;
         }
         slide.addShape(pptx.ShapeType.rect, {
@@ -105,7 +147,7 @@ export function buildPresentation(deck, PptxGenJS) {
 
 /** 导出并交给平台落盘（本地=下载，Anna=上传 R2 + 宿主下载） */
 export async function downloadPresentation(deck, PptxGenJS, platform = getPlatform()) {
-  const { pptx, filename } = buildPresentation(deck, PptxGenJS);
+  const { pptx, filename } = await buildPresentation(deck, PptxGenJS);
   const blob = await pptx.write({ outputType: 'blob' });
   return platform.files.save(blob, filename);
 }

@@ -193,7 +193,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.40</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.41</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -609,6 +609,14 @@ function renderSlides(deck) {
         </div>
         <button class="ghost" id="notesBtn" title="编辑演讲备注">备注</button>
         <button class="ghost" id="visionBtn" title="让多模态模型看这一页有没有溢出/重叠">视觉检查</button>
+        ${page.media?.[0]?.src
+          ? `<span class="pt-label">图片</span>
+        <select id="imgFitSel" class="fit-sel" title="图片如何填满图框">
+          <option value="cover"${(page.media[0].fit || 'cover') === 'cover' ? ' selected' : ''}>裁切</option>
+          <option value="fill"${page.media[0].fit === 'fill' ? ' selected' : ''}>拉伸</option>
+          <option value="contain"${page.media[0].fit === 'contain' ? ' selected' : ''}>适应</option>
+        </select>`
+          : ''}
         <span class="pt-label">块</span>
         <button class="ghost" id="addTextBlockBtn" title="加一个文本框">＋文本</button>
         <button class="ghost" id="addImageBlockBtn" title="加一个图片框">＋图片</button>
@@ -679,6 +687,9 @@ function renderSlides(deck) {
 
   const visionBtn = boardWrap.querySelector('#visionBtn');
   if (visionBtn) visionBtn.onclick = () => reviewCurrentPage();
+
+  const fitSel = boardWrap.querySelector('#imgFitSel');
+  if (fitSel) fitSel.onchange = () => setImageFit(fitSel.value);
 
   const resetBtn = boardWrap.querySelector('#resetLayoutBtn');
   if (resetBtn) resetBtn.onclick = () => resetBlocks();
@@ -755,6 +766,29 @@ async function reviewCurrentPage(index = state.active, { quiet = false } = {}) {
     note.remove();
     if (!quiet) chatNote(`视觉检查失败：${e.message}`, { persist: false });
     return null;
+  }
+}
+
+/** 图片填充方式：裁切 / 拉伸 / 适应 */
+function setImageFit(fit) {
+  const page = state.session.pages[state.active];
+  const m = page && page.media && page.media[0];
+  if (!m || !m.src) return;
+  try {
+    applyOp(
+      state.session,
+      {
+        type: 'update_block',
+        pageIndex: state.active,
+        block: 'media',
+        value: [{ caption: m.caption, ratio: m.ratio, src: m.src, fit, ...(m.source ? { source: m.source } : {}) }],
+      },
+      { actor: 'user' }
+    );
+    persist();
+    render();
+  } catch (e) {
+    chatNote(`切换填充方式失败：${e.message}`, { persist: false });
   }
 }
 

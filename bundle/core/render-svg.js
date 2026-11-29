@@ -96,10 +96,12 @@ export function renderPageSVG(page, themeName = 'biz') {
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
         const src = page.media && page.media[0] && page.media[0].src;
+        const fit = (page.media && page.media[0] && page.media[0].fit) || 'cover';
+        const par = fit === 'fill' ? 'none' : fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice';
         if (src) {
           return `<g clip-path="url(#clip${Math.round(r.left)}${Math.round(r.top)})">
             <defs><clipPath id="clip${Math.round(r.left)}${Math.round(r.top)}"><rect x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" rx="12"/></clipPath></defs>
-            <image href="${esc(src)}" x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" preserveAspectRatio="xMidYMid slice"/>
+            <image href="${esc(src)}" x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" preserveAspectRatio="${par}"/>
           </g>`;
         }
         return `<g>
