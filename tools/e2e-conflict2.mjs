@@ -125,7 +125,7 @@ try {
     await evalA(`document.querySelectorAll(".thumb")[${idx}]?.click()`);
     await sleep(300);
     // 先切成带图位的版式，否则没有可点的图位
-    await evalA(`document.querySelector('#layoutSeg [data-layout=left-image]')?.click()`);
+    await evalA(`window.__dsSetLayout(${idx}, 'left-image')`);
     await sleep(350);
     const pos = await evalA(`(() => { const el = document.querySelector('.slide-fit [data-field="media"]'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.left + r.width/2), y: Math.round(r.top + r.height/2) }; })()`);
     if (!pos) return false;

@@ -110,9 +110,16 @@ check('标题超长被拒绝（too_long）', () => {
   assert.equal(r.__error.data.code, 'too_long');
 });
 
-check('要点超过 3 条被拒绝（too_many）', () => {
-  const r = call('deck_update_block', { sessionId, pageIndex: 1, block: 'bullets', value: ['a', 'b', 'c', 'd'] });
+check('要点超过上限（8 条）被拒绝（too_many）', () => {
+  const r = call('deck_update_block', { sessionId, pageIndex: 1, block: 'bullets', value: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] });
   assert.equal(r.__error.data.code, 'too_many');
+});
+
+check('6 条要点允许写入（放宽后）', () => {
+  const r = call('deck_update_block', { sessionId, pageIndex: 1, block: 'bullets', value: ['a', 'b', 'c', 'd', 'e', 'f'] });
+  assert.ok(r && !r.__error, JSON.stringify(r).slice(0, 80));
+  const got = call('deck_get', { sessionId });
+  assert.equal(got.deck.pages[1].bullets.length, 6);
 });
 
 check('主题枚举外被拒绝', () => {

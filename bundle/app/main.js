@@ -132,8 +132,45 @@ async function boot() {
   state.workspaces = await loadWorkspaces();
   state.activeWs = params.get('ws') || prefs.activeWs || state.workspaces[0].id;
   if (!state.workspaces.some((w) => w.id === state.activeWs)) state.activeWs = state.workspaces[0].id;
+  reconcileWorkspaces();
   ensureDeckInWorkspace(state.session.id);
   state.files = filesFromSession(state.session, { exports: state.exports });
+}
+
+/** 当前工作区的稿子（顶部下拉与「工程」列表共用同一来源） */
+function currentWorkspaceDecks() {
+  const ws = state.workspaces.find((w) => w.id === state.activeWs);
+  const ids = ws ? ws.decks || [] : [];
+  const decks = ids.map((id) => state.library.find((d) => d.id === id)).filter(Boolean);
+  // 当前稿兜底：万一还没挂进工作区，也要出现在列表里
+  if (state.session && !decks.some((d) => d.id === state.session.id)) {
+    const cur = state.library.find((d) => d.id === state.session.id);
+    if (cur) decks.unshift(cur);
+  }
+  return decks;
+}
+
+/** 修复历史数据：库里没挂到任何工作区的稿子补挂；工作区里已删除的 id 摘掉 */
+function reconcileWorkspaces() {
+  if (!state.workspaces.length) {
+    state.workspaces = [{ id: `ws_${Date.now().toString(36)}`, name: '我的项目', decks: [] }];
+  }
+  const ids = new Set(state.library.map((d) => d.id));
+  let changed = false;
+  for (const w of state.workspaces) {
+    const before = (w.decks || []).length;
+    w.decks = (w.decks || []).filter((id) => ids.has(id));
+    if (w.decks.length !== before) changed = true;
+  }
+  const covered = new Set(state.workspaces.flatMap((w) => w.decks));
+  for (const d of state.library) {
+    if (!covered.has(d.id)) {
+      state.workspaces[0].decks.push(d.id);
+      covered.add(d.id);
+      changed = true;
+    }
+  }
+  if (changed) saveWorkspaces(state.workspaces).catch(() => {});
 }
 
 /** 把稿子挂到当前工作区（并从其它工作区摘掉） */
@@ -193,7 +230,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.44</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.45</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -567,7 +604,7 @@ function render() {
 
   const sel = document.getElementById('deckSel');
   if (sel) {
-    sel.innerHTML = state.library
+    sel.innerHTML = currentWorkspaceDecks()
       .map((d) => `<option value="${d.id}"${d.id === state.session.id ? ' selected' : ''}>${esc(d.title)}</option>`)
       .join('');
   }
@@ -618,21 +655,6 @@ function renderSlides(deck) {
   boardWrap.innerHTML = `
     <div class="slides">
       <div class="page-tools">
-        <span class="pt-label">版式</span>
-        <div class="seg" id="layoutSeg">
-          ${[
-            ['hero', '封面'],
-            ['text-only', '要点'],
-            ['left-image', '左图'],
-            ['right-image', '右图'],
-            ['two-col', '两栏'],
-          ]
-            .map(
-              ([v, label]) =>
-                `<button data-layout="${v}" class="${page.layoutHint === v ? 'is-on' : ''}">${label}</button>`
-            )
-            .join('')}
-        </div>
         <button class="ghost" id="notesBtn" title="编辑演讲备注">备注</button>
         <button class="ghost" id="visionBtn" title="让多模态模型看这一页有没有溢出/重叠">视觉检查</button>
         <button class="ghost" id="bgBtn" title="页面背景：导入 / 联网找图 / 清除">背景</button>
@@ -687,10 +709,7 @@ function renderSlides(deck) {
     b.onclick = () => actions.select(state.active + Number(b.dataset.nav));
   });
 
-  // 页面工具栏：版式 / 备注 / 复制 / 删除 / 移除图片
-  boardWrap.querySelectorAll('#layoutSeg [data-layout]').forEach((b) => {
-    b.onclick = () => actions.updateBlock(state.active, 'layoutHint', b.dataset.layout);
-  });
+  // 页面工具栏：备注 / 视觉检查 / 背景 / 块操作 / 复制 / 删除
   const notesEditor = boardWrap.querySelector('#notesEditor');
   const notesBtn = boardWrap.querySelector('#notesBtn');
   if (notesBtn) {
@@ -976,6 +995,10 @@ function showBgMenu(anchor) {
 
 /* ---------- 联网找图 ---------- */
 function openImageSearch(mode = 'image') {
+  if (platform.online === false) {
+    chatNote('Anna 里联网找图不可用：请让平台 agent 联网取图，或上传本地图片后插入。', { persist: false });
+    return;
+  }
   const modal = document.getElementById('imgSearch');
   if (!modal) return;
   document.getElementById('imgSearchMode').value = mode;
@@ -2144,8 +2167,8 @@ async function handleUserText(text) {
     return;
   }
 
-  // 多步任务交给工作 agent（整份/逐页/批量这类）
-  if (/整份|全部|每页|逐页|整体|批量|从头/.test(text)) {
+  // 多步任务交给工作 agent（整份/逐页/批量这类）；Anna 里模型不支持工具，走普通对话
+  if (platform.tools !== false && /整份|全部|每页|逐页|整体|批量|从头/.test(text)) {
     await runAgentGoal(text);
     return;
   }
@@ -2157,21 +2180,39 @@ async function handleUserText(text) {
   try {
     let createdTopic = null;
     const before = state.session.pages.length;
-    const { reply } = await chatWithTools({
-      client: state.client,
-      session: state.session,
-      activeIndex: state.active,
-      history: state.messages.slice(0, -1),
-      userText: text,
-      allowDelete: false,
-      onCreateDeck: (topic) => {
-        createdTopic = topic;
-      },
-      onEvent: (e) => {
-        if (e.type === 'tool_done') chatNote(`　→ ${e.result}`, { persist: false });
-        if (e.type === 'tool_error') chatNote(`　× ${e.message}`, { persist: false });
-      },
-    });
+    let reply = '';
+    if (platform.tools === false) {
+      // Anna 的 anna.llm 不支持工具调用：退回"文字 JSON"协议（本地路由仍然优先）
+      const legacy = await chatOnce({
+        client: state.client,
+        deck,
+        activeIndex: state.active,
+        history: state.messages.slice(0, -1),
+        userText: text,
+      });
+      reply = legacy.reply;
+      if (legacy.actions && legacy.actions.length) {
+        const results = await runActions(legacy.actions);
+        results.forEach((r) => chatNote(r));
+      }
+    } else {
+      const res = await chatWithTools({
+        client: state.client,
+        session: state.session,
+        activeIndex: state.active,
+        history: state.messages.slice(0, -1),
+        userText: text,
+        allowDelete: false,
+        onCreateDeck: (topic) => {
+          createdTopic = topic;
+        },
+        onEvent: (e) => {
+          if (e.type === 'tool_done') chatNote(`　→ ${e.result}`, { persist: false });
+          if (e.type === 'tool_error') chatNote(`　× ${e.message}`, { persist: false });
+        },
+      });
+      reply = res.reply;
+    }
     pending.remove();
     state.busy = false;
     if (state.session.id !== sessionAtStart) {
@@ -2250,6 +2291,10 @@ async function runActions(actions, opts = {}) {
         document.getElementById('assetsBtn').click();
         out.push('已打开图片选择器（可多选）');
       } else if (a.type === 'fetch_image') {
+        if (platform.online === false) {
+          out.push('Anna 里不能由窗口直接抓图：请让平台 agent 联网取图，或上传图片文件后插入。');
+          continue;
+        }
         const res = await fetch('/api/fetch-image', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -2340,6 +2385,11 @@ globalThis.__dsScreenshot = async (i = state.active) => {
 };
 globalThis.__dsAgent = (goal, maxSteps = 12) => runAgentGoal(goal, maxSteps);
 globalThis.__dsVision = (i = state.active) => reviewCurrentPage(i);
+globalThis.__dsSetLayout = (i, hint) => {
+  applyOp(state.session, { type: 'update_block', pageIndex: i, block: 'layoutHint', value: hint }, { actor: 'user' });
+  persist();
+  render();
+};
 render();
 
 state.client.health().then((h) => {

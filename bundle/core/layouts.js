@@ -48,6 +48,19 @@ export function estimateBulletsHeightIn(items, widthIn, sizePt, lineHeight = 1.5
   return items.reduce((sum, it) => sum + estimateTextHeightIn(it, widthIn - indentIn, sizePt, lineHeight) + gapIn, 0);
 }
 
+/** 内容多时自动缩字号：保证文本高度不超过可用高度 */
+function fitTextSize(str, widthIn, maxH, startSize, lineHeight = 1.2, minSize = 14) {
+  let size = startSize;
+  while (size > minSize && estimateTextHeightIn(str, widthIn, size, lineHeight) > maxH) size -= 1;
+  return size;
+}
+
+function fitBulletsSize(items, widthIn, maxH, startSize, lineHeight = 1.5, minSize = 11) {
+  let size = startSize;
+  while (size > minSize && estimateBulletsHeightIn(items, widthIn, size, lineHeight) > maxH) size -= 1;
+  return size;
+}
+
 function text(role, box, opts) {
   return {
     kind: 'text',
@@ -91,9 +104,9 @@ export function deriveBlocks(page, themeName = 'biz') {
   /* ---------- 封面：整组垂直居中 ---------- */
   if (layout === 'hero') {
     const titleW = contentW - 0.6;
-    const titleSize = 44;
+    const titleSize = fitTextSize(page.title || '', titleW, 3.0, 44, 1.14, 26);
     const titleH = Math.min(3.0, estimateTextHeightIn(page.title || '', titleW, titleSize, 1.14));
-    const leadSize = 18;
+    const leadSize = fitTextSize(page.lead || '', contentW - 1.2, 1.5, 18, 1.5, 12);
     const leadH = page.lead ? estimateTextHeightIn(page.lead, contentW - 1.2, leadSize, 1.5) : 0;
     const gap = 0.42;
     const total = titleH + (leadH ? gap + leadH : 0);
@@ -109,11 +122,13 @@ export function deriveBlocks(page, themeName = 'biz') {
 
   /* ---------- 内容页：标题 + 结论 + 正文（正文垂直居中） ---------- */
   const titleH = 1.0;
-  blocks.push(text('title', { x: padX, y: 0.62, w: contentW, h: titleH }, { sizePt: 30, weight: 700, lineHeight: 1.2 }));
+  const titleSize = fitTextSize(page.title || '', contentW, titleH, 30, 1.2, 18);
+  blocks.push(text('title', { x: padX, y: 0.62, w: contentW, h: titleH }, { sizePt: titleSize, weight: 700, lineHeight: 1.2 }));
 
   let y = 0.62 + titleH + 0.14;
   if (page.lead) {
-    blocks.push(text('lead', { x: padX, y, w: contentW, h: 0.62 }, { sizePt: 16, weight: 600, lineHeight: 1.45 }));
+    const leadSize = fitTextSize(page.lead, contentW, 0.8, 16, 1.45, 12);
+    blocks.push(text('lead', { x: padX, y, w: contentW, h: 0.62 }, { sizePt: leadSize, weight: 600, lineHeight: 1.45 }));
     y += 0.62 + 0.16;
   }
 
@@ -123,7 +138,7 @@ export function deriveBlocks(page, themeName = 'biz') {
   const centerY = (contentH) => bodyTop + Math.max(0, (bodyH - contentH) / 2);
 
   if (layout === 'text-only') {
-    const size = 18;
+    const size = fitBulletsSize(page.bullets || [], contentW, bodyH - 0.05, 18, 1.58, 12);
     const lh = 1.58;
     const estH = Math.min(bodyH, estimateBulletsHeightIn(page.bullets || [], contentW, size, lh));
     blocks.push(
@@ -134,9 +149,10 @@ export function deriveBlocks(page, themeName = 'biz') {
 
   if (layout === 'two-col') {
     const [left, right] = splitBullets(page.bullets);
-    const size = 16;
+    let size = 16;
     const lh = 1.58;
     const colW = (contentW - 0.6) / 2;
+    while (size > 11 && Math.max(estimateBulletsHeightIn(left, colW, size, lh), estimateBulletsHeightIn(right, colW, size, lh)) > bodyH - 0.05) size -= 1;
     const hL = estimateBulletsHeightIn(left, colW, size, lh);
     const hR = estimateBulletsHeightIn(right, colW, size, lh);
     const top = centerY(Math.max(hL, hR));
@@ -154,7 +170,7 @@ export function deriveBlocks(page, themeName = 'biz') {
   const imageX = layout === 'left-image' ? padX : padX + textW + gapX;
   const textX = layout === 'left-image' ? padX + imageW + gapX : padX;
 
-  const size = 16.5;
+  const size = fitBulletsSize(page.bullets || [], textW, bodyH - 0.05, 16.5, 1.58, 11);
   const lh = 1.58;
   const hB = estimateBulletsHeightIn(page.bullets || [], textW, size, lh);
   const imageH = (imageW * 9) / 16;

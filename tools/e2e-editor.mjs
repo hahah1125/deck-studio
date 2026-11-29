@@ -62,13 +62,7 @@ try {
   await sleep(600);
   check('进入单页后出现页面工具栏', await evalIn('Boolean(document.querySelector(".page-tools"))'));
 
-  // 版式切换
-  await evalIn('document.querySelector("#layoutSeg [data-layout=two-col]").click()');
-  await sleep(500);
-  const layout = await evalIn('__dsState.session.pages[__dsState.active].layoutHint');
-  check('版式切换生效', layout === 'two-col', layout);
-  const activeBtn = await evalIn('document.querySelector("#layoutSeg [data-layout=two-col]").classList.contains("is-on")');
-  check('版式按钮高亮同步', activeBtn === true);
+  check('版式切换器已移除（版式由生成/块排版决定）', (await evalIn('Boolean(document.getElementById("layoutSeg"))')) === false);
 
   // 备注编辑
   await evalIn('document.getElementById("notesBtn").click()');

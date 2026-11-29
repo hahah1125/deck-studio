@@ -38,8 +38,8 @@ check('大纲提示含页数与约束', () => {
 check('两栏页允许 6 条要点，其他版式 3 条', () => {
   const two = buildPagePrompt({ page: { title: 'T', layoutHint: 'two-col' }, topic: 'x' });
   const one = buildPagePrompt({ page: { title: 'T', layoutHint: 'text-only' }, topic: 'x' });
-  assert.match(two.system, /最多 6 条/);
-  assert.match(one.system, /最多 3 条/);
+  assert.match(two.system, /3~12 条/);
+  assert.match(one.system, /3~8 条/);
 });
 
 check('parseJSON 容忍 ```json 包裹', () => {
@@ -59,13 +59,13 @@ check('normalizeOutline 过滤非法版式并补默认', () => {
 
 check('normalizePage 截断超长且限制条数', () => {
   const p = normalizePage(
-    { lead: 'x'.repeat(40), bullets: Array.from({ length: 8 }, () => 'y'.repeat(40)), notes: 'z'.repeat(200) },
+    { lead: 'x'.repeat(200), bullets: Array.from({ length: 14 }, () => 'y'.repeat(200)), notes: 'z'.repeat(400) },
     'two-col'
   );
-  assert.ok([...p.lead].length <= 28);
-  assert.equal(p.bullets.length, 6);
-  assert.ok(p.bullets.every((b) => [...b].length <= 28));
-  assert.ok([...p.notes].length <= 120);
+  assert.ok([...p.lead].length <= 60);
+  assert.equal(p.bullets.length, 12);
+  assert.ok(p.bullets.every((b) => [...b].length <= 100));
+  assert.ok([...p.notes].length <= 200);
 });
 
 /* ---------- 管线 ---------- */

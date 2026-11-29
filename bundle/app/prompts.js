@@ -1,11 +1,11 @@
 // 提示构建：纯函数，方便单测。所有约束都写进提示，和 core 的校验保持一致。
 export const PROMPT_LIMITS = {
   title: 18,
-  lead: 28,
-  bullet: 28,
-  bullets: 3,
-  bulletsTwoCol: 6,
-  notes: 120,
+  lead: 60,
+  bullet: 100,
+  bullets: 8,
+  bulletsTwoCol: 12,
+  notes: 200,
 };
 
 const LAYOUTS = ['hero', 'text-only', 'left-image', 'right-image', 'two-col'];
@@ -24,17 +24,18 @@ export function buildOutlinePrompt({ topic, scene = 'report', audience = '通用
   return { system, user, maxTokens: 900 };
 }
 
-export function buildPagePrompt({ page, topic, tone = '克制、具体', index = 0, total = 1 }) {
+export function buildPagePrompt({ page, topic, tone = '具体、信息密度高', index = 0, total = 1 }) {
   const isTwoCol = page.layoutHint === 'two-col';
   const maxBullets = isTwoCol ? PROMPT_LIMITS.bulletsTwoCol : PROMPT_LIMITS.bullets;
 
   const system = [
     '你在写一页 PPT 的正文。只输出 JSON，不要解释：',
     '{"lead":string,"bullets":string[],"notes":string}',
-    `约束：lead 是一句话判断（≤${PROMPT_LIMITS.lead}字，不要复述标题）；`,
-    `bullets 最多 ${maxBullets} 条，每条≤${PROMPT_LIMITS.bullet}字；`,
-    `notes 是演讲备注（≤${PROMPT_LIMITS.notes}字），写"怎么讲"，不要重复页面文字。`,
-    '宁短勿长：写不下就说明该拆页，不要硬塞。',
+    `lead：一句有判断的话，20~${PROMPT_LIMITS.lead} 字，不要复述标题；`,
+    `bullets：${isTwoCol ? '6~10' : '4~6'} 条，每条 20~${PROMPT_LIMITS.bullet} 字；`,
+    '每条要点必须包含具体信息：数字、名称、对比、时间或例子；不要写"提升效率"这类空话。',
+    `notes：演讲备注，50~${PROMPT_LIMITS.notes} 字，写"怎么讲/为什么重要"，不要重复页面文字。`,
+    '内容宁可具体而多，也不要短而空；这一页写不下就说明该拆页，但不要只写三条短语。',
   ].join('\n');
 
   const user = [

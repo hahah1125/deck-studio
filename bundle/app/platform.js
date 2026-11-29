@@ -8,6 +8,8 @@ function localAdapter() {
   const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
   return {
     kind: 'local',
+    tools: true,
+    online: true,
     async health() {
       try {
         const res = await fetch('/api/health');
@@ -88,6 +90,8 @@ export function createAnnaAdapter(anna) {
   const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
   return {
     kind: 'anna',
+    tools: false,
+    online: false,
     async health() {
       return { llm: true, model: anna.viewMeta?.title ? 'anna' : 'anna' };
     },
@@ -150,7 +154,13 @@ export function createAnnaAdapter(anna) {
  */
 export async function detectPlatform() {
   if (current) return current;
-  const inAnna = new URLSearchParams(location.search).has('wid');
+  const q = new URLSearchParams(location.search);
+  // 本地模拟 Anna 环境：?anna=1（用于验证"不支持工具调用 / 不能联网"的行为）
+  if (q.get('anna') === '1') {
+    current = createAnnaAdapter(mockAnnaRuntime());
+    return current;
+  }
+  const inAnna = q.has('wid');
   if (!inAnna) {
     current = localAdapter();
     return current;
@@ -164,6 +174,48 @@ export async function detectPlatform() {
     current = localAdapter();
   }
   return current;
+}
+
+/** 本地模拟 Anna 宿主：LLM 转 /api/complete（不带 tools），存储用 localStorage */
+function mockAnnaRuntime() {
+  return {
+    viewMeta: { title: 'Deck Studio (Anna mock)' },
+    llm: {
+      async complete({ messages, maxTokens, temperature }) {
+        const r = await fetch('/api/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages, maxTokens, ...(temperature ? { temperature } : {}) }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.message || `模型调用失败 (${r.status})`);
+        return { content: { text: j.text || '' }, usage: j.usage ?? null, model: j.model };
+      },
+    },
+    storage: {
+      async get({ key }) {
+        const raw = localStorage.getItem(key);
+        return raw == null ? null : { value: JSON.parse(raw) };
+      },
+      async set({ key, value }) {
+        localStorage.setItem(key, JSON.stringify(value));
+      },
+      async delete({ key }) {
+        localStorage.removeItem(key);
+      },
+    },
+    files: {
+      async upload_init() {
+        throw new Error('mock 环境不支持上传');
+      },
+    },
+    window: {
+      async setTitle() {},
+    },
+    on() {
+      return () => {};
+    },
+  };
 }
 
 export function getPlatform() {

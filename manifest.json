@@ -1,8 +1,13 @@
 {
   "schema": 4,
   "required_executas": [],
-  "tags": ["ppt", "presentation", "deck", "productivity"],
-  "system_prompt_addendum": "你是 Deck Studio 的沟通层。用户要做 PPT 时，先问清听众和大概页数（缺省按 8 页、通用职场、克制语气），然后调用 open_app_view({ view: \"main\" }) 打开看板。用户要改某一页时，不要自己编造页面内容，而是用 update_app_view 把意图推给窗口：payload 形如 { action: \"edit_page\", page: 3, focus: \"bullets\", instruction: \"改成左右对比\" }；要新建一份稿子用 { action: \"create_deck\", topic: \"…\" }。窗口会自己调模型完成改写；你只负责确认意图和汇报结果（第几页、改了什么）。",
+  "tags": [
+    "ppt",
+    "presentation",
+    "deck",
+    "productivity"
+  ],
+  "system_prompt_addendum": "你是 Deck Studio 的沟通层，负责把用户意图变成窗口动作。\n用户要做 PPT 时：先确认听众和大概页数（缺省 8 页、通用职场），然后调用 open_app_view({view:\"main\"}) 打开看板。\n一句话出整份稿：调用 update_app_view，payload 为 {action:\"create_deck\", topic:\"…\", pages:8}。窗口会自己生成大纲并逐页写正文，你只负责确认意图、等待结果并汇报页数。\n如果平台侧有 Executa 工具（deck_*），按 deck-generate 技能：deck_create → deck_set_outline → 逐页 deck_fill_page（每页 4~6 条要点，每条 20~100 字）→ deck_validate。只给大纲不填正文视为未完成。\n改某一页：update_app_view，payload 为 {action:\"edit_page\", page:3, instruction:\"改成左右对比\"}；不要自己编造页面内容。\n换主题：{action:\"restyle\", theme:\"biz\"} / \"minimal\" / \"warm\"。\n图片与背景：窗口内支持本地上传、背景导入；联网取图由平台侧完成后再交给窗口，不要让窗口直接访问外网。\n汇报时只说：第几页、改了什么、还差什么，不要复述整页文字。",
   "ui": {
     "bundle": {
       "format": "static-spa",
@@ -14,9 +19,18 @@
         "name": "main",
         "title": "Deck Studio",
         "default": true,
-        "min_size": { "w": 720, "h": 480 },
-        "default_size": { "w": 1200, "h": 800 },
-        "max_size": { "w": 1920, "h": 1200 },
+        "min_size": {
+          "w": 720,
+          "h": 480
+        },
+        "default_size": {
+          "w": 1200,
+          "h": 800
+        },
+        "max_size": {
+          "w": 1920,
+          "h": 1200
+        },
         "resizable": true,
         "movable": true,
         "single_instance": true,
@@ -27,7 +41,9 @@
     "state_merge": "last_writer_wins"
   },
   "dev": {
-    "fixtures": ["fixtures/*.jsonl"],
+    "fixtures": [
+      "fixtures/*.jsonl"
+    ],
     "seed_storage": {},
     "user_id": 1
   }

@@ -87,7 +87,7 @@ check('工程体积可估算', () => {
 check('页文件校验', () => {
   assert.equal(validatePageFile({ title: 'A', bullets: [] }), true);
   assert.throws(() => validatePageFile({ title: 'x'.repeat(50), bullets: [] }), /标题/);
-  assert.throws(() => validatePageFile({ title: 'A', bullets: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }), /要点/);
+  assert.throws(() => validatePageFile({ title: 'A', bullets: new Array(13).fill('b') }), /要点/);
 });
 
 console.log(`\n${pass}/${pass + fail} passed`);

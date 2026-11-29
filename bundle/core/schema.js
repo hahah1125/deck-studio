@@ -5,10 +5,10 @@ export const BLOCKS = ['title', 'lead', 'bullets', 'media', 'notes', 'layoutHint
 
 export const LIMITS = {
   title: 24,
-  lead: 40,
-  bullet: 32,
-  bullets: 3,
-  bulletsTwoCol: 6,
+  lead: 120,
+  bullet: 120,
+  bullets: 8,
+  bulletsTwoCol: 12,
   mediaCaption: 40,
   mediaSrc: 90000,
   notes: 200,
