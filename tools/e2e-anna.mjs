@@ -67,14 +67,14 @@ try {
   await evalIn('document.querySelector(\'#bgMenu [data-bg="search"]\').click()');
   await sleep(600);
   const notes1 = await evalIn(`[...document.querySelectorAll('#chatLogOverlay .msg.note')].map(n => n.textContent).join(' | ')`);
-  check('Anna 下联网找图给出降级提示', /Anna 里联网找图不可用/.test(notes1), notes1.slice(-60));
+  check('Anna 下联网找图给出降级提示', /当前宿主不支持联网找图|Anna 里联网找图不可用/.test(notes1), notes1.slice(-60));
   check('没有打开搜图弹层', (await evalIn('document.getElementById("imgSearch").hidden')) === true);
 
   // 抓图动作：明确降级
   await evalIn(`(() => { const i = document.getElementById('input'); i.value = '把 https://example.com/a.png 这张图放到第 2 页'; document.querySelector('.composer .primary').click(); })()`);
   await sleep(1200);
   const notes2 = await evalIn(`[...document.querySelectorAll('#chatLogOverlay .msg.note')].map(n => n.textContent).join(' | ')`);
-  check('Anna 下抓图动作给出降级提示', /Anna 里不能由窗口直接抓图/.test(notes2), notes2.slice(-80));
+  check('Anna 下抓图动作给出降级提示', /不支持图片抓取|不能由窗口直接抓图/.test(notes2), notes2.slice(-80));
 
   check('无 JS 异常', errors.length === 0, errors.slice(-1).join('').slice(0, 160));
 } finally {

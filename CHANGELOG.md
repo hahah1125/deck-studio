@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.0.51 — 2026-11-29
+
+### 搜图 / 网页搜索：多源 + Anna 宿主 web
+- `/api/image-search` 改为 **Bing 图片 → Openverse → Wikimedia** 依次尝试，不再写死两个源
+- 新增 `/api/web-search`（Bing 结果页），agent 新工具 **`web_search`**（19 个工具）
+- Anna 内不再禁用联网：走宿主 **`anna.web.image_search` / `image_fetch` / `search`**
+  - `image_fetch` 返回 `get_url`，按当前 origin 归一后 fetch；失败退回 `<img>`+Canvas
+  - 图片来源、许可、页面 URL 都记录
+- 图片下载上限 90KB → **12MB**（Bing 原图很大），下载后浏览器压缩到 ≤88KB 再存
+- 实测：
+  - 本地：Bing 返回 10 张图 + 8 条网页结果；搜图→设为背景成功
+  - Anna harness：搜图 8 张 → 设为背景成功，来源 `n.sinaimg.cn/...`
+- 说明：Anna 宿主的 `web.search` 走 DuckDuckGo，当前 staging 超时；`image_search` 正常
+
 ## v0.0.50 — 2026-11-29
 
 ### 文档同步（代码无功能变更）

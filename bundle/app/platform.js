@@ -1,6 +1,74 @@
 // 平台适配层：同一份 UI 代码，本地用浏览器能力，Anna 里用宿主 API。
 // 探测顺序：先试 Anna 运行时 SDK，失败则退回本地（/api/complete + localStorage）。
 const ANNA_SDK = '/static/anna-apps/_sdk/latest/index.js';
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result || ''));
+    fr.onerror = () => reject(new Error('读取图片失败'));
+    fr.readAsDataURL(blob);
+  });
+}
+
+/** 同源 URL → dataURL：优先 fetch，失败退回 <img>+Canvas（绕过 CSP connect-src） */
+async function urlToDataUrl(url) {
+  // 宿主可能返回 localhost / 127.0.0.1 混用；归一到当前 origin，避免跨源污染 canvas
+  let sameOrigin = url;
+  try {
+    const u = new URL(url, location.origin);
+    u.host = location.host;
+    sameOrigin = u.href;
+  } catch {
+    /* 保持原样 */
+  }
+  try {
+    const blob = await (await fetch(sameOrigin)).blob();
+    const d = await blobToDataUrl(blob);
+    if (/^data:image\//.test(d)) return d;
+  } catch {
+    /* 走 img 兜底 */
+  }
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        resolve(c.toDataURL('image/jpeg', 0.9));
+      } catch (e) {
+        reject(new Error('图片转码失败：' + e.message));
+      }
+    };
+    img.onerror = () => reject(new Error('图片加载失败'));
+    img.src = sameOrigin;
+  });
+}
+
+
+/** 宿主 web 返回结构不统一，这里做一次归一化 */
+function normalizeSearch(r) {
+  const arr = r?.results || r?.items || r?.data || [];
+  return arr.map((x) => ({
+    title: String(x.title || x.name || '').slice(0, 120),
+    url: x.url || x.link || '',
+    snippet: String(x.snippet || x.description || x.content || '').slice(0, 240),
+  })).filter((x) => x.url);
+}
+
+function normalizeImages(r) {
+  const arr = r?.results || r?.images || r?.items || r?.data || [];
+  return arr.map((x) => ({
+    title: String(x.title || x.name || '').slice(0, 80),
+    thumb: x.thumbnail || x.thumb || x.thumbnail_url || x.url || x.image_url,
+    url: x.url || x.image_url || x.link,
+    license: x.license || x.license_name || '请核对版权',
+    creator: x.creator || x.author || '',
+    source: x.source || x.page_url || x.url || '',
+  })).filter((x) => x.url);
+}
+
 
 let current = null;
 
@@ -71,6 +139,30 @@ function localAdapter() {
         return { filename, mode: 'download' };
       },
     },
+    web: {
+      async search(q) {
+        const r = await fetch('/api/web-search?q=' + encodeURIComponent(q));
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.message || `搜索失败（${r.status}）`);
+        return j;
+      },
+      async imageSearch(q) {
+        const r = await fetch('/api/image-search?q=' + encodeURIComponent(q));
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.message || `搜图失败（${r.status}）`);
+        return j;
+      },
+      async fetchImage(url) {
+        const r = await fetch('/api/fetch-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.message || `下载失败（${r.status}）`);
+        return j;
+      },
+    },
     window: {
       async setTitle(title) {
         document.title = title;
@@ -91,7 +183,7 @@ export function createAnnaAdapter(anna) {
   return {
     kind: 'anna',
     tools: false,
-    online: false,
+    online: Boolean(anna.web && (anna.web.image_search || anna.web.search)),
     async health() {
       return { llm: true, model: anna.viewMeta?.title ? 'anna' : 'anna' };
     },
@@ -149,6 +241,28 @@ export function createAnnaAdapter(anna) {
           setTimeout(() => URL.revokeObjectURL(url), 4000);
           return { filename, mode: 'download', fallback: true, reason: e.message };
         }
+      },
+    },
+    web: {
+      async search(q) {
+        if (!anna.web || !anna.web.search) throw new Error('宿主不支持联网搜索');
+        const r = await anna.web.search({ query: q, maxResults: 8 });
+        return { ok: true, source: 'anna', items: normalizeSearch(r) };
+      },
+      async imageSearch(q) {
+        if (!anna.web || !anna.web.image_search) throw new Error('宿主不支持联网找图');
+        const r = await anna.web.image_search({ query: q, maxResults: 10 });
+        return { ok: true, source: 'anna', items: normalizeImages(r) };
+      },
+      async fetchImage(url) {
+        if (!anna.web || !anna.web.image_fetch) throw new Error('宿主不支持图片抓取');
+        const r = await anna.web.image_fetch({ url });
+        if (r && r.data_url) return { ok: true, dataUrl: r.data_url, source: url };
+        const getUrl = r && (r.get_url || r.url);
+        if (!getUrl) throw new Error('宿主没有返回图片地址');
+        const dataUrl = await urlToDataUrl(getUrl);
+        if (!/^data:image\//.test(dataUrl)) throw new Error('宿主返回的图片不可用');
+        return { ok: true, dataUrl, source: url };
       },
     },
     window: {

@@ -146,7 +146,13 @@ export async function pageToDataURL(page, themeName, { width = 1280, height = 72
   return canvas.toDataURL('image/png');
 }
 
-/** 选图后压缩：先降质量，还不够就逐步缩小尺寸，直到 ≤ maxBytes */
+/** dataURL → 压缩到 ≤maxBytes 的 dataURL（浏览器） */
+export async function compressDataUrl(dataUrl, opts = {}) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const file = new File([blob], 'image.png', { type: blob.type || 'image/png' });
+  return compressImage(file, opts);
+}
+
 export async function compressImage(file, { maxW = 1280, quality = 0.72, maxBytes = 88000 } = {}) {
   const bitmap = await createImageBitmap(file);
   const widths = [maxW, 1024, 860, 720, 600, 480, 380, 300];

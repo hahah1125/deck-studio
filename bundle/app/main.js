@@ -8,7 +8,7 @@ import { paintOutline, paintThumbs, paintWorkspaces, paintProjects, paintFiles }
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken, revisePage } from './pipeline.js';
 import { downloadPresentation } from './export.js';
-import { pageToDataURL, compressImage } from './canvas-render.js';
+import { pageToDataURL, compressImage, compressDataUrl } from './canvas-render.js';
 import { detectPlatform } from './platform.js';
 import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat, loadWorkspaces, saveWorkspaces, removeDeck, loadExports, addExport } from './storage.js';
 import { chatOnce } from './chat.js';
@@ -230,7 +230,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.50</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.51</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -1022,8 +1022,8 @@ function showBgMenu(anchor) {
 
 /* ---------- 联网找图 ---------- */
 function openImageSearch(mode = 'image') {
-  if (platform.online === false) {
-    chatNote('Anna 里联网找图不可用：请让平台 agent 联网取图，或上传本地图片后插入。', { persist: false });
+  if (platform.online === false || !platform.web || !platform.web.imageSearch) {
+    chatNote('当前宿主不支持联网找图：可以上传本地图片，或让平台 agent 找图。', { persist: false });
     return;
   }
   const modal = document.getElementById('imgSearch');
@@ -1042,13 +1042,7 @@ async function runImageSearch() {
   }
   box.innerHTML = '<p class="search-empty">搜索中…</p>';
   try {
-    const r = await fetch(`/api/image-search?q=${encodeURIComponent(q)}`);
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      const hint = j.hint ? `<p class="search-hint">${esc(j.hint)}</p>` : '';
-      box.innerHTML = `<p class="search-empty">${esc(j.message || `搜索失败（${r.status}）`)}</p>${hint}`;
-      return;
-    }
+    const j = await platform.web.imageSearch(q);
     const items = j.items || [];
     if (!items.length) {
       box.innerHTML = '<p class="search-empty">没搜到，换个词试试。</p>';
@@ -1077,16 +1071,12 @@ async function runImageSearch() {
 async function useImageResult(item) {
   const mode = document.getElementById('imgSearchMode').value;
   try {
-    const r = await fetch('/api/fetch-image', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: item.url }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.message || `下载失败（${r.status}）`);
+    const j = await platform.web.fetchImage(item.url);
+    if (!j || !j.dataUrl) throw new Error('没有拿到图片数据');
+    const src = await compressDataUrl(j.dataUrl).catch(() => j.dataUrl);
     const source = item.source || item.url;
     if (mode === 'background') {
-      applyBackground(j.dataUrl, { source });
+      applyBackground(src, { source });
       chatNote('已设为背景（请确认版权）。');
     } else {
       applyOp(
@@ -1095,7 +1085,7 @@ async function useImageResult(item) {
           type: 'update_block',
           pageIndex: state.active,
           block: 'media',
-          value: [{ caption: String(item.title || '网络图片').slice(0, 40), ratio: '16:9', fit: 'cover', src: j.dataUrl, source }],
+          value: [{ caption: String(item.title || '网络图片').slice(0, 40), ratio: '16:9', fit: 'cover', src, source }],
         },
         { actor: 'user' }
       );
@@ -2364,24 +2354,17 @@ async function runActions(actions, opts = {}) {
         document.getElementById('assetsBtn').click();
         out.push('已打开图片选择器（可多选）');
       } else if (a.type === 'fetch_image') {
-        if (platform.online === false) {
-          out.push('Anna 里不能由窗口直接抓图：请让平台 agent 联网取图，或上传图片文件后插入。');
-          continue;
-        }
-        const res = await fetch('/api/fetch-image', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: a.url }),
-        });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(j.message || `下载失败（HTTP ${res.status}）`);
+        if (!platform.web || !platform.web.fetchImage) throw new Error('当前宿主不支持图片抓取');
+        const j = await platform.web.fetchImage(a.url);
+        if (!j || !j.dataUrl) throw new Error('没有拿到图片数据');
+        const src = await compressDataUrl(j.dataUrl).catch(() => j.dataUrl);
         applyOp(
           state.session,
           {
             type: 'update_block',
             pageIndex: Math.min(Math.max(1, a.page), state.session.pages.length) - 1,
             block: 'media',
-            value: [{ caption: a.caption || '网络图片', ratio: '16:9', src: j.dataUrl, source: a.url }],
+            value: [{ caption: a.caption || '网络图片', ratio: '16:9', src, source: a.url }],
           },
           { actor: 'agent' }
         );

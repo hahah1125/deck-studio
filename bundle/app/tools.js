@@ -3,6 +3,7 @@
 import { applyOp, snapshot } from '../core/session.js';
 import { revisePage } from './pipeline.js';
 import { blockText } from '../core/blocks.js';
+import { compressDataUrl } from './canvas-render.js';
 
 const clampPage = (n, total) => Math.min(Math.max(1, Number(n) || 1), Math.max(1, total));
 
@@ -260,6 +261,14 @@ export const TOOL_DEFS = [
   {
     type: 'function',
     function: {
+      name: 'web_search',
+      description: '联网搜索网页，返回标题/链接/摘要（用于查资料、找数据）',
+      parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'done',
       description: '任务完成，给出总结',
       parameters: { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'] },
@@ -410,7 +419,8 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.message || `下载失败（HTTP ${res.status}）`);
-    applyOp(session, { type: 'update_block', pageIndex: page - 1, block: 'media', value: [{ caption: args.caption || '网络图片', ratio: '16:9', src: j.dataUrl, source: url }] }, { actor: 'agent' });
+    const src = await compressDataUrl(j.dataUrl).catch(() => j.dataUrl);
+    applyOp(session, { type: 'update_block', pageIndex: page - 1, block: 'media', value: [{ caption: args.caption || '网络图片', ratio: '16:9', src, source: url }] }, { actor: 'agent' });
     return `已把网络图片放到第 ${page} 页（请确认版权）`;
   }
 
@@ -448,7 +458,7 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.message || `下载失败（${r.status}）`);
-      src = j.dataUrl;
+      src = await compressDataUrl(j.dataUrl).catch(() => j.dataUrl);
       source = String(args.url);
     }
     if (!src) throw new Error('需要 src 或 url');
@@ -481,6 +491,16 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
       },
     }, { actor: 'agent' });
     return `已给第 ${page} 页插入${args.chartType === 'line' ? '折线图' : '柱状图'}（${labels.length} 组数据）`;
+  }
+
+  if (name === 'web_search') {
+    const q = String(args.query || '').trim();
+    if (!q) throw new Error('缺少 query');
+    const { getPlatform } = await import('./platform.js');
+    const web = getPlatform().web;
+    if (!web || !web.search) throw new Error('当前宿主不支持联网搜索');
+    const j = await web.search(q);
+    return JSON.stringify((j.items || []).slice(0, 6));
   }
 
   if (name === 'done') {

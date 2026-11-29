@@ -32,7 +32,7 @@
 | 版本 | 手动检查点（最多 5 个），工程内 `versions/*.json`，可恢复 |
 | 视觉自检 | 多模态模型看截图，报溢出/重叠（V4.1-Flash） |
 | 导入导出 | 导入 pptx 只导文字；导出真 .pptx（可在 WPS/PowerPoint 继续编辑） |
-| 联网 | 图片 URL 抓取、Openverse/Wikimedia 搜图（需服务器可联网） |
+| 联网 | 网页搜索（Bing）、图片搜索（Bing → Openverse → Wikimedia）、URL 抓取；Anna 内走宿主 nna.web |
 
 ## 本地运行
 

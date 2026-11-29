@@ -84,80 +84,143 @@ async function fetchImage(raw) {
   const type = (res.headers.get('content-type') || '').split(';')[0].trim();
   if (!/^image\//.test(type)) throw bad(400, `不是图片（content-type: ${type || 'unknown'}）`);
   const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length > 12 * 1024 * 1024) throw bad(400, '图片超过 12MB，拒绝');
   const dataUrl = `data:${type};base64,${buf.toString('base64')}`;
-  if (dataUrl.length > 90000) throw bad(400, `图片 ${Math.round(buf.length / 1024)}KB，超过 90KB 上限，请先压缩`);
   return { ok: true, dataUrl, bytes: buf.length, type, source: u.href };
 }
 
 /** 图片搜索：Openverse（CC 聚合）→ Wikimedia Commons 兜底；都不通就报错 */
-async function imageSearch(q) {
-  if (!q) {
-    const e = new Error('缺少搜索词');
-    e.status = 400;
-    throw e;
-  }
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
+
+async function fetchText(url, ms = 12000) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15000);
+  const timer = setTimeout(() => ctrl.abort(), ms);
   try {
-    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=8`, {
-      headers: { 'User-Agent': 'DeckStudio/1.0' },
+    const r = await fetch(url, {
+      headers: { 'User-Agent': UA, 'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8' },
       signal: ctrl.signal,
     });
-    if (r.ok) {
-      const j = await r.json();
-      const items = (j.results || []).map((x) => ({
-        title: x.title || '',
-        thumb: x.thumbnail || x.url,
-        url: x.url,
-        license: `${x.license || '?'} ${x.license_version || ''}`.trim(),
-        creator: x.creator || '',
-        source: x.foreign_landing_url || x.url,
-      }));
-      if (items.length) return { ok: true, source: 'openverse', items };
-    }
-  } catch {
-    /* 继续兜底 */
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.text();
   } finally {
     clearTimeout(timer);
   }
+}
 
-  const ctrl2 = new AbortController();
-  const timer2 = setTimeout(() => ctrl2.abort(), 15000);
-  try {
-    const u =
-      'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
-      encodeURIComponent(`filetype:bitmap ${q}`) +
-      '&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*';
-    const r = await fetch(u, { headers: { 'User-Agent': 'DeckStudio/1.0' }, signal: ctrl2.signal });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const j = await r.json();
-    const pages = j.query && j.query.pages ? Object.values(j.query.pages) : [];
-    const items = pages
-      .map((p) => {
-        const info = p.imageinfo && p.imageinfo[0];
-        return info
-          ? {
-              title: p.title || '',
-              thumb: info.thumburl || info.url,
-              url: info.url,
-              license: 'Wikimedia Commons（请核对授权）',
-              creator: '',
-              source: info.descriptionurl || info.url,
-            }
-          : null;
-      })
-      .filter(Boolean);
-    if (items.length) return { ok: true, source: 'commons', items };
-  } catch {
-    /* fallthrough */
-  } finally {
-    clearTimeout(timer2);
+function svcError(status, message) {
+  const e = new Error(message);
+  e.status = status;
+  return e;
+}
+
+/** Bing 图片：从 m="..." 的 JSON 里取 murl/turl */
+async function bingImages(q) {
+  const html = await fetchText('https://www.bing.com/images/search?q=' + encodeURIComponent(q) + '&form=HDRSC2');
+  const items = [];
+  for (const m of html.matchAll(/m="(\{[^"]*?murl[^"]*?)"/g)) {
+    const raw = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    try {
+      const j = JSON.parse(raw);
+      if (!j.murl) continue;
+      items.push({
+        title: j.t || decodeURIComponent((j.murl.split('/').pop() || '').split('?')[0]).slice(0, 60),
+        thumb: j.turl || j.murl,
+        url: j.murl,
+        license: 'Bing 图片（请核对版权）',
+        creator: '',
+        source: j.purl || j.murl,
+      });
+    } catch {
+      /* 跳过坏 JSON */
+    }
+    if (items.length >= 10) break;
   }
+  return items;
+}
 
-  const e = new Error('搜图服务不可用：服务器所在网络连不上 Openverse / Wikimedia Commons');
-  e.status = 502;
-  e.hint = '若在本机运行，请在普通终端里启动 node tools/serve.mjs（不要在被限制网络的沙箱里跑）';
-  throw e;
+/** Openverse（CC 聚合） */
+async function openverseImages(q) {
+  const r = await fetch('https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) + '&page_size=8', {
+    headers: { 'User-Agent': 'DeckStudio/1.0' },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return (j.results || []).map((x) => ({
+    title: x.title || '',
+    thumb: x.thumbnail || x.url,
+    url: x.url,
+    license: (x.license || '?') + ' ' + (x.license_version || ''),
+    creator: x.creator || '',
+    source: x.foreign_landing_url || x.url,
+  }));
+}
+
+/** Wikimedia Commons 兜底 */
+async function commonsImages(q) {
+  const u =
+    'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
+    encodeURIComponent('filetype:bitmap ' + q) +
+    '&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*';
+  const r = await fetch(u, { headers: { 'User-Agent': 'DeckStudio/1.0' }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  const pages = j.query && j.query.pages ? Object.values(j.query.pages) : [];
+  return pages
+    .map((pg) => {
+      const info = pg.imageinfo && pg.imageinfo[0];
+      return info
+        ? {
+            title: pg.title || '',
+            thumb: info.thumburl || info.url,
+            url: info.url,
+            license: 'Wikimedia Commons（请核对授权）',
+            creator: '',
+            source: info.descriptionurl || info.url,
+          }
+        : null;
+    })
+    .filter(Boolean);
+}
+
+/** 多源图片搜索：Bing → Openverse → Wikimedia，谁先返回用谁 */
+async function imageSearch(q) {
+  if (!q) throw svcError(400, '缺少搜索词');
+  const sources = [
+    ['bing', bingImages],
+    ['openverse', openverseImages],
+    ['wikimedia', commonsImages],
+  ];
+  const tried = [];
+  for (const [name, fn] of sources) {
+    try {
+      const items = await fn(q);
+      if (items && items.length) return { ok: true, source: name, items };
+      tried.push(name + ':0');
+    } catch (e) {
+      tried.push(name + ':' + (e.message || 'err'));
+    }
+  }
+  throw svcError(502, '搜图失败（' + tried.join(' / ') + '）');
+}
+
+/** 网页搜索：Bing 结果页 */
+async function webSearch(q) {
+  if (!q) throw svcError(400, '缺少搜索词');
+  const html = await fetchText('https://www.bing.com/search?q=' + encodeURIComponent(q) + '&setlang=zh-CN');
+  const items = [];
+  for (const block of html.split('<li class="b_algo"').slice(1)) {
+    const a = /<h2[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(block);
+    if (!a) continue;
+    const title = a[2].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim();
+    let snippet = '';
+    const sn = /<p[^>]*>([\s\S]*?)<\/p>/.exec(block);
+    if (sn) snippet = sn[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim();
+    items.push({ title, url: a[1], snippet: snippet.slice(0, 200) });
+    if (items.length >= 8) break;
+  }
+  if (!items.length) throw svcError(502, '网页搜索没有解析到结果');
+  return { ok: true, source: 'bing', items };
 }
 
 async function complete(body) {
@@ -220,6 +283,12 @@ http
         }
         const body = JSON.parse((await readBody(req)) || '{}');
         const out = await complete(body);
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(out));
+        return;
+      }
+
+      if (url.pathname === '/api/web-search' && req.method === 'GET') {
+        const out = await webSearch(url.searchParams.get('q') || '');
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(out));
         return;
       }
