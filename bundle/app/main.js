@@ -121,10 +121,15 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.10</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.11</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
+      <div class="themes" id="themeSeg" title="主题">
+        <button class="sw biz" data-theme="biz" title="商务深蓝"></button>
+        <button class="sw minimal" data-theme="minimal" title="极简"></button>
+        <button class="sw warm" data-theme="warm" title="暖色"></button>
+      </div>
       <div class="seg" id="viewSeg" role="group" aria-label="视图">
         <button data-view="board" class="is-on">看板</button>
         <button data-view="slides">幻灯片</button>
@@ -208,6 +213,43 @@ const actions = {
     persist();
     render();
   },
+  duplicate(i) {
+    const src = state.session.pages[i];
+    if (!src) return;
+    try {
+      applyOp(state.session, { type: 'insert_page', at: i + 1, page: JSON.parse(JSON.stringify(src)) }, { actor: 'user' });
+      state.active = i + 1;
+      persist();
+      render();
+      chatNote(`已复制第 ${i + 1} 页。`);
+    } catch (e) {
+      chatNote(`复制失败：${e.message}`);
+    }
+  },
+  remove(i) {
+    if (state.session.pages.length <= 1) {
+      chatNote('只剩一页了，不能删。要重做的话直接说个新主题。');
+      return;
+    }
+    try {
+      applyOp(state.session, { type: 'delete_page', pageIndex: i }, { actor: 'user' });
+      state.active = Math.max(0, Math.min(i, state.session.pages.length - 1));
+      persist();
+      render();
+      chatNote(`已删除第 ${i + 1} 页（Ctrl+Z 可撤销）。`);
+    } catch (e) {
+      chatNote(`删除失败：${e.message}`);
+    }
+  },
+  setTheme(theme) {
+    try {
+      applyOp(state.session, { type: 'set_theme', theme }, { actor: 'user' });
+      persist();
+      render();
+    } catch (e) {
+      chatNote(`换主题失败：${e.message}`);
+    }
+  },
 };
 
 /* ---------- 渲染 ---------- */
@@ -235,9 +277,17 @@ function render() {
   renderOutline(outlineEl, deck, state.active);
   renderThumbs(thumbsEl, deck, state.active, deck.theme);
 
-  if (state.view === 'slides') renderSlides(deck);
-  else mountBoard(boardWrap, deck, state.active, actions);
+  if (!deck.pages.length) {
+    boardWrap.innerHTML = `<div class="empty-state"><h2>还没有页</h2><p>在右边说一句主题（比如"给管理层汇报 Q4 增长策略"），我给你出结构再逐页写。</p></div>`;
+  } else if (state.view === 'slides') {
+    renderSlides(deck);
+  } else {
+    mountBoard(boardWrap, deck, state.active, actions);
+  }
 
+  document.querySelectorAll('#themeSeg button').forEach((b) => b.classList.toggle('is-on', b.dataset.theme === deck.theme));
+  const undoBtn = document.getElementById('undoBtn');
+  if (undoBtn) undoBtn.disabled = state.session.undoStack.length === 0;
   document.querySelectorAll('#viewSeg button').forEach((b) => b.classList.toggle('is-on', b.dataset.view === state.view));
   document.querySelectorAll('#modeSeg button').forEach((b) => b.classList.toggle('is-on', b.dataset.mode === state.mode));
 }
@@ -291,6 +341,11 @@ document.getElementById('viewSeg').addEventListener('click', (e) => {
   state.view = b.dataset.view;
   savePrefs();
   render();
+});
+document.getElementById('themeSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-theme]');
+  if (!b) return;
+  actions.setTheme(b.dataset.theme);
 });
 document.getElementById('modeSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button');

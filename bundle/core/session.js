@@ -34,7 +34,15 @@ export function createSession({ title = '未命名演示稿', brief = {} } = {})
   };
 }
 
-export function newPage({ title = '新的一页', lead = '', bullets = [], media = [], notes = '', layoutHint = 'text-only' } = {}) {
+export function newPage({
+  title = '新的一页',
+  lead = '',
+  bullets = [],
+  media = [],
+  notes = '',
+  layoutHint = 'text-only',
+  written = false,
+} = {}) {
   return {
     id: newId('pg'),
     title,
@@ -43,7 +51,7 @@ export function newPage({ title = '新的一页', lead = '', bullets = [], media
     media,
     notes,
     layoutHint,
-    written: false,
+    written,
   };
 }
 

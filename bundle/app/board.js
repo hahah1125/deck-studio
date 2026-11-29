@@ -29,6 +29,10 @@ export function cardHTML(page, index, active) {
     <header class="card-head" draggable="true" title="拖动排序">
       <span class="card-no">${String(index + 1).padStart(2, '0')}</span>
       <span class="card-layout">${LAYOUT_LABEL[page.layoutHint] || page.layoutHint}</span>
+      <span class="card-acts">
+        <button data-act="dup" title="复制这一页">⧉</button>
+        <button data-act="del" title="删除这一页">✕</button>
+      </span>
     </header>
     <h3 class="card-title" data-field="title">${esc(page.title || '（无标题）')}</h3>
     ${page.lead ? `<p class="card-lead" data-field="lead">${esc(page.lead)}</p>` : ''}
@@ -43,6 +47,15 @@ export function mountBoard(el, deck, active, actions) {
   el.innerHTML = `<div class="board">${deck.pages.map((p, i) => cardHTML(p, i, i === active)).join('')}</div>`;
 
   el.onclick = (e) => {
+    const act = e.target.closest('[data-act]');
+    if (act) {
+      e.stopPropagation();
+      const card = act.closest('.card');
+      const idx = Number(card.dataset.index);
+      if (act.dataset.act === 'dup') actions.duplicate(idx);
+      else if (act.dataset.act === 'del') actions.remove(idx);
+      return;
+    }
     if (el.querySelector('[contenteditable="true"]')) return;
     const card = e.target.closest('.card');
     if (card) actions.select(Number(card.dataset.index));
