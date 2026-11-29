@@ -79,6 +79,27 @@ await checkAsync('llm.complete 走宿主并把 content.text 摊平', async () =>
   assert.deepEqual(anna.log.at(-1), ['llm.complete', 256]);
 });
 
+await checkAsync('平台模型下架时给出可读错误（APP_PROVIDER_ERROR）', async () => {
+  const bad = createAnnaAdapter({
+    viewMeta: {},
+    llm: {
+      async complete() {
+        throw new Error('HTTP 500: {"detail":{"errorCode":"APP_PROVIDER_ERROR","message":"upstream LLM call failed: OpenAIModelNotFoundError: 404 - xiaomi/mimo-v2.5 is no longer available on OpenRouter"}}');
+      },
+    },
+    storage: { async get() {}, async set() {}, async delete() {} },
+    files: {},
+    window: {},
+    on() {
+      return () => {};
+    },
+  });
+  await assert.rejects(
+    () => bad.llm.complete({ messages: [{ role: 'user', content: 'x' }] }),
+    /平台模型不可用/
+  );
+});
+
 await checkAsync('storage 读写删映射到宿主 key/value', async () => {
   const v = await p.storage.get('k');
   assert.deepEqual(v, { a: 1 });

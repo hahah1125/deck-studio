@@ -97,12 +97,22 @@ export function createAnnaAdapter(anna) {
     },
     llm: {
       async complete({ messages, maxTokens = 800, temperature }) {
-        const res = await anna.llm.complete({
-          messages,
-          maxTokens,
-          ...(temperature ? { temperature } : {}),
-        });
-        return { text: res?.content?.text ?? '', usage: res?.usage ?? null, model: res?.model };
+        try {
+          const res = await anna.llm.complete({
+            messages,
+            maxTokens,
+            ...(temperature ? { temperature } : {}),
+          });
+          return { text: res?.content?.text ?? '', usage: res?.usage ?? null, model: res?.model };
+        } catch (e) {
+          const msg = String((e && e.message) || e);
+          if (/APP_PROVIDER_ERROR|ModelNotFound|no longer available on OpenRouter/i.test(msg)) {
+            throw new Error(
+              'Anna 平台模型不可用：当前 provider 配置的模型已下架（OpenRouter 404）。请在开发者设置里换成可用模型，或先用 --no-llm 离线测试。'
+            );
+          }
+          throw e;
+        }
       },
     },
     storage: {
