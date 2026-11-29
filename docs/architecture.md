@@ -157,7 +157,7 @@ DOM / SVG / Canvas / pptx 四处共用。
 ### 8.4 工具与 agent loop
 - `bundle/app/tools.js`：18 个工具定义 + 一个执行器，对话层与工作 agent 共用
 - 对话：原生 function calling；Anna（`anna.llm` 不支持工具）自动退回文字 JSON 协议
-- 工作 agent：原生工具调用，最多 12 步；任务期间用户手改过的页会被跳过；删页需确认
+- 工作 agent：原生工具调用，最多 16 步；整份补全类任务有完成度闸门（结论/要点/备注不达标会回灌并继续）；用户手改过的页会被跳过；删页需确认
 - MCP 侧：`mcp/tools.js` 29 个 `deck_*`，命名不同、能力对齐
 
 ### 8.5 视觉自检

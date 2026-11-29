@@ -108,14 +108,24 @@ export function deriveBlocks(page, themeName = 'biz') {
     const titleH = Math.min(3.0, estimateTextHeightIn(page.title || '', titleW, titleSize, 1.14));
     const leadSize = fitTextSize(page.lead || '', contentW - 1.2, 1.5, 18, 1.5, 12);
     const leadH = page.lead ? estimateTextHeightIn(page.lead, contentW - 1.2, leadSize, 1.5) : 0;
+    const hasBullets = Array.isArray(page.bullets) && page.bullets.length > 0;
+    const bulletSize = hasBullets ? fitBulletsSize(page.bullets, contentW - 1.2, 2.4, 15, 1.5, 11) : 0;
+    const bulletH = hasBullets ? estimateBulletsHeightIn(page.bullets, contentW - 1.2, bulletSize, 1.5) : 0;
     const gap = 0.42;
-    const total = titleH + (leadH ? gap + leadH : 0);
-    const top = Math.max(1.2, (SLIDE.heightIn - total) / 2 - 0.15);
+    const total = titleH + (leadH ? gap + leadH : 0) + (hasBullets ? 0.24 + bulletH : 0);
+    const top = Math.max(1.0, (SLIDE.heightIn - total) / 2 - 0.15);
 
     blocks.push({ kind: 'rule', x: padX, y: Math.max(0.8, top - 0.45), w: 0.82, h: 0.07, color: 'rule' });
     blocks.push(text('title', { x: padX, y: top, w: titleW, h: titleH + 0.12 }, { sizePt: titleSize, weight: 700, lineHeight: 1.14, contentIn: estimateTextHeightIn(page.title || '', titleW, titleSize, 1.14) }));
+    let heroY = top + titleH;
     if (page.lead) {
-      blocks.push(text('lead', { x: padX, y: top + titleH + gap, w: contentW - 1.2, h: leadH + 0.1 }, { sizePt: leadSize, color: 'muted', lineHeight: 1.5, contentIn: estimateTextHeightIn(page.lead || '', contentW - 1.2, leadSize, 1.5) }));
+      blocks.push(text('lead', { x: padX, y: heroY + gap, w: contentW - 1.2, h: leadH + 0.1 }, { sizePt: leadSize, color: 'muted', lineHeight: 1.5, contentIn: estimateTextHeightIn(page.lead || '', contentW - 1.2, leadSize, 1.5) }));
+      heroY += gap + leadH;
+    }
+    if (hasBullets) {
+      blocks.push(
+        text('bullets', { x: padX, y: heroY + 0.24, w: contentW - 1.2, h: Math.max(bulletH, 0.6) }, { sizePt: bulletSize, lineHeight: 1.5, bullet: true, contentIn: bulletH })
+      );
     }
     return { widthIn: SLIDE.widthIn, heightIn: SLIDE.heightIn, ...t, blocks };
   }

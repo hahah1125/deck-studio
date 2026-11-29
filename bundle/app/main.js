@@ -230,7 +230,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.51</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.52</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -2077,7 +2077,7 @@ async function runAgentGoal(goal) {
       client: state.client,
       session: state.session,
       goal,
-      maxSteps: 12,
+      maxSteps: 16,
       onEvent: (e) => {
         if (e.type === 'thought') {
           chatNote(`第 ${e.index + 1} 步：${e.tool}`, { persist: false });
@@ -2439,7 +2439,7 @@ globalThis.__dsScreenshot = async (i = state.active) => {
   const page = snapshot(state.session).pages[i];
   return page ? pageToDataURL(page, state.session.theme) : null;
 };
-globalThis.__dsAgent = (goal, maxSteps = 12) => runAgentGoal(goal, maxSteps);
+globalThis.__dsAgent = (goal, maxSteps = 16) => runAgentGoal(goal, maxSteps);
 globalThis.__dsVision = (i = state.active) => reviewCurrentPage(i);
 globalThis.__dsSetLayout = (i, hint) => {
   applyOp(state.session, { type: 'update_block', pageIndex: i, block: 'layoutHint', value: hint }, { actor: 'user' });

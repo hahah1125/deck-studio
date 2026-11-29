@@ -136,5 +136,23 @@ await check('失败的工具会回灌错误，循环继续', async () => {
   assert.match(out.steps[0].result, /失败/);
 });
 
-console.log(`\n${pass}/${pass + fail} passed`);
+await check('完成度闸门：内容太薄时 done 被拒并继续补', async () => {
+  const s = createSession({ title: 't' });
+  applyOp(s, { type: 'set_outline', pages: [{ title: 'A', layoutHint: 'text-only' }] });
+  const rich = {
+    page: 1,
+    lead: '这是一句足够长的结论，用来满足完成标准',
+    bullets: ['第一条具体事实，长度足够二十个字以上', '第二条具体事实，长度足够二十个字以上', '第三条具体事实，长度足够二十个字以上', '第四条具体事实，长度足够二十个字以上'],
+    notes: '这一段备注要写够五十个字，讲清楚先说什么再说什么，以及听众应该记住什么，不要重复页面文字。',
+  };
+  const client = fakeClient([
+    { text: '', toolCalls: [tool('done', { summary: '好了' })] },
+    { text: '', toolCalls: [tool('write_page', rich)] },
+    { text: '', toolCalls: [tool('done', { summary: '这次真的补完了' })] },
+  ]);
+  const out = await runAgentLoop({ client, session: s, goal: '整份补全', enforceContent: true });
+  assert.equal(out.stopReason, 'done');
+  assert.equal(out.summary, '这次真的补完了');
+  assert.equal(snapshot(s).pages[0].bullets.length, 4);
+});
 process.exit(fail ? 1 : 0);

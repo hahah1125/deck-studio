@@ -15,6 +15,13 @@ export function buildAgentPrompt({ goal, deck, maxSteps = 12 }) {
         '- 需要删页时直接调 delete_page，系统会让用户确认。',
         '- 改完可以调 validate 自检，然后调 done 收尾。',
         '- 需要查资料用 web_search；需要图片用 search_images / fetch_image。',
+        '',
+        '完成标准（每页都必须满足，否则不要调 done）：',
+        '- 结论 ≥20 字，是一句判断；',
+        '- 要点 4~6 条（至少 3 条），每条 20~100 字，带具体事实/数字/对比；',
+        '- 备注 ≥50 字，写怎么讲；',
+        '- 一次 write_page 写满一整页（结论+4~6 条+备注），不要只写一条；',
+        '- 调 done 前先 validate；有缺页/空页/太薄的页先补。',
         `- 最多 ${maxSteps} 步。`,
       ].join('\n'),
     },
@@ -34,13 +41,38 @@ function collectUserEdited(session, startHistory) {
   return set;
 }
 
-export async function runAgentLoop({ client, session, goal, maxSteps = 12, onEvent }) {
+/** 内容完成度：不满足就不要结束 */
+function contentGaps(session, mode = 'full') {
+  const gaps = [];
+  snapshot(session).pages.forEach((p, i) => {
+    const problems = [];
+    if (mode === 'notes') {
+      if ([...(p.notes || '')].length < 10) problems.push('备注太短');
+    } else {
+      if ([...(p.lead || '')].length < 12) problems.push('结论太短');
+      const bs = Array.isArray(p.bullets) ? p.bullets : [];
+      if (bs.length < 3) problems.push(`要点只有 ${bs.length} 条（至少 3，目标 4~6）`);
+      else if (bs.join('').length < 60) problems.push('要点内容太单薄');
+      if ([...(p.notes || '')].length < 10) problems.push('备注太短');
+    }
+    if (problems.length) gaps.push(`第 ${i + 1} 页：${problems.join('、')}`);
+  });
+  return gaps;
+}
+
+export async function runAgentLoop({ client, session, goal, maxSteps = 16, onEvent, enforceContent }) {
   const deck = snapshot(session);
   const messages = buildAgentPrompt({ goal, deck, maxSteps });
   const steps = [];
   const startHistory = session.history.length;
   let summary = '';
   let stopReason = 'max_steps';
+  let nudges = 0;
+  // 只有"整份/每页 + 补全/内容/要点"这类任务才强制内容密度；补备注/换主题不拦
+  const strict = enforceContent === undefined
+    ? /整份|每页|全部/.test(goal) && /补全|完整|内容|要点|展开|充实/.test(goal)
+    : Boolean(enforceContent);
+  const gapsOf = (sess) => (strict ? contentGaps(sess) : []);
 
   for (let i = 0; i < maxSteps; i += 1) {
     let res;
@@ -54,8 +86,20 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 12, onEve
 
     const calls = res.toolCalls || [];
     if (!calls.length) {
-      summary = String(res.text || '').trim() || '模型没有继续动手。';
-      stopReason = 'done';
+      const gaps = gapsOf(session);
+      if (gaps.length && nudges < 2 && i < maxSteps - 1) {
+        nudges += 1;
+        messages.push({
+          role: 'user',
+          content: `还没达到完成标准：\n${gaps.slice(0, 6).join('\n')}\n请继续用工具补全（每页 4~6 条要点、每条 20~100 字、备注 50 字以上），补完再结束。`,
+        });
+        onEvent?.({ type: 'note', index: i, message: `还有 ${gaps.length} 页没达标，继续补` });
+        continue;
+      }
+      summary = gaps.length
+        ? `还有 ${gaps.length} 页没达到完成标准，先停在这里：\n${gaps.slice(0, 5).join('\n')}`
+        : String(res.text || '').trim() || '模型没有继续动手。';
+      stopReason = gaps.length ? 'incomplete' : 'done';
       break;
     }
 
@@ -112,14 +156,30 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 12, onEve
     }
 
     if (finished) {
+      const gaps = gapsOf(session);
+      if (gaps.length && nudges < 2 && i < maxSteps - 1) {
+        finished = false;
+        nudges += 1;
+        messages.push({
+          role: 'user',
+          content: `还不能 done：\n${gaps.slice(0, 6).join('\n')}\n继续补全，补完再 done。`,
+        });
+        onEvent?.({ type: 'note', index: i, message: `done 被拒：还有 ${gaps.length} 页没达标` });
+      }
+    }
+
+    if (finished) {
       summary = steps.length ? steps[steps.length - 1].result : '完成';
       stopReason = 'done';
       break;
     }
 
     if (i === maxSteps - 1) {
+      const gaps = gapsOf(session);
       stopReason = 'max_steps';
-      summary = `达到步数上限（${maxSteps} 步），先停在这里。`;
+      summary = gaps.length
+        ? `达到步数上限（${maxSteps} 步），还有 ${gaps.length} 页没达标：\n${gaps.slice(0, 5).join('\n')}`
+        : `达到步数上限（${maxSteps} 步），先停在这里。`;
     }
   }
 
