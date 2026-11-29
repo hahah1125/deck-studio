@@ -13,7 +13,14 @@
 
 ### 验证
 - `anna-app validate --strict` → `✓ validate passed`
+- **真宿主验证**（`anna-app dev --no-llm`）：bundle 在 Anna iframe 里 `platform=anna`，6 页正常渲染；
+  RPC 日志可见 `storage.get ds.library.v1 → value:null`、`storage.set ds.deck… → ok`，且页面 `localStorage` 为空
+  → 证明写入走的是 `anna.storage` 而不是本地存储。证据：[docs/screenshots/anna-harness.png](docs/screenshots/anna-harness.png)
 - 回归：smoke 10 / gen 6 / export 6 / persist 6 / import 5 / step 6 全绿
+
+### 已知限制
+- harness 的 `legacy` 存储后端是 **per-window**：刷新 iframe 会拿到新 `wid`，数据读不到（因此重新落到演示稿）。
+  线上 Anna 的 `storage` 按 app+user 持久化，需在真实账号里确认一次。
 
 ## v0.0.8 — 2026-11-29
 

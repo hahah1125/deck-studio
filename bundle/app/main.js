@@ -69,6 +69,7 @@ const savePrefs = () => {
 
 /* ---------- 平台与状态 ---------- */
 const platform = await detectPlatform();
+globalThis.__dsPlatform = platform.kind;
 
 const state = {
   session: null,
