@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.0.24 — 2026-11-29
+
+### 新增：编辑 PPT 与文件系统的工具（MCP/Executa 从 18 → 26）
+**编辑类**
+- `deck_set_title`：改稿名
+- `deck_duplicate_page`：复制某页并插到它后面
+- `deck_set_layout`：改版式（text-only / left-image / right-image / two-col / hero）
+- `deck_set_image`：设图，支持 `src`（data URI）或 `path`（服务端读本地文件转 base64，>90KB 拒绝）
+- `deck_export_pptx`：把当前内容**真的写成 .pptx 文件**（默认 `./exports/<标题>.pptx`，返回路径/字节数/页数）
+
+**工程文件类**
+- `deck_files`：列出工程文件（deck.json / outline.md / pages/ / assets/ / exports/）
+- `deck_read_file`：读文件内容（图片只返回大小）
+- `deck_write_file`：按文件写页（title/lead/bullets/notes）或 `deck.json`（title/theme）；非 pages/* 与 deck.json 一律拒绝
+
+**app 内工作 agent** 同步补了 `duplicate_page` / `set_layout` / `set_image`
+
+### 测试
+- 新增 `test/tools.test.js`（8 项）：改标题、复制页、改版式、设图与超限拒绝、文件读写与路径限制、导出落盘
+- 全量：14 组单测 + 17 套 e2e，0 失败
+
 ## v0.0.23 — 2026-11-29
 
 ### 落地：对话层（可随时召唤、盖住画布大部分）

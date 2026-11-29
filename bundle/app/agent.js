@@ -154,6 +154,50 @@ export const AGENT_TOOLS = {
       return { path: args.path, updated: true };
     },
   },
+  duplicate_page: {
+    desc: '复制某一页（插到它后面）',
+    args: '{"page":2}',
+    run: ({ session, args }) => {
+      const page = session.pages[args.page - 1];
+      if (!page) throw new Error(`第 ${args.page} 页不存在`);
+      applyOp(
+        session,
+        { type: 'insert_page', at: args.page, page: JSON.parse(JSON.stringify(page)) },
+        { actor: 'agent' }
+      );
+      return { insertedAt: args.page + 1, total: session.pages.length };
+    },
+  },
+  set_layout: {
+    desc: '改某一页版式：text-only / left-image / right-image / two-col / hero',
+    args: '{"page":2,"layout":"two-col"}',
+    run: ({ session, args }) => {
+      applyOp(
+        session,
+        { type: 'update_block', pageIndex: args.page - 1, block: 'layoutHint', value: args.layout },
+        { actor: 'agent' }
+      );
+      return { page: args.page, layout: args.layout };
+    },
+  },
+  set_image: {
+    desc: '给某页设置图片（src 必须是 data:image base64）',
+    args: '{"page":2,"src":"data:image/png;base64,…","caption":"…"}',
+    run: ({ session, args }) => {
+      if (!/^data:image\//.test(args.src || '')) throw new Error('src 必须是 data:image/…');
+      applyOp(
+        session,
+        {
+          type: 'update_block',
+          pageIndex: args.page - 1,
+          block: 'media',
+          value: [{ caption: args.caption || '图片', ratio: '16:9', src: args.src }],
+        },
+        { actor: 'agent' }
+      );
+      return { page: args.page, bytes: args.src.length };
+    },
+  },
   validate: {
     desc: '检查整份稿（缺内容、超长、版式溢出）',
     args: '{}',

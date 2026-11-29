@@ -1,8 +1,13 @@
 // 工具层：把本体的操作暴露成带 schema 的工具。
 // 这里是 agent 唯一能写的入口——它拿不到 session 内部结构，只能调这些。
-import { DeckError, LIMITS } from '../bundle/core/schema.js';
+import { DeckError, LIMITS, LAYOUTS } from '../bundle/core/schema.js';
 import { readPptxFile, readPptxBuffer, toPages } from '../bundle/core/pptx.js';
 import { renderPageSVG } from '../bundle/core/render-svg.js';
+import { filesFromSession, fileTree } from '../bundle/core/project.js';
+import { buildPresentation } from '../bundle/app/export.js';
+import PptxGenJS from 'pptxgenjs';
+import fs from 'node:fs';
+import path from 'node:path';
 
 // 工具调用一律标记为 agent 的改动，方便与用户手改区分
 const applyAs = (session, op) => applyOp(session, op, { actor: 'agent' });
@@ -402,6 +407,207 @@ export const TOOLS = [
       const session = store.get(args.sessionId);
       const { diff } = redo(session, { actor: 'agent' });
       return { ok: true, diff: diff || null, stats: snapshot(session).stats };
+    },
+  },
+
+  {
+    name: 'deck_set_title',
+    description: '改演示稿标题。',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, title: { type: 'string' } },
+      required: ['sessionId', 'title'],
+    },
+    handler(store, args) {
+      const s = store.get(args.sessionId);
+      applyAs(s, { type: 'set_title', title: args.title });
+      store.persist(s);
+      return { ok: true, title: snapshot(s).title };
+    },
+  },
+
+  {
+    name: 'deck_duplicate_page',
+    description: '复制某一页，插到它后面。',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, pageIndex: pageIndexSchema },
+      required: ['sessionId', 'pageIndex'],
+    },
+    handler(store, args) {
+      const s = store.get(args.sessionId);
+      const deck = snapshot(s);
+      const page = deck.pages[args.pageIndex];
+      if (!page) throw new DeckError('not_found', `页不存在: ${args.pageIndex}`);
+      applyAs(s, { type: 'insert_page', at: args.pageIndex + 1, page: JSON.parse(JSON.stringify(page)) });
+      store.persist(s);
+      return { ok: true, pages: snapshot(s).pages.length, insertedAt: args.pageIndex + 2 };
+    },
+  },
+
+  {
+    name: 'deck_set_layout',
+    description: '改某一页的版式：text-only / left-image / right-image / two-col / hero。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        pageIndex: pageIndexSchema,
+        layoutHint: { type: 'string', enum: LAYOUTS },
+      },
+      required: ['sessionId', 'pageIndex', 'layoutHint'],
+    },
+    handler(store, args) {
+      const s = store.get(args.sessionId);
+      applyAs(s, { type: 'update_block', pageIndex: args.pageIndex, block: 'layoutHint', value: args.layoutHint });
+      store.persist(s);
+      return { ok: true, layout: args.layoutHint };
+    },
+  },
+
+  {
+    name: 'deck_set_image',
+    description:
+      '给某页设置图片。src 传 data:image/… 的 base64；或用 path 指定本机图片文件（服务端读取并转 base64，≤90KB）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        pageIndex: pageIndexSchema,
+        src: { type: 'string', description: 'data:image/...;base64,...' },
+        path: { type: 'string', description: '本机图片路径（与 src 二选一）' },
+        caption: { type: 'string' },
+        ratio: { type: 'string', enum: ['16:9', '4:3', '1:1'] },
+      },
+      required: ['sessionId', 'pageIndex'],
+    },
+    handler(store, args) {
+      const s = store.get(args.sessionId);
+      const page = snapshot(s).pages[args.pageIndex];
+      if (!page) throw new DeckError('not_found', `页不存在: ${args.pageIndex}`);
+
+      let src = args.src || '';
+      if (!src && args.path) {
+        try {
+          const buf = fs.readFileSync(args.path);
+          const ext = path.extname(args.path).toLowerCase();
+          const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+          src = `data:${mime};base64,${buf.toString('base64')}`;
+        } catch (e) {
+          throw new DeckError('invalid_arg', `读不了这个图片：${e.message}`);
+        }
+      }
+      if (!src) throw new DeckError('invalid_arg', '需要 src（data URI）或 path');
+      if (src.length > LIMITS.mediaSrc) {
+        throw new DeckError('too_long', `图片太大（约 ${Math.round(src.length / 1024)}KB），请压到 90KB 以内`);
+      }
+      applyAs(s, {
+        type: 'update_block',
+        pageIndex: args.pageIndex,
+        block: 'media',
+        value: [{ caption: args.caption || '图片', ratio: args.ratio || '16:9', src }],
+      });
+      store.persist(s);
+      return { ok: true, pageIndex: args.pageIndex, bytes: src.length };
+    },
+  },
+
+  {
+    name: 'deck_export_pptx',
+    description: '把当前内容导出成 .pptx 写到磁盘（默认 ./exports/<标题>.pptx）。',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, path: { type: 'string' } },
+      required: ['sessionId'],
+    },
+    async handler(store, args) {
+      const s = store.get(args.sessionId);
+      const deck = snapshot(s);
+      if (!deck.pages.length) throw new DeckError('invalid_arg', '这份稿还没有页');
+      const { pptx, filename } = buildPresentation(deck, PptxGenJS);
+      const buf = await pptx.write({ outputType: 'nodebuffer' });
+      const out = args.path ? path.resolve(args.path) : path.resolve('exports', filename);
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, buf);
+      store.persist(s);
+      return { ok: true, path: out, bytes: buf.length, pages: deck.pages.length };
+    },
+  },
+
+  {
+    name: 'deck_files',
+    description: '列出工程文件（deck.json / outline.md / pages/ / assets/ / exports/）。',
+    inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+    handler(store, args) {
+      const s = store.get(args.sessionId);
+      const flat = [];
+      for (const n of fileTree(filesFromSession(snapshot(s)))) {
+        if (n.folder) n.children.forEach((c) => flat.push({ path: c.path, kind: c.kind }));
+        else flat.push({ path: n.path, kind: n.kind });
+      }
+      return { ok: true, files: flat };
+    },
+  },
+
+  {
+    name: 'deck_read_file',
+    description: '读一个工程文件（pages/*.page.json、deck.json、outline.md；图片只返回大小）。',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, path: { type: 'string' } },
+      required: ['sessionId', 'path'],
+    },
+    handler(store, args) {
+      const s = store.get(args.sessionId);
+      const files = filesFromSession(snapshot(s));
+      const f = files[args.path];
+      if (!f) throw new DeckError('not_found', `文件不存在: ${args.path}`);
+      if (f.kind === 'binary') return { ok: true, path: args.path, kind: 'binary', bytes: f.data.length };
+      return { ok: true, path: args.path, kind: f.kind, content: f.content };
+    },
+  },
+
+  {
+    name: 'deck_write_file',
+    description: '按文件写内容：pages/*.page.json 写 title/lead/bullets/notes；deck.json 写 title/theme。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        path: { type: 'string' },
+        content: { type: 'object' },
+      },
+      required: ['sessionId', 'path', 'content'],
+    },
+    handler(store, args) {
+      const s = store.get(args.sessionId);
+      if (args.path !== 'deck.json' && !args.path.startsWith('pages/')) {
+        throw new DeckError('invalid_arg', '只能写 pages/*.page.json 或 deck.json');
+      }
+      const files = filesFromSession(snapshot(s));
+      const f = files[args.path];
+      if (!f) throw new DeckError('not_found', `文件不存在: ${args.path}`);
+      const c = args.content || {};
+
+      if (args.path === 'deck.json') {
+        if (c.title) applyAs(s, { type: 'set_title', title: c.title });
+        if (c.theme) applyAs(s, { type: 'set_theme', theme: c.theme });
+        store.persist(s);
+        return { ok: true, path: args.path, updated: true };
+      }
+
+      const pageIndex = snapshot(s).pages.findIndex((p) => p.id === f.content.id);
+      if (pageIndex < 0) throw new DeckError('not_found', '这页已经不存在了');
+      applyAs(s, {
+        type: 'fill_page',
+        pageIndex,
+        lead: c.lead,
+        bullets: c.bullets || [],
+        notes: c.notes || '',
+      });
+      if (c.title) applyAs(s, { type: 'update_block', pageIndex, block: 'title', value: c.title });
+      store.persist(s);
+      return { ok: true, path: args.path, pageIndex, updated: true };
     },
   },
 ];
