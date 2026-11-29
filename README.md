@@ -120,12 +120,22 @@ executas/deck-studio/    # 脚手架自带的本地插件（占位，当前未�
 
 ## 进度
 
-- [x] M0 交互原型：三段式布局、焦点绑定、对话指令、撤销
-- [x] M0 多文档：演示稿库、每份独立保存、大纲视图、演讲备注（22 项测试）
-- [x] M0 交付物：单文件 HTML + 交互设计文档（离线 7 项测试）
-- [x] M0.5 真模型打通：DeepSeek OpenAI 兼容端点，7 页 / 7 秒 / 1 次调用（8 项测试）
-- [x] M0.6 本体化：core（约束/操作/撤销）+ MCP 工具层 + 2 个技能（17 项测试）
-- [ ] M1 看板 UI 接上 core（选中层级、拖拽、缩放）
-- [ ] M2 导出 .pptx（同一份 core 数据）
-- [ ] M3 接入 Anna：bundle + Executa 发布
-- [ ] M4 发布到 Anna staging
+- [x] M1 版式几何（`bundle/core/layouts.js`）+ HTML 渲染（9 项测试）
+- [x] M2 看板 UI 接 core：选中、就地编辑、拖拽排序、复制/删除、三档缩放（smoke 10 + edit 9）
+- [x] M3 生成管线：大纲 → 逐页填充，一步/逐步两种模式，可取消（pipeline 10 + gen 6 + step 6）
+- [x] M4 导入 `.pptx`（只导文字，带截断提示）（pptx 11 + import 5）
+- [x] M5 导出 `.pptx`：同一份几何、备注、图位空框（export 5 + export e2e 6）
+- [x] M6 接入 Anna：平台适配层 + 意图通道 + manifest 清理（platform 5 + intent 8 + harness 实机验证）
+- [ ] M7 发布到 Anna staging（**只差账号 PAT 与提审**，见 [docs/release.md](docs/release.md)）
+
+完整需求与验收见 [docs/product-spec.md](docs/product-spec.md)，任务拆解见 [docs/dev-tasks.md](docs/dev-tasks.md)。
+
+## 当前状态（v0.0.11）
+
+| 项 | 值 |
+| --- | --- |
+| 测试 | 单元 61 + 端到端 56 = **117** |
+| 真模型 | DeepSeek v4-pro，8 页 / 1 次大纲 + 8 次单页 |
+| 宿主 | Anna harness 内 `platform=anna`，写入走 `anna.storage`（RPC 日志可查） |
+| 导出 | 6 页 / 85KB，坐标与 `layouts.js` 一致（误差 ≤2 EMU） |
+| 发布 | `anna-app validate --strict` 通过；`apps publish --dry-run` 仅剩 `no PAT` |

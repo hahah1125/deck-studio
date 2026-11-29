@@ -1,6 +1,6 @@
 {
   "name": "deck-studio",
-  "version": "0.0.1",
+  "version": "0.0.11",
   "private": true,
   "type": "module",
   "description": "AI 做 PPT 的 Anna App：本体 + MCP 工具 + 技能 + 看板 UI",

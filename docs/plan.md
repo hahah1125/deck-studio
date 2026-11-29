@@ -338,14 +338,16 @@ node tools/ui.mjs eval http://127.0.0.1:8787/ "JSON.stringify(document.querySele
 4. 场景目录 6 个（工作汇报 / 方案提案 / 课程讲解 / 产品发布 / 年终总结 / 答辩），仅作 brief 默认值；
 5. 发布名 `Deck Studio`，slug `deck-studio`。
 
-## 16. 现状快照
+## 16. 现状快照（v0.0.11）
 
 ```
-测试：core 17 / pptx 11 / dom 22 / standalone 7 / llm-mock 6 / llm-live 8
-工具：16 个（含 pptx_read、deck_import_pptx）
+测试：单元 61（core 17 / pptx 11 / diff 4 / layouts 9 / pipeline 10 / export 5 / platform 5）
+      端到端 56（smoke 10 / gen 6 / export 6 / persist 6 / import 5 / step 6 / intent 8 / edit 9）
+工具：17 个（含 pptx_read、deck_import_pptx、deck_diff）
 技能：3 个（outline / fill / import）
-UI：旧原型可用（布局已修），看板与 core 尚未接线
-自测：tools/ui.mjs 可用（截图/求值/局部裁剪），浏览器常驻 9222
+UI：看板（三档缩放、就地编辑、拖拽排序、复制删除）、幻灯片视图、主题色板、导入导出
+宿主：Anna harness 内 platform=anna，storage 走宿主 RPC（见 docs/screenshots/anna-harness.png）
+发布：validate --strict 通过；apps publish --dry-run 仅剩 no PAT
 ```
 
-下一步执行 M1（先修 §12 的视觉问题，再上三档密度、左栏大纲、模式开关）。
+已完成的里程碑：M1–M6。下一步只有 M7（发布），依赖账号 PAT 与 Verified Developer。

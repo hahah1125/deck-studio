@@ -3,6 +3,18 @@
 > 配套：[架构](architecture.md) · [产品需求](product-spec.md) · [总计划](plan.md)
 > 勾选即完成。每个任务都写清"改哪里 / 什么算完成"。
 
+## 进度（v0.0.11）
+
+| 阶段 | 状态 | 证据 |
+| --- | --- | --- |
+| M1 几何与渲染 | ✅ | `bundle/core/layouts.js`；layouts 9 项 |
+| M2 看板接 core | ✅ | 选中/编辑/拖拽/复制删除；smoke 10 + edit 9 |
+| M3 生成管线 | ✅ | 一步/逐步、取消；pipeline 10 + gen 6 + step 6 |
+| M4 截图自检 | ⏳ 部分 | Canvas 渲染器未做；agent 侧截图仍是待办（T4.x） |
+| M5 导出 pptx | ✅ | export 5 + export e2e 6；样例 docs/samples/demo-deck.pptx |
+| M6 Anna 落地 | ✅ | platform 5 + intent 8 + harness 实机验证 |
+| M7 发布 | ⛔ 待账号 | `apps publish --dry-run` 仅剩 no PAT |
+
 ## 0. 开发约定
 
 1. **唯一写入口**：任何改动都走 `applyOp`（UI 标 `actor=user`，工具标 `actor=agent`）。禁止直接改 `session.pages`。
