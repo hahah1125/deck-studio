@@ -10,7 +10,7 @@
 | M1 几何与渲染 | ✅ | `bundle/core/layouts.js`；layouts 9 项 |
 | M2 看板接 core | ✅ | 选中/编辑/拖拽/复制删除；smoke 10 + edit 9 |
 | M3 生成管线 | ✅ | 一步/逐步、取消；pipeline 10 + gen 6 + step 6 |
-| M4 截图自检 | ⏳ 部分 | Canvas 渲染器未做；agent 侧截图仍是待办（T4.x） |
+| M4 截图自检 | ✅ | SVG/Canvas 渲染 + `deck_screenshot` + 溢出检测；render 7 + tool 3 + e2e-png 9 |
 | M5 导出 pptx | ✅ | export 5 + export e2e 6；样例 docs/samples/demo-deck.pptx |
 | M6 Anna 落地 | ✅ | platform 5 + intent 8 + harness 实机验证 |
 | M7 发布 | ⛔ 待账号 | `apps publish --dry-run` 仅剩 no PAT |
