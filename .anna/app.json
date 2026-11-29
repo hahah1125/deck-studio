@@ -1,0 +1,8 @@
+{
+  "$schema": "anna-app-identity/v1",
+  "host": "https://staging.anna.partners",
+  "app_id": 319,
+  "slug": "deck-studio",
+  "handle": "hahah",
+  "first_published_at": "2026-11-29T12:19:33.016Z"
+}

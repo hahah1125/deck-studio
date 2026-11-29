@@ -146,3 +146,14 @@ executas/deck-studio/    # 脚手架自带的本地插件（占位，当前未�
 | 宿主 | Anna harness 内 `platform=anna`，写入走 `anna.storage`（RPC 日志可查） |
 | 导出 | 6 页 / 85KB，坐标与 `layouts.js` 一致（误差 ≤2 EMU） |
 | 发布 | `anna-app validate --strict` 通过；`apps publish --dry-run` 仅剩 `no PAT` |
+
+## 安全 / 密钥
+
+- 本仓库**不存任何 key**：本地开发从环境变量读（`LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`），
+  测试脚本从 `~/.claude/settings.json` 临时读取，不会写进文件。
+- Anna 的 PAT 存在 `anna\.home`（仓库外），`anna-app login` 生成，不会进 git。
+- 发布前跑一遍：`npm run check-secrets`（已并入 `npm test`）
+  - 扫描 git 跟踪的文本 + `bundle/`（会随发布上传的那部分）
+  - 识别 `sk-…`、`sk-ant-…`、`Bearer …`、私钥块、明文 `api_key = "…"`
+  - 历史里只出现过注释占位符 `sk-...`，没有真实密钥
+- 如果曾经把 key 贴进任何文件：先删文件、再**轮换 key**，然后 `git filter-repo` 清历史。
