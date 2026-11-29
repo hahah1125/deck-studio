@@ -107,20 +107,29 @@ export async function pageToDataURL(page, themeName, { width = 1280, height = 72
   return canvas.toDataURL('image/png');
 }
 
-/** 选图后压缩：限制最大宽度，逐步降质，直到 ≤ maxBytes */
+/** 选图后压缩：先降质量，还不够就逐步缩小尺寸，直到 ≤ maxBytes */
 export async function compressImage(file, { maxW = 1280, quality = 0.72, maxBytes = 88000 } = {}) {
   const bitmap = await createImageBitmap(file);
-  const k = Math.min(1, maxW / bitmap.width);
+  const widths = [maxW, 1024, 860, 720, 600, 480, 380, 300];
+
+  for (const w of widths) {
+    const k = Math.min(1, w / bitmap.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * k));
+    canvas.height = Math.max(1, Math.round(bitmap.height * k));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    for (let q = quality; q >= 0.34; q -= 0.06) {
+      const data = canvas.toDataURL('image/jpeg', Math.round(q * 100) / 100);
+      if (data.length <= maxBytes) return data;
+    }
+  }
+
+  // 兜底：最小尺寸 + 最低质量
+  const k = Math.min(1, 300 / bitmap.width);
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * k));
   canvas.height = Math.max(1, Math.round(bitmap.height * k));
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
-  let q = quality;
-  let data = canvas.toDataURL('image/jpeg', q);
-  while (data.length > maxBytes && q > 0.34) {
-    q = Math.round((q - 0.08) * 100) / 100;
-    data = canvas.toDataURL('image/jpeg', q);
-  }
-  return data;
+  return canvas.toDataURL('image/jpeg', 0.34);
 }
