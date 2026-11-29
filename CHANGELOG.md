@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.0.14 — 2026-11-29
+
+### 新增（对话层）
+- `bundle/app/chat.js`：模型每句话回一块文字（`reply`）+ 可选动作（`actions`），动作白名单：
+  `rewrite_page` / `update_field` / `add_page` / `delete_page` / `set_theme` / `create_deck`
+- 对话记录按稿子持久化（`ds.chat.<deckId>.v1`），刷新/切稿都还在
+- **不再每句话新建 session**：只有空稿、或模型判定 `create_deck` 时才新建；其余动作只改当前稿（actor=agent，可撤销）
+
+### 新增（增量渲染，去掉刷新感）
+- `paintBoard` / `paintOutline` / `paintThumbs`：按页 hash 只替换变化的节点
+- 验证：改一页后其他卡片/大纲行/缩略图**节点被复用**、看板滚动位置不变（e2e-noflicker 7/7）
+
+### 修复
+- 双击同时触发 click 判定与原生 dblclick → `beginEdit` 进两次、挂两个 blur 提交器，导致**一次编辑提交两条历史**，撤销只弹掉空提交
+- `update_block` 值未变化时不再写历史
+- 撤销/重做前先退出编辑态（否则正在编辑的卡片会被增量渲染跳过，出现"数据撤回、界面没变"）
+
+### 测试
+- 单元 77（新增 chat 6）、端到端 81（新增 e2e-chat 10、e2e-noflicker 7）
+
 ## v0.0.13 — 2026-11-29
 
 ### 修复
