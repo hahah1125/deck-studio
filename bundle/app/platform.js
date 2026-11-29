@@ -200,7 +200,7 @@ export function createAnnaAdapter(anna) {
           const msg = String((e && e.message) || e);
           if (/APP_PROVIDER_ERROR|ModelNotFound|no longer available on OpenRouter/i.test(msg)) {
             throw new Error(
-              'Anna 平台模型不可用：当前 provider 配置的模型已下架（OpenRouter 404）。请在开发者设置里换成可用模型，或先用 --no-llm 离线测试。'
+              'Anna 平台模型不可用：你账号的默认模型已下架（OpenRouter 404）。请在 Anna 的「设置 → 模型」里重选一个可用模型；或先用 --no-llm 离线测试。'
             );
           }
           throw e;
