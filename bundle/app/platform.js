@@ -120,12 +120,25 @@ export function createAnnaAdapter(anna) {
     files: {
       async save(blob, filename, mime = PPTX_MIME) {
         const path = `exports/${Date.now()}-${filename}`;
-        const init = await anna.files.upload_init({ path, content_type: mime, size: blob.size });
-        const put = await fetch(init.put_url, { method: 'PUT', headers: init.headers, body: blob });
-        if (!put.ok) throw new Error(`上传失败 (${put.status})`);
-        await anna.files.upload_finalize({ path });
-        await anna.files.download({ path, filename });
-        return { filename, path, mode: 'host-download' };
+        try {
+          const init = await anna.files.upload_init({ path, content_type: mime, size: blob.size });
+          const put = await fetch(init.put_url, { method: 'PUT', headers: init.headers, body: blob });
+          if (!put.ok) throw new Error(`上传失败 (${put.status})`);
+          await anna.files.upload_finalize({ path });
+          await anna.files.download({ path, filename });
+          return { filename, path, mode: 'host-download' };
+        } catch (e) {
+          // harness / 旧宿主可能没实现 files.*：退回浏览器下载，保证导出可用
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.append(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          return { filename, mode: 'download', fallback: true, reason: e.message };
+        }
       },
     },
     window: {
