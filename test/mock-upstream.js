@@ -55,6 +55,24 @@ const server = http.createServer((req, res) => {
     if (badJson > 0) {
       badJson -= 1;
       content = '这不是 JSON';
+    } else if (hasTools && system.includes('工作 agent')) {
+      // 工作 agent：原生工具调用（一次两个写页，工具结果回来后再总结）
+      if (lastMsg.role === 'tool') {
+        content = '已给第 1、2 页补上内容。';
+      } else {
+        toolCalls = [
+          {
+            id: 'call_w1',
+            name: 'write_page',
+            arguments: JSON.stringify({ page: 1, lead: 'MOCK agent 结论', bullets: ['MOCK agent 要点一', 'MOCK agent 要点二'], notes: 'MOCK agent 备注' }),
+          },
+          {
+            id: 'call_w2',
+            name: 'write_page',
+            arguments: JSON.stringify({ page: 2, lead: 'MOCK agent 结论2', bullets: ['MOCK 第二页'], notes: '' }),
+          },
+        ];
+      }
     } else if (hasTools && isChat) {
       // 原生工具调用：先调工具，工具结果回来后再给自然语言回复
       if (lastMsg.role === 'tool') {

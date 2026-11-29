@@ -68,7 +68,7 @@ async function scriptModel(responses) {
       if (!String(u).includes('/api/complete')) return window.__origFetch(u, o);
       const step = window.__script.shift();
       if (step === 'FAIL') return Promise.resolve(new Response(JSON.stringify({ error: 'boom' }), { status: 500, headers: { 'Content-Type': 'application/json' } }));
-      const body = { text: step, model: 'scripted' };
+      const body = typeof step === 'string' ? { text: step, model: 'scripted' } : { model: 'scripted', toolCalls: [], ...step };
       return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     };
   })()`);
@@ -96,33 +96,34 @@ try {
   await send('Page.navigate', { url: URL_ }, sessionId);
   await sleep(1600);
 
-  // 1) 坏 JSON
-  await scriptModel(['这不是 JSON', '这不是 JSON']);
+  // 1) 模型只回文字（工具调用协议下应当当成回复）
+  await scriptModel(['这不是 JSON']);
   let r = await runAgent('整份稿补备注');
   const badJsonMsg = r.s.msgs.map((m) => m[1]).join(' | ');
-  note('坏 JSON：不卡住', r.settled && !r.s.busy, JSON.stringify({ settled: r.settled }));
-  note('坏 JSON：有可读错误提示', /JSON|不合法|失败/.test(badJsonMsg), badJsonMsg.slice(-80));
+  note('纯文字回复：不卡住', r.settled && !r.s.busy, JSON.stringify({ settled: r.settled }));
+  note('纯文字回复：原样显示', /这不是 JSON/.test(badJsonMsg), badJsonMsg.slice(-80));
 
   // 2) 未知工具
-  await scriptModel([JSON.stringify({ thought: 'x', tool: 'rm_rf', args: {} })]);
+  await scriptModel([{ toolCalls: [{ id: '1', name: 'rm_rf', arguments: '{}' }] }]);
   r = await runAgent('整份稿补备注');
   note('未知工具：停下并有提示', r.settled && /不存在/.test(r.s.msgs.map((m) => m[1]).join(' ')), JSON.stringify(r.s.msgs.slice(-2)));
 
-  // 3) 工具报错（页不存在）
+  // 3) 工具报错（页不存在）→ 错误回灌，模型收尾
   await scriptModel([
-    JSON.stringify({ thought: '写第 99 页', tool: 'write_page', args: { page: 99, lead: 'x' } }),
+    { toolCalls: [{ id: '1', name: 'write_page', arguments: JSON.stringify({ page: 99, lead: 'x' }) }] },
+    { text: '页号错了，我停下。' },
   ]);
   r = await runAgent('整份稿补备注');
   note('工具报错：停下并提示', r.settled && /页不存在|失败/.test(r.s.msgs.map((m) => m[1]).join(' ')), JSON.stringify(r.s.msgs.slice(-2)));
 
   // 4) 中途网络错误
-  await scriptModel([JSON.stringify({ thought: '看状态', tool: 'get_state', args: {} }), 'FAIL']);
+  await scriptModel([{ toolCalls: [{ id: '1', name: 'get_state', arguments: '{}' }] }, 'FAIL']);
   r = await runAgent('整份稿补备注');
   note('中途网络错误：停下并提示', r.settled && /模型|失败|超时/.test(r.s.msgs.map((m) => m[1]).join(' ')), JSON.stringify(r.s.msgs.slice(-2)));
 
   // 5) 步数上限
-  await scriptModel(Array.from({ length: 10 }, () => JSON.stringify({ thought: '看状态', tool: 'get_state', args: {} })));
-  r = await runAgent('整份稿补备注', 12000);
+  await scriptModel(Array.from({ length: 14 }, () => ({ toolCalls: [{ id: '1', name: 'get_state', arguments: '{}' }] })));
+  r = await runAgent('整份稿补备注', 15000);
   const lastMsg = r.s.msgs.slice(-1)[0]?.[1] || '';
   note('步数上限：有收尾说明', r.settled && /上限|步/.test(lastMsg), lastMsg);
 

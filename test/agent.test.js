@@ -1,21 +1,11 @@
-// 工作 agent 单测：工具执行 + 循环控制（假模型脚本化）。
+// 工作 agent（工具调用版）：循环控制、确认、用户手改保护、步数上限、失败处理。
 import assert from 'node:assert/strict';
 import { createSession, applyOp, snapshot } from '../bundle/core/session.js';
-import { AGENT_TOOLS, buildAgentPrompt, normalizeStep, runAgentLoop } from '../bundle/app/agent.js';
+import { runAgentLoop, buildAgentPrompt } from '../bundle/app/agent.js';
 
 let pass = 0;
 let fail = 0;
-const check = (name, fn) => {
-  try {
-    fn();
-    pass += 1;
-    console.log(`✓ ${name}`);
-  } catch (e) {
-    fail += 1;
-    console.log(`✗ ${name}\n   ${e.message}`);
-  }
-};
-const checkAsync = async (name, fn) => {
+const check = async (name, fn) => {
   try {
     await fn();
     pass += 1;
@@ -42,149 +32,108 @@ function fakeClient(script) {
     async complete() {
       const step = script[Math.min(i, script.length - 1)];
       i += 1;
-      return { text: typeof step === 'string' ? step : JSON.stringify(step) };
+      return step;
     },
   };
 }
 
-check('工具：write_page 写入并可读回', () => {
-  const s = deckOf();
-  AGENT_TOOLS.write_page.run({ session: s, args: { page: 1, lead: 'L', bullets: ['a', 'b'], notes: 'n' } });
-  const p = snapshot(s).pages[0];
-  assert.equal(p.lead, 'L');
-  assert.deepEqual(p.bullets, ['a', 'b']);
-  assert.equal(p.notes, 'n');
-});
+const tool = (name, args, id = `c${Math.random()}`) => ({ id, name, arguments: JSON.stringify(args) });
 
-check('工具：update_field / add_page / set_theme', () => {
-  const s = deckOf();
-  AGENT_TOOLS.update_field.run({ session: s, args: { page: 2, field: 'title', value: '改过的标题' } });
-  AGENT_TOOLS.add_page.run({ session: s, args: { after: 1, title: '插入页', layoutHint: 'two-col' } });
-  AGENT_TOOLS.set_theme.run({ session: s, args: { theme: 'warm' } });
-  const snap = snapshot(s);
-  assert.equal(snap.pages[1].title, '插入页'); // 插入在 index 1
-  assert.equal(snap.pages[2].title, '改过的标题'); // 原第 2 页后移
-  assert.equal(snap.pages.length, 4);
-  assert.equal(snap.theme, 'warm');
-});
-
-check('工具：只剩一页时 delete 会报错', () => {
-  const s = deckOf(1);
-  assert.throws(() => AGENT_TOOLS.delete_page.run({ session: s, args: { page: 1 } }), /只剩一页/);
-});
-
-check('工具：validate 返回问题列表', () => {
+await check('prompt 写清目标与步数上限', () => {
   const s = deckOf(2);
-  const r = AGENT_TOOLS.validate.run({ session: s });
-  assert.ok(Array.isArray(r.issues));
-  assert.ok(r.issues.some((i) => i.code === 'empty_page'));
+  const msgs = buildAgentPrompt({ goal: '补备注', deck: snapshot(s), maxSteps: 12 });
+  assert.match(msgs[0].content, /工作 agent/);
+  assert.match(msgs[0].content, /12 步/);
+  assert.match(msgs[1].content, /补备注/);
 });
 
-check('提示里带目标、页面与工具表', () => {
-  const p = buildAgentPrompt({ goal: '给每页补备注', deck: { ...snapshot(deckOf(2)), active: 0 } });
-  const sys = p.messages[0].content;
-  assert.match(sys, /目标：给每页补备注/);
-  assert.match(sys, /1\.第1页（空）/);
-  assert.match(sys, /write_page/);
-  assert.match(sys, /最多 8 步/);
-});
-
-check('normalizeStep 容忍坏 JSON / 缺字段', () => {
-  assert.equal(normalizeStep('不是 json'), null);
-  assert.deepEqual(normalizeStep('{"tool":"done"}'), { thought: '', tool: 'done', args: {} });
-});
-
-await checkAsync('循环：get_state → write_page → done', async () => {
+await check('一轮工具调用 + 最终总结', async () => {
   const s = deckOf(3);
   const client = fakeClient([
-    { thought: '看状态', tool: 'get_state', args: {} },
-    { thought: '写第一页', tool: 'write_page', args: { page: 1, lead: 'L', bullets: ['a'], notes: 'n' } },
-    { thought: '完成', tool: 'done', args: { summary: '好了' } },
+    { text: '先写第 1 页', toolCalls: [tool('write_page', { page: 1, lead: 'L1', bullets: ['a'] })] },
+    { text: '好了', toolCalls: [] },
   ]);
-  const events = [];
-  const r = await runAgentLoop({ client, session: s, goal: '补第一页', onEvent: (e) => events.push(e.type) });
-  assert.equal(r.summary, '好了');
-  assert.equal(r.steps.length, 3);
-  assert.equal(snapshot(s).pages[0].lead, 'L');
-  assert.deepEqual(events, ['thought', 'tool', 'thought', 'tool', 'thought', 'done']);
+  const out = await runAgentLoop({ client, session: s, goal: '补第 1 页' });
+  assert.equal(out.stopReason, 'done');
+  assert.equal(out.summary, '好了');
+  assert.equal(snapshot(s).pages[0].lead, 'L1');
+  assert.equal(out.steps.length, 1);
 });
 
-await checkAsync('循环：坏 JSON 立刻停止', async () => {
-  const s = deckOf(2);
-  const r = await runAgentLoop({ client: fakeClient(['不是 JSON']), session: s, goal: 'x' });
-  assert.match(r.steps[0].error, /JSON/);
-  assert.equal(r.steps.length, 1);
-  assert.equal(r.stopReason, 'bad_json');
-  assert.match(r.summary, /不合法/);
+await check('一次返回多个工具调用都会执行', async () => {
+  const s = deckOf(3);
+  const client = fakeClient([
+    { text: '', toolCalls: [tool('write_page', { page: 1, lead: 'A' }), tool('write_page', { page: 2, lead: 'B' })] },
+    { text: '两页都写了', toolCalls: [] },
+  ]);
+  const out = await runAgentLoop({ client, session: s, goal: '写前两页' });
+  assert.equal(out.stopReason, 'done');
+  assert.equal(snapshot(s).pages[0].lead, 'A');
+  assert.equal(snapshot(s).pages[1].lead, 'B');
 });
 
-await checkAsync('循环：未知工具停止且不改稿', async () => {
-  const s = deckOf(2);
-  const before = JSON.stringify(snapshot(s).pages);
-  const r = await runAgentLoop({
-    client: fakeClient([{ thought: 'x', tool: 'rm_rf', args: {} }]),
-    session: s,
-    goal: 'x',
-  });
-  assert.match(r.steps[0].error, /未知工具/);
-  assert.equal(r.stopReason, 'unknown_tool');
-  assert.match(r.summary, /不存在/);
-  assert.equal(JSON.stringify(snapshot(s).pages), before);
+await check('删页需要确认：停下并带 pendingAction', async () => {
+  const s = deckOf(3);
+  const client = fakeClient([{ text: '', toolCalls: [tool('delete_page', { page: 2 })] }]);
+  const out = await runAgentLoop({ client, session: s, goal: '删掉第 2 页' });
+  assert.equal(out.stopReason, 'needs_confirm');
+  assert.deepEqual(out.pendingAction, { type: 'delete_page', page: 2 });
+  assert.equal(snapshot(s).pages.length, 3);
 });
 
-await checkAsync('循环：工具报错给真实原因', async () => {
-  const s = deckOf(2);
-  const r = await runAgentLoop({
-    client: fakeClient([{ thought: 'x', tool: 'write_page', args: { page: 99, lead: 'x' } }]),
-    session: s,
-    goal: 'x',
-  });
-  assert.equal(r.stopReason, 'tool_error');
-  assert.match(r.summary, /页不存在/);
-});
-
-await checkAsync('循环：模型调用失败给真实原因', async () => {
-  const s = deckOf(2);
+await check('用户刚手改过的页：agent 跳过不覆盖', async () => {
+  const s = deckOf(3);
+  let first = true;
   const client = {
     async complete() {
-      throw new Error('boom');
+      if (first) {
+        first = false;
+        // agent 动手期间，用户手改了第 2 页
+        applyOp(s, { type: 'update_block', pageIndex: 1, block: 'lead', value: '用户手改' }, { actor: 'user' });
+        return { text: '', toolCalls: [tool('write_page', { page: 2, lead: 'AI 要覆盖' })] };
+      }
+      return { text: '第 2 页你改过，我跳过了。', toolCalls: [] };
     },
   };
-  const r = await runAgentLoop({ client, session: s, goal: 'x' });
-  assert.equal(r.stopReason, 'model_error');
-  assert.match(r.summary, /boom/);
+  const out = await runAgentLoop({ client, session: s, goal: '重写第 2 页' });
+  assert.equal(snapshot(s).pages[1].lead, '用户手改', '不应覆盖手改');
+  assert.ok(out.steps.some((x) => /跳过/.test(x.result)));
 });
 
-await checkAsync('循环：步数上限生效', async () => {
-  const s = deckOf(2);
-  const loopStep = { thought: '看状态', tool: 'get_state', args: {} };
-  const r = await runAgentLoop({ client: fakeClient([loopStep]), session: s, goal: 'x', maxSteps: 3 });
-  assert.equal(r.steps.length, 3);
-  assert.match(r.summary, /步数上限/);
+await check('步数上限：停下并说明', async () => {
+  const s = deckOf(1);
+  const client = fakeClient([{ text: '', toolCalls: [tool('get_state', {})] }]);
+  const out = await runAgentLoop({ client, session: s, goal: '一直看', maxSteps: 2 });
+  assert.equal(out.stopReason, 'max_steps');
+  assert.match(out.summary, /上限/);
 });
 
-await checkAsync('文件工具：list_files / read_file / write_page_file', async () => {
+await check('模型调用失败：stopReason=model_error', async () => {
+  const s = deckOf(1);
+  const client = { async complete() { throw new Error('boom'); } };
+  const out = await runAgentLoop({ client, session: s, goal: 'x' });
+  assert.equal(out.stopReason, 'model_error');
+  assert.match(out.summary, /boom/);
+});
+
+await check('done 工具收尾', async () => {
   const s = deckOf(2);
-  const files = AGENT_TOOLS.list_files.run({ session: s }).files;
-  assert.ok(files.includes('deck.json'));
-  assert.ok(files.includes('outline.md'));
-  const pagePath = files.find((p) => p.startsWith('pages/'));
-  assert.ok(pagePath, '应有 pages/ 文件');
+  const client = fakeClient([{ text: '', toolCalls: [tool('write_page', { page: 1, lead: 'X' }), tool('done', { summary: '完成啦' })] }]);
+  const out = await runAgentLoop({ client, session: s, goal: '写一页' });
+  assert.equal(out.stopReason, 'done');
+  assert.equal(out.summary, '完成啦');
+});
 
-  const read = AGENT_TOOLS.read_file.run({ session: s, args: { path: pagePath } });
-  assert.equal(read.kind, 'json');
-  assert.equal(read.content.title, '第1页');
-
-  AGENT_TOOLS.write_page_file.run({
-    session: s,
-    args: { path: pagePath, content: { title: '文件写入', lead: 'L', bullets: ['x'], notes: 'n' } },
-  });
-  const p0 = snapshot(s).pages[0];
-  assert.equal(p0.title, '文件写入');
-  assert.deepEqual(p0.bullets, ['x']);
-  assert.equal(p0.notes, 'n');
-
-  assert.throws(() => AGENT_TOOLS.read_file.run({ session: s, args: { path: 'nope.md' } }), /不存在/);
+await check('失败的工具会回灌错误，循环继续', async () => {
+  const s = deckOf(2);
+  const client = fakeClient([
+    { text: '', toolCalls: [tool('write_page', { page: 99, lead: 'x' })] },
+    { text: '页号错了，我改正。', toolCalls: [] },
+  ]);
+  const out = await runAgentLoop({ client, session: s, goal: '写第 99 页' });
+  assert.equal(out.stopReason, 'done');
+  assert.equal(out.steps.length, 1);
+  assert.match(out.steps[0].result, /失败/);
 });
 
 console.log(`\n${pass}/${pass + fail} passed`);

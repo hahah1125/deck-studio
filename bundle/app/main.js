@@ -192,7 +192,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.38</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.39</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -1626,20 +1626,29 @@ async function runAgentGoal(goal) {
       client: state.client,
       session: state.session,
       goal,
-      maxSteps: 8,
+      maxSteps: 12,
       onEvent: (e) => {
         if (e.type === 'thought') {
-          chatNote(`第 ${e.index + 1} 步：${e.thought || e.tool}`, { persist: false });
+          chatNote(`第 ${e.index + 1} 步：${e.tool}`, { persist: false });
         } else if (e.type === 'tool') {
-          chatNote(`　→ ${e.tool}：${JSON.stringify(e.result).slice(0, 120)}`, { persist: false });
+          chatNote(`　→ ${e.tool}：${String(e.result).slice(0, 120)}`, { persist: false });
         } else if (e.type === 'error') {
           chatNote(`　× ${e.message}`, { persist: false });
         }
       },
     });
     const usedTools = result.steps.filter((s) => s.tool).length;
-    // 模型不会工具格式（回了散文/坏 JSON）且一步没执行：退回普通对话，不把原始错误丢给用户
-    if (usedTools === 0 && (result.stopReason === 'bad_json' || result.stopReason === 'model_error')) {
+
+    if (result.stopReason === 'needs_confirm' && result.pendingAction) {
+      state.pendingAction = result.pendingAction;
+      pushMsg('assistant', result.summary);
+      commitTransaction(state.session);
+      chatNote('回复「确认」我就执行，回复「取消」就放弃。');
+      return;
+    }
+
+    // 模型一步没执行且调用失败：退回普通工具对话，不把原始错误丢给用户
+    if (usedTools === 0 && result.stopReason === 'model_error') {
       const { reply } = await chatWithTools({
         client: state.client,
         session: state.session,
@@ -1658,6 +1667,10 @@ async function runAgentGoal(goal) {
 
     pushMsg('assistant', result.summary);
     const toolSteps = usedTools;
+    if (Array.isArray(result.issues)) {
+      const errors = result.issues.filter((x) => x.level === 'error');
+      if (errors.length) chatNote(`自检发现 ${errors.length} 个问题：${errors.slice(0, 3).map((x) => x.message || x.type).join('；')}`);
+    }
     const txn = commitTransaction(state.session);
     chatNote(
       txn.count > 1
