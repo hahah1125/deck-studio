@@ -182,10 +182,32 @@ main {
 .rail-collapsed .rail h2 .count,
 .rail-collapsed .rail .ott,
 .rail-collapsed .rail .olay,
+.rail-collapsed .ws-wrap,
+.rail-collapsed .proj-wrap,
 .rail-collapsed .thumbs-wrap { display: none; }
 .rail-collapsed .rail h2 { justify-content: center; }
 .rail-collapsed .rail .orow { justify-content: center; }
 .rail-collapsed .rail .orow.is-active { border-left-color: var(--accent); }
+
+/* 工作区 / 项目（仿 DSH 左栏） */
+.rail .ws-wrap, .rail .proj-wrap { padding: 8px 10px 4px; border-bottom: 1px solid var(--line); }
+.rail .ws-list, .rail .proj-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rail .wsrow, .rail .projrow {
+  display: flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 5px 7px; border-radius: 7px; font-size: 12.5px; color: var(--muted);
+}
+.rail .wsrow:hover, .rail .projrow:hover { background: rgba(255, 255, 255, 0.04); color: var(--fg); }
+.rail .wsrow.is-active { background: rgba(255, 158, 108, 0.12); color: var(--fg); }
+.rail .projrow.is-active { background: rgba(255, 158, 108, 0.08); color: var(--fg); }
+.rail .wsname, .rail .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail .wscount, .rail .pcount { font-size: 11px; opacity: 0.55; }
+.rail .proj-empty { padding: 4px 7px; font-size: 12px; color: var(--muted); opacity: 0.7; }
+.rail-add {
+  margin-left: auto; width: 20px; height: 20px; padding: 0;
+  border: 1px solid var(--line); border-radius: 5px; background: transparent;
+  color: var(--muted); font-size: 12px; line-height: 1; cursor: pointer; font-family: inherit;
+}
+.rail-add:hover { color: var(--fg); border-color: var(--accent); }
 
 .themes { display: flex; gap: 4px; }
 .themes .sw {

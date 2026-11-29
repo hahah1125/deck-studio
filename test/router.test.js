@@ -1,0 +1,64 @@
+// 本地指令路由单测：常见指令不该落到模型。
+import assert from 'node:assert/strict';
+import { localRoute } from '../bundle/app/router.js';
+
+let pass = 0;
+let fail = 0;
+const check = (name, fn) => {
+  try {
+    fn();
+    pass += 1;
+    console.log(`✓ ${name}`);
+  } catch (e) {
+    fail += 1;
+    console.log(`✗ ${name}\n   ${e.message}`);
+  }
+};
+
+const r = (text, opts = {}) => localRoute(text, { pageCount: 6, activeIndex: 0, ...opts });
+
+check('换主题', () => {
+  const out = r('换成暖色主题');
+  assert.deepEqual(out.actions, [{ type: 'set_theme', theme: 'warm' }]);
+});
+
+check('改第 N 页标题（带引号）', () => {
+  const out = r('把第 3 页的标题改成「新标题」');
+  assert.deepEqual(out.actions, [{ type: 'update_field', page: 3, field: 'title', value: '新标题' }]);
+});
+
+check('改当前页结论', () => {
+  const out = r('这页的结论改成：一句话结论', { activeIndex: 2 });
+  assert.deepEqual(out.actions, [{ type: 'update_field', page: 3, field: 'lead', value: '一句话结论' }]);
+});
+
+check('加页（指定页后）', () => {
+  const out = r('在第 2 页后加一页');
+  assert.equal(out.actions[0].type, 'add_page');
+  assert.equal(out.actions[0].after, 2);
+});
+
+check('删页', () => {
+  const out = r('删掉第 4 页');
+  assert.deepEqual(out.actions, [{ type: 'delete_page', page: 4 }]);
+});
+
+check('重写成两栏', () => {
+  const out = r('把第 5 页改成左右对比');
+  assert.equal(out.actions[0].type, 'rewrite_page');
+  assert.equal(out.actions[0].page, 5);
+});
+
+check('页号越界会被夹到有效范围', () => {
+  const out = r('把第 99 页的标题改成「X」');
+  assert.equal(out.actions[0].page, 6);
+});
+
+check('闲聊 / 提问不接管', () => {
+  assert.equal(r('这页讲什么'), null);
+  assert.equal(r('帮我想想整体结构'), null);
+  assert.equal(r(''), null);
+});
+
+console.log(`\n${pass}/${pass + fail} passed`);
+process.exit(fail ? 1 : 0);

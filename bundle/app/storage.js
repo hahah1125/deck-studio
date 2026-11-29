@@ -71,6 +71,29 @@ export async function removeDeck(id) {
   }
 }
 
+/* ---------- 工作区（仿 DSH：工作区 → 项目） ---------- */
+const WS_KEY = 'ds.workspaces.v1';
+export const DEFAULT_WS = { id: 'ws_default', name: '我的项目' };
+
+export async function loadWorkspaces() {
+  const p = getPlatform();
+  try {
+    const list = await p.storage.get(WS_KEY);
+    return Array.isArray(list) && list.length ? list : [{ ...DEFAULT_WS }];
+  } catch {
+    return [{ ...DEFAULT_WS }];
+  }
+}
+
+export async function saveWorkspaces(list) {
+  const p = getPlatform();
+  try {
+    await p.storage.set(WS_KEY, list);
+  } catch {
+    /* 忽略 */
+  }
+}
+
 /* ---------- 对话记录（每份稿子一份） ---------- */
 const chatKey = (id) => `ds.chat.${id}.v1`;
 

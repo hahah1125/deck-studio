@@ -4,14 +4,15 @@ import { createSession, applyOp, undo, redo, snapshot } from '../core/session.js
 import { renderSlideHTML } from '../core/render-html.js';
 import { readPptxBuffer, toPages } from '../core/pptx.js';
 import { paintBoard } from './board.js';
-import { paintOutline, paintThumbs } from './rail.js';
+import { paintOutline, paintThumbs, paintWorkspaces, paintProjects } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken, revisePage } from './pipeline.js';
 import { downloadPresentation } from './export.js';
 import { pageToDataURL } from './canvas-render.js';
 import { detectPlatform } from './platform.js';
-import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat } from './storage.js';
+import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat, loadWorkspaces, saveWorkspaces } from './storage.js';
 import { chatOnce } from './chat.js';
+import { localRoute } from './router.js';
 import { esc } from './util.js';
 
 /* ---------- 演示数据（首次启动用） ---------- */
@@ -65,7 +66,7 @@ const savePrefs = () => {
   try {
     localStorage.setItem(
       PREF_KEY,
-      JSON.stringify({ view: state.view, mode: state.mode, railCollapsed: state.railCollapsed })
+      JSON.stringify({ view: state.view, mode: state.mode, railCollapsed: state.railCollapsed, activeWs: state.activeWs })
     );
   } catch {
     /* 忽略 */
@@ -86,6 +87,8 @@ const state = {
   busy: false,
   token: null,
   messages: [],
+  workspaces: [],
+  activeWs: null,
   client: createClient(platform),
 };
 
@@ -100,15 +103,38 @@ async function boot() {
   state.library = await loadLibrary();
   const wantId = params.get('d') || state.library[0]?.id;
   const loaded = wantId ? await loadDeck(wantId) : null;
+
   if (loaded && loaded.pages) {
     state.session = loaded;
     state.messages = await loadChat(loaded.id);
-    return;
+  } else {
+    const demo = buildDemo();
+    state.session = demo;
+    await saveDeck(demo);
+    state.library = await loadLibrary();
   }
-  const demo = buildDemo();
-  state.session = demo;
-  await saveDeck(demo);
-  state.library = await loadLibrary();
+
+  state.workspaces = await loadWorkspaces();
+  state.activeWs = params.get('ws') || prefs.activeWs || state.workspaces[0].id;
+  if (!state.workspaces.some((w) => w.id === state.activeWs)) state.activeWs = state.workspaces[0].id;
+  ensureDeckInWorkspace(state.session.id);
+}
+
+/** 把稿子挂到当前工作区（并从其它工作区摘掉） */
+function ensureDeckInWorkspace(deckId, wsId = state.activeWs) {
+  let changed = false;
+  for (const w of state.workspaces) {
+    w.decks = w.decks || [];
+    const has = w.decks.includes(deckId);
+    if (w.id === wsId && !has) {
+      w.decks = [...w.decks, deckId];
+      changed = true;
+    } else if (w.id !== wsId && has) {
+      w.decks = w.decks.filter((d) => d !== deckId);
+      changed = true;
+    }
+  }
+  if (changed) saveWorkspaces(state.workspaces).catch(() => {});
 }
 
 await boot();
@@ -123,6 +149,7 @@ function persist() {
   if (i >= 0) lib[i] = entry;
   else lib.unshift(entry);
   state.library = lib;
+  ensureDeckInWorkspace(s.id);
   saveDeck(s).catch(() => {});
 }
 
@@ -130,7 +157,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.14</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.15</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -154,9 +181,17 @@ app.innerHTML = `
   </header>
   <main>
     <aside class="rail">
+      <section class="ws-wrap">
+        <h2><span class="label">工作区</span><button id="addWsBtn" class="rail-add" title="新建工作区">＋</button>
+          <button id="railBtn" class="rail-toggle" title="收起 / 展开左栏">⟨</button></h2>
+        <ul id="wsList" class="ws-list"></ul>
+      </section>
+      <section class="proj-wrap">
+        <h2><span class="label">项目</span><button id="addProjBtn" class="rail-add" title="新建项目">＋</button></h2>
+        <ul id="projList" class="proj-list"></ul>
+      </section>
       <section class="outline-wrap">
-        <h2><span class="label">大纲</span> <span class="count">${state.session.pages.length} 页</span>
-          <button id="railBtn" class="rail-toggle" title="收起 / 展开大纲">⟨</button></h2>
+        <h2><span class="label">大纲</span> <span class="count">${state.session.pages.length} 页</span></h2>
         <ol id="outline" class="outline"></ol>
       </section>
       <section class="thumbs-wrap">
@@ -335,6 +370,15 @@ function render() {
       .join('');
   }
 
+  const wsEl = document.getElementById('wsList');
+  if (wsEl) paintWorkspaces(wsEl, state.workspaces, state.activeWs);
+  const projEl = document.getElementById('projList');
+  if (projEl) {
+    const ws = state.workspaces.find((w) => w.id === state.activeWs);
+    const decks = (ws?.decks || []).map((id) => state.library.find((d) => d.id === id)).filter(Boolean);
+    paintProjects(projEl, decks, state.session.id);
+  }
+
   const appEl = document.getElementById('app');
   if (appEl) appEl.classList.toggle('rail-collapsed', state.railCollapsed);
   const railBtn = document.getElementById('railBtn');
@@ -429,8 +473,10 @@ document.getElementById('railBtn').addEventListener('click', () => {
   savePrefs();
   render();
 });
-document.getElementById('deckSel').addEventListener('change', async (e) => {
-  const loaded = await loadDeck(e.target.value);
+document.getElementById('deckSel').addEventListener('change', async (e) => switchDeck(e.target.value));
+
+async function switchDeck(id) {
+  const loaded = await loadDeck(id);
   if (!loaded || !loaded.pages) return;
   state.session = loaded;
   state.active = 0;
@@ -439,6 +485,45 @@ document.getElementById('deckSel').addEventListener('change', async (e) => {
   state.messages = await loadChat(loaded.id);
   renderChat();
   render();
+}
+
+document.getElementById('wsList').addEventListener('click', async (e) => {
+  const row = e.target.closest('.wsrow');
+  if (!row) return;
+  state.activeWs = row.dataset.id;
+  savePrefs();
+  render();
+  const ws = state.workspaces.find((w) => w.id === state.activeWs);
+  const first = (ws?.decks || []).map((id) => state.library.find((d) => d.id === id)).filter(Boolean)[0];
+  if (first && first.id !== state.session.id) await switchDeck(first.id);
+});
+
+document.getElementById('projList').addEventListener('click', (e) => {
+  const row = e.target.closest('.projrow');
+  if (row) switchDeck(row.dataset.id);
+});
+
+document.getElementById('addWsBtn').addEventListener('click', async () => {
+  const name = window.prompt('新工作区名字', '新工作区');
+  if (!name) return;
+  const ws = { id: `ws_${Date.now().toString(36)}`, name: name.trim().slice(0, 20), decks: [] };
+  state.workspaces.push(ws);
+  state.activeWs = ws.id;
+  await saveWorkspaces(state.workspaces);
+  savePrefs();
+  render();
+  chatNote(`已新建工作区「${ws.name}」，点「＋」在里面建项目。`, { persist: false });
+});
+
+document.getElementById('addProjBtn').addEventListener('click', () => {
+  const s = createSession({ title: '未命名项目' });
+  state.session = s;
+  state.active = 0;
+  state.messages = [];
+  persist();
+  renderChat();
+  render();
+  document.getElementById('input').focus();
 });
 
 /* ---------- 导入 ---------- */
@@ -632,11 +717,24 @@ function wireComposer() {
   });
 }
 
-/** 用户说一句话：空稿走生成，否则走对话（改当前稿，不新建） */
+/** 用户说一句话：空稿走生成；常见指令本地直出；其余走对话模型 */
 async function handleUserText(text) {
   const deck = snapshot(state.session);
   if (!deck.pages.length) {
     await startGeneration(text);
+    return;
+  }
+
+  const local = localRoute(text, { pageCount: deck.pages.length, activeIndex: state.active });
+  if (local) {
+    state.busy = true;
+    try {
+      const results = await runActions(local.actions);
+      pushMsg('assistant', local.reply);
+      results.forEach((r) => chatNote(r));
+    } finally {
+      state.busy = false;
+    }
     return;
   }
 

@@ -72,3 +72,30 @@ export function paintThumbs(el, deck, active, theme) {
 // 兼容旧调用
 export const renderOutline = paintOutline;
 export const renderThumbs = paintThumbs;
+
+/* ---------- 工作区 / 项目 ---------- */
+export function paintWorkspaces(el, list, activeId) {
+  el.innerHTML = list
+    .map(
+      (w) => `<li class="wsrow${w.id === activeId ? ' is-active' : ''}" data-id="${w.id}" title="${esc(w.name)}">
+        <span class="wsname">${esc(w.name)}</span>
+        <span class="wscount">${(w.decks || []).length}</span>
+      </li>`
+    )
+    .join('');
+}
+
+export function paintProjects(el, decks, activeId) {
+  if (!decks.length) {
+    el.innerHTML = '<li class="proj-empty">还没有项目</li>';
+    return;
+  }
+  el.innerHTML = decks
+    .map(
+      (d) => `<li class="projrow${d.id === activeId ? ' is-active' : ''}" data-id="${d.id}" title="${esc(d.title)}">
+        <span class="pname">${esc(d.title)}</span>
+        <span class="pcount">${d.pages ?? 0}</span>
+      </li>`
+    )
+    .join('');
+}
