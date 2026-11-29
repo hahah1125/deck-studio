@@ -270,7 +270,7 @@ export const TOOL_DEFS = [
     type: 'function',
     function: {
       name: 'done',
-      description: '任务完成，给出总结',
+      description: '任务完成，给出总结：写清改了哪几页、还剩什么，不要只写「做完了」',
       parameters: { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'] },
     },
   },

@@ -230,7 +230,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.55</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.56</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -2116,7 +2116,17 @@ async function runAgentGoal(goal) {
       return;
     }
 
-    pushMsg('assistant', result.summary);
+    const genericSummary = /^(做完了|完成了|好了|done|完成|ok)[。.!！]?$/i.test(String(result.summary || '').trim());
+    if (genericSummary) {
+      const changedNow = state.session.pages.filter((p, i) => before[i] !== compact(p)).length;
+      const errs = (result.issues || []).filter((x) => x.level === 'error').length;
+      pushMsg(
+        'assistant',
+        `这一轮结束：${usedTools} 步，${changedNow} 页有改动${errs ? `，自检 ${errs} 个问题` : '，自检无 error'}。`
+      );
+    } else {
+      pushMsg('assistant', result.summary);
+    }
     const toolSteps = usedTools;
     if (Array.isArray(result.issues)) {
       const errors = result.issues.filter((x) => x.level === 'error');
