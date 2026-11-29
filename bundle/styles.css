@@ -151,7 +151,21 @@ main {
 .card-preview > .slide { position: absolute; top: 0; left: 0; }
 .card-notes { margin-top: 8px; font-size: 11.5px; line-height: 1.5; color: var(--muted); opacity: 0.75; }
 
-/* 版本快照弹层 */
+/* 右键菜单 */
+.ctx-menu {
+  position: fixed; z-index: 80; min-width: 170px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+.ctx-menu[hidden] { display: none !important; }
+.ctx-menu button {
+  display: block; width: 100%; text-align: left; padding: 7px 10px;
+  background: transparent; border: 0; border-radius: 7px;
+  color: var(--fg); font-family: inherit; font-size: 12.5px; cursor: pointer;
+}
+.ctx-menu button:hover { background: var(--panel-2); color: var(--accent); }
+.ctx-sep { height: 1px; margin: 5px 6px; background: var(--line); }
+
 .versions-pop {
   position: fixed; right: 150px; top: 56px; width: 340px; z-index: 60;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
@@ -293,9 +307,22 @@ body.block-dragging { user-select: none; cursor: move; }
 .stage .board-wrap { flex: 1; min-height: 0; }
 .composer-wrap {
   padding: 10px 18px 14px; display: flex; justify-content: center;
-  border-top: 1px solid var(--line); background: var(--panel);
+  border-top: none; background: transparent;
 }
-.composer-wrap .composer { width: min(760px, 100%); border-top: none; padding: 0; }
+.composer-wrap .composer.chat-entry {
+  width: min(760px, 100%); border-top: none; padding: 8px 10px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  align-items: center;
+}
+.chat-entry-label {
+  font-size: 11px; letter-spacing: 0.16em; color: var(--accent);
+  padding: 0 6px 0 4px; white-space: nowrap;
+}
+.chat-entry textarea {
+  cursor: pointer; background: var(--panel-2); border-radius: 12px;
+}
+.chat-entry textarea:hover { border-color: var(--accent); }
 
 /* 右栏：页面缩略图 + 对话 */
 .side {

@@ -19,7 +19,7 @@ import { reviewPage } from './vision.js';
 import { esc } from './util.js';
 import { LIMITS } from '../core/schema.js';
 import { filesFromSession, fileTree, projectSize } from '../core/project.js';
-import { materialize } from '../core/blocks.js';
+import { materialize, blockId } from '../core/blocks.js';
 
 /* ---------- 演示数据（首次启动用） ---------- */
 const DEMO = [
@@ -193,7 +193,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.41</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.42</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -251,9 +251,10 @@ app.innerHTML = `
     <section class="stage">
       <div class="board-wrap" id="boardWrap"></div>
       <div class="composer-wrap">
-        <div class="composer">
-          <textarea id="input" rows="1" placeholder="和 AI 说：第 3 页改成对比 / 整份稿补备注…"></textarea>
-          <button class="primary">发送</button>
+        <div class="composer chat-entry">
+          <span class="chat-entry-label">对话</span>
+          <textarea id="input" rows="1" readonly placeholder="和 AI 说…（点击打开对话）"></textarea>
+          <button class="primary">展开</button>
         </div>
       </div>
 
@@ -285,6 +286,7 @@ app.innerHTML = `
       <div class="chat-log" id="chatLog" hidden aria-hidden="true"></div>
     </aside>
   </main>
+  <div id="ctxMenu" class="ctx-menu" hidden></div>
 `;
 
 const outlineEl = document.getElementById('outline');
@@ -730,25 +732,98 @@ function addBlock(kind) {
 
 /** 删除选中的块（自动布局会先冻结） */
 function deleteSelectedBlock() {
+  if (state.selectedBlock) deleteBlockById(state.selectedBlock);
+}
+
+function deleteBlockById(blockIdToDelete) {
   const page = state.session.pages[state.active];
-  if (!page || !state.selectedBlock) return;
+  if (!page || !blockIdToDelete) return;
   try {
     const blocks = page.blocks
       ? JSON.parse(JSON.stringify(page.blocks))
       : materialize(page, state.session.theme);
     const idx = page.blocks
-      ? blocks.findIndex((b) => b.id === state.selectedBlock)
-      : Number(String(state.selectedBlock).replace('auto_', ''));
+      ? blocks.findIndex((b) => b.id === blockIdToDelete)
+      : Number(String(blockIdToDelete).replace('auto_', ''));
     if (!(idx >= 0) || !blocks[idx]) throw new Error('选中的块已经不在了');
     blocks.splice(idx, 1);
     applyOp(state.session, { type: 'set_blocks', pageIndex: state.active, blocks }, { actor: 'user' });
     state.selectedBlock = null;
     persist();
     render();
-    chatNote('已删除选中的块（Ctrl+Z 可撤销）。', { persist: false });
+    chatNote('已删除块（Ctrl+Z 可撤销）。', { persist: false });
   } catch (e) {
     chatNote(`删除失败：${e.message}`, { persist: false });
   }
+}
+
+function duplicateBlockById(id) {
+  const page = state.session.pages[state.active];
+  if (!page || !id) return;
+  try {
+    const blocks = page.blocks
+      ? JSON.parse(JSON.stringify(page.blocks))
+      : materialize(page, state.session.theme);
+    const idx = page.blocks ? blocks.findIndex((b) => b.id === id) : Number(String(id).replace('auto_', ''));
+    if (!(idx >= 0) || !blocks[idx]) throw new Error('块不存在');
+    const copy = { ...JSON.parse(JSON.stringify(blocks[idx])), id: blockId() };
+    copy.x += 0.3;
+    copy.y += 0.3;
+    blocks.splice(idx + 1, 0, copy);
+    applyOp(state.session, { type: 'set_blocks', pageIndex: state.active, blocks }, { actor: 'user' });
+    state.selectedBlock = copy.id;
+    persist();
+    render();
+    chatNote('已复制块（Ctrl+Z 可撤销）。', { persist: false });
+  } catch (e) {
+    chatNote(`复制失败：${e.message}`, { persist: false });
+  }
+}
+
+/** 右键菜单：插入块 / 复制 / 删除 */
+function showCtxMenu(x, y, blockIdToEdit = null) {
+  const menu = document.getElementById('ctxMenu');
+  if (!menu) return;
+  const items = [];
+  if (blockIdToEdit) {
+    items.push(['duplicate', '复制块']);
+    items.push(['delete', '删除块']);
+    items.push(['sep']);
+  }
+  items.push(['add-text', '＋ 文本块']);
+  items.push(['add-image', '＋ 图片块']);
+  items.push(['add-rule', '＋ 分隔线']);
+  items.push(['sep']);
+  items.push(['dup-page', '复制本页']);
+  items.push(['del-page', '删除本页']);
+
+  menu.innerHTML = items
+    .map((it) =>
+      it[0] === 'sep' ? '<div class="ctx-sep"></div>' : `<button data-ctx="${it[0]}">${it[1]}</button>`
+    )
+    .join('');
+  menu.style.left = `${Math.min(x, window.innerWidth - 190)}px`;
+  menu.style.top = `${Math.min(y, window.innerHeight - 260)}px`;
+  menu.hidden = false;
+
+  menu.onclick = (e) => {
+    const btn = e.target.closest('[data-ctx]');
+    if (!btn) return;
+    const act = btn.dataset.ctx;
+    menu.hidden = true;
+    if (act === 'duplicate' && blockIdToEdit) duplicateBlockById(blockIdToEdit);
+    else if (act === 'delete' && blockIdToEdit) deleteBlockById(blockIdToEdit);
+    else if (act === 'add-text') addBlock('text');
+    else if (act === 'add-image') addBlock('image');
+    else if (act === 'add-rule') addBlock('rule');
+    else if (act === 'dup-page') actions.duplicate(state.active);
+    else if (act === 'del-page') actions.remove(state.active);
+  };
+}
+
+function closeCtxMenu() {
+  const menu = document.getElementById('ctxMenu');
+  if (menu) menu.hidden = true;
 }
 
 /** 视觉自检某一页（多模态模型看截图） */
@@ -863,8 +938,6 @@ function wireBlockDrag(slideEl, pageIndex, k) {
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       if (e.target.classList.contains('block-handle')) return;
-      const active = document.activeElement;
-      if (active && el.contains(active) && active.isContentEditable) return;
       begin(e, 'move');
     });
 
@@ -944,6 +1017,12 @@ function wireBlockDrag(slideEl, pageIndex, k) {
     el.addEventListener('pointerup', finish);
     el.addEventListener('pointercancel', finish);
     el.addEventListener('lostpointercapture', finish);
+  });
+
+  slideEl.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const el = e.target.closest?.('[data-block-id]');
+    showCtxMenu(e.clientX, e.clientY, el ? el.dataset.blockId : null);
   });
 }
 
@@ -1062,6 +1141,7 @@ document.getElementById('versionList').addEventListener('click', (e) => {
 });
 
 document.addEventListener('click', (e) => {
+  if (!e.target.closest('#ctxMenu')) closeCtxMenu();
   const pop = document.getElementById('versionsPop');
   if (!pop || pop.hidden) return;
   if (pop.contains(e.target) || e.target.closest('#versionsBtn')) return;
@@ -1542,6 +1622,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape') {
+    const menu = document.getElementById('ctxMenu');
+    if (menu && !menu.hidden) {
+      e.preventDefault();
+      closeCtxMenu();
+      return;
+    }
     const pop = document.getElementById('versionsPop');
     if (pop && !pop.hidden) {
       e.preventDefault();
@@ -1756,7 +1842,10 @@ function wireComposer() {
   const bind = (input, root) => {
     const send = async () => {
       const text = input.value.trim();
-      if (!text) return;
+      if (!text) {
+        if (input.id === 'input') openChat();
+        return;
+      }
       if (state.busy) {
         chatNote('还在处理上一条，稍等一下。', { persist: false });
         return;
