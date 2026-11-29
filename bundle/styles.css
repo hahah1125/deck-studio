@@ -176,6 +176,12 @@ main {
   opacity: 0; transition: opacity 0.12s; z-index: 20; pointer-events: auto;
 }
 .slide:hover .block-handle, .slide .block-handle:hover { opacity: 1; }
+.slide .block-grip {
+  position: absolute; width: 10px; height: 10px; border-radius: 2px;
+  background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(0, 0, 0, 0.45);
+  cursor: move; opacity: 0; transition: opacity 0.12s; z-index: 21; pointer-events: auto;
+}
+.slide:hover .block-grip, .slide .block-grip:hover { opacity: 1; }
 body.block-dragging { user-select: none; cursor: move; }
 
 .slide [data-field="media"] { cursor: pointer; }

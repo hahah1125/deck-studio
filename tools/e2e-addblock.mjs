@@ -99,7 +99,28 @@ try {
   const textNow = JSON.parse(await blocks()).find((b) => b.id === added.id)?.text;
   check('自定义文字可编辑并写回', textNow === '自定义文字：重点结论', String(textNow));
 
-  // ＋图片 / ＋线
+  // 编辑中拖动：聚焦文本，用左上握把拖，文字不应丢
+  // 编辑中拖动：聚焦文本，用左上握把拖，文字不应丢
+  const x0 = await evalIn(`Number((__dsState.session.pages[__dsState.active].blocks.find(b => b.id === '${added.id}') || {}).x)`);
+  await evalIn(`(() => {
+    const el = [...document.querySelectorAll('.slide [data-custom]')].find(e => e.textContent.includes('自定义文字'));
+    el.focus();
+    el.textContent = '边打字边拖';
+  })()`);
+  const gripPos = await evalIn(`(() => {
+    const els = [...document.querySelectorAll('.slide [data-block-id]')];
+    const idx = els.findIndex(e => e.dataset.blockId === '${added.id}');
+    const g = [...document.querySelectorAll('.slide .block-grip')].find(x => Number(x.dataset.index) === idx);
+    const r = g.getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+  })()`);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: gripPos.x, y: gripPos.y, button: 'left', clickCount: 1 }, sessionId);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: gripPos.x + 40, y: gripPos.y + 30, button: 'left', buttons: 1 }, sessionId);
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: gripPos.x + 40, y: gripPos.y + 30, button: 'left', clickCount: 1 }, sessionId);
+  await sleep(900);
+  const editDrag = await evalIn(`JSON.stringify((() => { const b = __dsState.session.pages[__dsState.active].blocks.find(x => x.id === '${added.id}'); return b ? { x: b.x, text: b.text } : null; })())`);
+  const ed = JSON.parse(editDrag);
+  check('编辑中也能拖动且不丢文字', Boolean(ed) && ed.x > x0 + 0.1 && ed.text === '边打字边拖', `${x0} → ${editDrag}`);
   await evalIn('document.getElementById("addImageBlockBtn").click()');
   await sleep(700);
   await evalIn('document.getElementById("addRuleBlockBtn").click()');
@@ -109,7 +130,7 @@ try {
 
   // 选中 + 删除
   await evalIn(`(() => {
-    const el = [...document.querySelectorAll('.slide [data-block-id]')].find(e => e.textContent.includes('自定义文字'));
+    const el = document.querySelector('.slide [data-block-id="${added.id}"]');
     const r = el.getBoundingClientRect();
     el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 10, clientY: r.top + 10, button: 0 }));
     el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: r.left + 10, clientY: r.top + 10, button: 0 }));
@@ -125,7 +146,7 @@ try {
   await evalIn('document.getElementById("undoBtn").click()');
   await sleep(800);
   const b5 = JSON.parse(await blocks());
-  check('撤销恢复被删的块', b5.some((b) => b.text === '自定义文字：重点结论'), `${b5.length} 块`);
+  check('撤销恢复被删的块', b5.some((b) => b.id === added.id), `${b5.length} 块 / ids=${b5.map((b) => b.id).join(',')}`);
 
   // 导出包含自定义文字
   await evalIn('document.getElementById("exportBtn").click()');
@@ -142,7 +163,7 @@ try {
   if (file) {
     const zip = await readZip(fs.readFileSync(file));
     const xml = zip.get('ppt/slides/slide1.xml').toString('utf8');
-    hasText = xml.includes('自定义文字');
+    hasText = xml.includes('边打字边拖');
   }
   check('导出的 pptx 含新增文字', hasText, file ? path.basename(file) : '无文件');
 

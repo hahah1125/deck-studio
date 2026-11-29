@@ -192,7 +192,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.37</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.38</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -761,9 +761,18 @@ function wireBlockDrag(slideEl, pageIndex, k) {
     handle.dataset.index = String(index);
     slideEl.append(handle);
 
+    // 左上角握把：编辑文字时也能拖（不会抢走输入焦点）
+    const grip = document.createElement('div');
+    grip.className = 'block-grip';
+    grip.title = '拖动移动（编辑时也可用）';
+    grip.dataset.index = String(index);
+    slideEl.append(grip);
+
     const placeHandle = () => {
       handle.style.left = `${el.offsetLeft + el.offsetWidth - 5}px`;
       handle.style.top = `${el.offsetTop + el.offsetHeight - 5}px`;
+      grip.style.left = `${el.offsetLeft + 2}px`;
+      grip.style.top = `${el.offsetTop + 2}px`;
     };
     placeHandle();
 
@@ -805,6 +814,11 @@ function wireBlockDrag(slideEl, pageIndex, k) {
     handle.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       begin(e, 'resize');
+    });
+
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      begin(e, 'move');
     });
 
     const onMove = (e) => {
@@ -853,6 +867,12 @@ function wireBlockDrag(slideEl, pageIndex, k) {
         : materialize(page, state.session.theme);
       if (!base[index]) return;
       base[index] = { ...base[index], x: r.x, y: r.y, w: r.w, h: r.h };
+      // 编辑中的自定义文本：先把当前输入写回，再渲染，避免丢字
+      const ae = document.activeElement;
+      if (ae && ae.isContentEditable && ae.dataset && ae.dataset.blockId) {
+        const j = base.findIndex((b) => b.id === ae.dataset.blockId);
+        if (j >= 0) base[j] = { ...base[j], text: (ae.textContent || '').replace(/\s+/g, ' ').trim() };
+      }
       try {
         applyOp(state.session, { type: 'set_blocks', pageIndex, blocks: base }, { actor: 'user' });
         persist();
