@@ -190,7 +190,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.27</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.28</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -339,7 +339,7 @@ function twoStep(btn, fn) {
 
 /** 按持久化的消息重建聊天区（切稿/刷新时用） */
 function renderChat() {
-  chatLog().innerHTML = '';
+  for (const box of chatEls()) box.innerHTML = '';
   if (!state.messages.length) {
     const welcome =
       '你好，我是 Deck Studio。说一句主题，我出一份稿；之后可以直接说"第 3 页改成对比"，我只改那一页，不会新建。';
