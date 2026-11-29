@@ -133,3 +133,13 @@ node tools/ui.mjs eval http://127.0.0.1:8787/ "JSON.stringify(document.querySele
 3. UI 改动附截图（改前/改后）；
 4. 文档（spec / plan / 本清单）同步；
 5. commit 信息说明"做了什么 + 为什么"。
+
+## 8. 完成度（v0.0.50）
+
+- M1 本体（schema/session/layouts/pptx 解析）：完成
+- M2 UI（看板/单页/大纲/文件树/聊天）：完成
+- M3 生成（一步/逐步/取消）：完成
+- M4 编辑（就地改字/拖拽排序/块排版/图表/背景）：完成
+- M5 导入导出（pptx 读/写、图片、图表）：完成
+- M6 平台（MCP/Executa/skills/manifest/Anna 适配）：完成，发布 pending_review
+- 后续：文字格式（粗体/字号/颜色）、表格、形状、多选/对齐、PDF、放映

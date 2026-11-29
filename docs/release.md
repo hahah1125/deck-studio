@@ -84,3 +84,35 @@ anna-app apps release 0.1.0
 - 发布版本 `0.1.0` 对应 git tag `v0.1.0` 与 README 里的 commit。
 - slug 发布后**不能改**（已定为 `deck-studio`）。
 - 之后每次发版：`apps publish --bump patch|minor` → `submit-review` → `release <version>`。
+
+## 0. 当前状态（2026-11-29）
+
+| 项 | 值 |
+| --- | --- |
+| GitHub | https://github.com/hahah1125/deck-studio |
+| Anna app | `@hahah/deck-studio`，app_id `319` |
+| 状态 | `pending_review`，审核钉在 **v0.1.1**（version_id 838） |
+| 历史 | 曾被归档一次；`apps unarchive --yes` 恢复 → `publish --bump patch` → `submit-review` |
+| 阻塞 | staging 的 App LLM 默认模型 `xiaomi/mimo-v2.5` 在 OpenRouter 下架，`anna.llm` 返回 500 |
+| 已验证 | `anna-app validate --strict` 通过；harness（真 APS + 真模型）7/7；本地真模型生成 8 页 |
+
+**在平台修好模型前不建议让审核继续跑**：审核一旦点"生成"就会吃 500。
+
+## 0.1 本轮实际用到的命令
+
+```powershell
+anna-app apps status deck-studio
+anna-app apps unarchive deck-studio --yes
+anna-app publish --bump patch          # push + cut 0.1.1
+anna-app apps submit-review deck-studio
+anna-app apps release 0.1.1            # 被拒：awaiting admin approval
+```
+
+## 0.2 已知限制（更新）
+
+- 只导出**文字/图片/背景/图表与版式**；形状、动画、母版不导
+- 导入 `.pptx` **只导文字**（图片/动画/母版不导）
+- 单份上限 60 页；超长文字导入时截断并提示
+- 一页一张图（多图需等 block 级 media 解耦）
+- 桌面端（`form_factors` 未声明 mobile）
+- 商店 `screenshots` 仍为空，提审前建议补 3 张（素材在 `docs/screenshots/release-*.png`）

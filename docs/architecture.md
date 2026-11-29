@@ -139,3 +139,38 @@
 | 工具越界 | 立即返回错误码，不写状态（校验先于修改） |
 | 导入的 pptx 超限 | 截断并返回 `truncated` 数量，导入后满足本体约束 |
 | 存储超限 | 索引与正文分键；history 截断到 500 条；checkpoint ≤3 |
+
+## 8. 2026-11 更新（v0.0.4x）
+
+### 8.1 Block 模型
+一页 = `blocks:[{id,kind,x,y,w,h,...}]`（英寸）。没有 `blocks` 时仍走 `layouts.js` 自动排版；
+第一次拖动/加块时把自动布局冻结成 blocks。`getBlocks(page,theme)` 是唯一入口，
+DOM / SVG / Canvas / pptx 四处共用。
+
+### 8.2 图表
+`kind:'chart'`：`{chartType:'bar'|'line', labels[], values[], title, color}`，2~12 组。
+`core/chart.js` 提供 `chartModel` / `chartInnerSVG` / `drawChartCanvas`；pptx 用 `addChart` 导出**原生图表**。
+
+### 8.3 背景
+每页可带 `background:{src,fit,dim}`；渲染在 blocks 之下，`dim` 压暗保证文字可读；参与撤销与导出。
+
+### 8.4 工具与 agent loop
+- `bundle/app/tools.js`：18 个工具定义 + 一个执行器，对话层与工作 agent 共用
+- 对话：原生 function calling；Anna（`anna.llm` 不支持工具）自动退回文字 JSON 协议
+- 工作 agent：原生工具调用，最多 12 步；任务期间用户手改过的页会被跳过；删页需确认
+- MCP 侧：`mcp/tools.js` 29 个 `deck_*`，命名不同、能力对齐
+
+### 8.5 视觉自检
+`vision.js`：Canvas 渲染 PNG → 多模态模型（V4.1-Flash，`input_modalities` 含 image）
+→ 返回 `{ok, issues[]}`。入口：单页「视觉检查」、agent 工具 `review_page`、任务结束自动查一页。
+
+### 8.6 工程文件与版本
+一个工程 = 一个目录：`deck.json`、`outline.md`、`pages/*.page.json`、`assets/*`、`exports/*`、`versions/*.json`。
+版本快照最多 5 个，恢复是可撤销操作。
+
+### 8.7 Anna 适配与降级
+- `?anna=1` 本地模拟宿主（无工具、无外网）
+- `anna.llm` 不支持工具 → 对话走 `chatOnce`（文字 JSON）
+- `anna.files.*` 不可用时导出回退浏览器下载
+- 平台模型下架（`APP_PROVIDER_ERROR`）→ 可读错误，不把 500 原文抛给用户
+- `--storage aps` 才有跨刷新持久化；legacy 为内存态
