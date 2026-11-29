@@ -168,7 +168,25 @@ main {
 }
 .card-acts button:hover { color: var(--fg); border-color: var(--accent); }
 
-/* 主题色板 */
+/* 左栏收起：只留页码，给看板让出宽度 */
+.rail h2 { display: flex; align-items: center; gap: 8px; }
+.rail-toggle {
+  margin-left: auto; width: 20px; height: 20px; padding: 0;
+  border: 1px solid var(--line); border-radius: 5px; background: transparent;
+  color: var(--muted); font-size: 11px; line-height: 1; cursor: pointer; font-family: inherit;
+}
+.rail-toggle:hover { color: var(--fg); border-color: var(--accent); }
+
+.rail-collapsed .rail { width: 62px; min-width: 62px; }
+.rail-collapsed .rail h2 .label,
+.rail-collapsed .rail h2 .count,
+.rail-collapsed .rail .ott,
+.rail-collapsed .rail .olay,
+.rail-collapsed .thumbs-wrap { display: none; }
+.rail-collapsed .rail h2 { justify-content: center; }
+.rail-collapsed .rail .orow { justify-content: center; }
+.rail-collapsed .rail .orow.is-active { border-left-color: var(--accent); }
+
 .themes { display: flex; gap: 4px; }
 .themes .sw {
   width: 18px; height: 18px; padding: 0; border-radius: 6px;

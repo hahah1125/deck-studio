@@ -62,7 +62,10 @@ const prefs = (() => {
 })();
 const savePrefs = () => {
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ view: state.view, mode: state.mode }));
+    localStorage.setItem(
+      PREF_KEY,
+      JSON.stringify({ view: state.view, mode: state.mode, railCollapsed: state.railCollapsed })
+    );
   } catch {
     /* 忽略 */
   }
@@ -78,6 +81,7 @@ const state = {
   active: Number(params.get('p') ?? prefs.active ?? 0),
   view: params.get('view') || (prefs.view === 'slides' ? 'slides' : 'board'),
   mode: params.get('mode') || (prefs.mode === 'step' ? 'step' : 'one-shot'),
+  railCollapsed: params.get('rail') === 'min' ? true : Boolean(prefs.railCollapsed),
   busy: false,
   token: null,
   client: createClient(platform),
@@ -122,7 +126,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.12</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.13</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -147,11 +151,12 @@ app.innerHTML = `
   <main>
     <aside class="rail">
       <section class="outline-wrap">
-        <h2>大纲 <span class="count">${state.session.pages.length} 页</span></h2>
+        <h2><span class="label">大纲</span> <span class="count">${state.session.pages.length} 页</span>
+          <button id="railBtn" class="rail-toggle" title="收起 / 展开大纲">⟨</button></h2>
         <ol id="outline" class="outline"></ol>
       </section>
       <section class="thumbs-wrap">
-        <h2>页面 <span class="count">${esc(state.session.theme)}</span></h2>
+        <h2><span class="label">页面</span> <span class="count">${esc(state.session.theme)}</span></h2>
         <div id="thumbs" class="thumbs"></div>
       </section>
     </aside>
@@ -181,7 +186,9 @@ const chatNote = (text) => pushMsg('note', text);
 /* ---------- actions ---------- */
 const actions = {
   select(i) {
-    state.active = Math.max(0, Math.min(i, state.session.pages.length - 1));
+    const next = Math.max(0, Math.min(i, state.session.pages.length - 1));
+    if (next === state.active) return; // 同一页不再重渲染，避免双击时节点被替换
+    state.active = next;
     render();
   },
   updateBlock(pageIndex, block, value) {
@@ -291,6 +298,14 @@ function render() {
       .join('');
   }
 
+  const appEl = document.getElementById('app');
+  if (appEl) appEl.classList.toggle('rail-collapsed', state.railCollapsed);
+  const railBtn = document.getElementById('railBtn');
+  if (railBtn) {
+    railBtn.textContent = state.railCollapsed ? '⟩' : '⟨';
+    railBtn.title = state.railCollapsed ? '展开大纲' : '收起大纲';
+  }
+
   renderOutline(outlineEl, deck, state.active);
   renderThumbs(thumbsEl, deck, state.active, deck.theme);
 
@@ -372,6 +387,11 @@ document.getElementById('modeSeg').addEventListener('click', (e) => {
   render();
 });
 document.getElementById('undoBtn').addEventListener('click', () => actions.doUndo());
+document.getElementById('railBtn').addEventListener('click', () => {
+  state.railCollapsed = !state.railCollapsed;
+  savePrefs();
+  render();
+});
 document.getElementById('deckSel').addEventListener('change', async (e) => {
   const loaded = await loadDeck(e.target.value);
   if (!loaded || !loaded.pages) return;

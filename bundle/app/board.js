@@ -47,6 +47,10 @@ export function cardHTML(page, index, active) {
 export function mountBoard(el, deck, active, actions) {
   el.innerHTML = `<div class="board">${deck.pages.map((p, i) => cardHTML(p, i, i === active)).join('')}</div>`;
 
+  // 自己在 click 里做双击判定：第一次点击会触发选中重渲染，
+  // 元素被替换后浏览器不再补发 dblclick，靠原生事件会永远进不了编辑态。
+  let last = { key: '', t: 0 };
+
   el.onclick = (e) => {
     const act = e.target.closest('[data-act]');
     if (act) {
@@ -58,9 +62,31 @@ export function mountBoard(el, deck, active, actions) {
       else if (act.dataset.act === 'png') actions.downloadPng(idx);
       return;
     }
-    if (el.querySelector('[contenteditable="true"]')) return;
+
+    // 正在编辑时，点击交给 contenteditable 自己处理（光标定位/选择）
+    if (el.querySelector('[contenteditable="true"], [contenteditable="plaintext-only"]')) return;
+
     const card = e.target.closest('.card');
-    if (card) actions.select(Number(card.dataset.index));
+    if (!card) return;
+    const idx = Number(card.dataset.index);
+
+    const field = e.target.closest('[data-field]');
+    if (field) {
+      const key = `${idx}:${field.dataset.field}:${field.dataset.bi ?? ''}`;
+      const now = Date.now();
+      if (now - last.t < 420 && last.key === key) {
+        last = { key: '', t: 0 };
+        const selector =
+          `[data-field="${field.dataset.field}"]` + (field.dataset.bi !== undefined ? `[data-bi="${field.dataset.bi}"]` : '');
+        const fresh = el.querySelector(`.card[data-index="${idx}"] ${selector}`);
+        if (fresh) {
+          beginEdit(fresh, idx, actions);
+          return;
+        }
+      }
+      last = { key, t: now };
+    }
+    actions.select(idx);
   };
 
   el.ondblclick = (e) => {

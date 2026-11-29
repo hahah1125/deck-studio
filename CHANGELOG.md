@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.0.13 — 2026-11-29
+
+### 修复
+- **真鼠标双击无法编辑**：第一次点击触发选中重渲染，DOM 节点被替换后浏览器不再补发 `dblclick`。
+  改为在 `click` 里自己做双击判定（同一字段 420ms 内二次点击），并在 `select` 时对同一页提前返回、不再重渲染。
+  旧的合成 `dblclick` 测试绕过了这条路径，因此一直"通过"——已补真实鼠标事件的 e2e。
+
+### 新增
+- 左栏大纲**可收起**：折叠到 62px 只留页码，给看板让出宽度；状态持久化（`?rail=min` 可直接进折叠态）
+- `tools/e2e-dblclick.mjs`：用 CDP `Input.dispatchMouseEvent` 走真实"点选 → 双击 → 输入 → 回车 → 撤销"路径（7 项）
+
 ## 未发布
 
 - 默认模型切换为 **`deepseek-flash`**（`tools/serve.mjs` 的 `LLM_MODEL`，缺省值一直是 flash）；8791 真模型服务已改用 flash 复测：8 页生成 6/6 通过，截图更新为 flash 产出。需要更强内容时设 `LLM_MODEL=deepseek-v4-pro` 即可。
