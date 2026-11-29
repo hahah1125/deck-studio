@@ -190,7 +190,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.26</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.27</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -317,6 +317,25 @@ const pushMsg = (role, text, opts = {}) => {
   };
 };
 const chatNote = (text, opts = {}) => pushMsg('note', text, opts);
+
+/** 两步确认：点一次变"确认?"，3 秒内再点才执行 */
+function twoStep(btn, fn) {
+  if (btn.dataset.confirm === '1') {
+    delete btn.dataset.confirm;
+    btn.textContent = '✕';
+    fn();
+    return;
+  }
+  btn.dataset.confirm = '1';
+  const prev = btn.textContent;
+  btn.textContent = '确认?';
+  setTimeout(() => {
+    if (btn.isConnected && btn.dataset.confirm === '1') {
+      delete btn.dataset.confirm;
+      btn.textContent = prev;
+    }
+  }, 3000);
+}
 
 /** 按持久化的消息重建聊天区（切稿/刷新时用） */
 function renderChat() {
@@ -632,7 +651,7 @@ function renderSlides(deck) {
   const dupBtn = boardWrap.querySelector('#dupPageBtn');
   if (dupBtn) dupBtn.onclick = () => actions.duplicate(state.active);
   const delBtn = boardWrap.querySelector('#delPageBtn');
-  if (delBtn) delBtn.onclick = () => actions.remove(state.active);
+  if (delBtn) delBtn.onclick = () => twoStep(delBtn, () => actions.remove(state.active));
   const clearImg = boardWrap.querySelector('#clearImgBtn');
   if (clearImg) clearImg.onclick = () => actions.updateBlock(state.active, 'media', []);
 }
@@ -719,10 +738,124 @@ document.getElementById('wsList').addEventListener('click', async (e) => {
   if (first && first.id !== state.session.id) await switchDeck(first.id);
 });
 
-document.getElementById('projList').addEventListener('click', (e) => {
+document.getElementById('projList').addEventListener('click', async (e) => {
+  const act = e.target.closest('[data-proj-act]');
   const row = e.target.closest('.projrow');
-  if (row) switchDeck(row.dataset.id);
+  if (!row) return;
+  const id = row.dataset.id;
+
+  if (act) {
+    e.stopPropagation();
+    const kind = act.dataset.projAct;
+    if (kind === 'delete') {
+      twoStep(act, () => deleteProject(id));
+      return;
+    }
+    if (kind === 'copy') {
+      await copyProject(id);
+      return;
+    }
+    if (kind === 'rename') {
+      const nameEl = row.querySelector('.pname');
+      const input = document.createElement('input');
+      input.className = 'file-rename';
+      input.value = row.querySelector('.pname').textContent;
+      input.maxLength = 24;
+      nameEl.replaceWith(input);
+      input.focus();
+      input.select();
+      const commit = async () => {
+        const v = input.value.trim();
+        if (v) await setProjectTitle(id, v);
+        else render();
+      };
+      input.onkeydown = (ev) => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          commit();
+        }
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          render();
+        }
+      };
+      input.onblur = commit;
+      return;
+    }
+  }
+
+  await switchDeck(id);
 });
+
+/** 改工程标题（当前工程走 ops，其它工程直接写存储） */
+async function setProjectTitle(id, title) {
+  if (id === state.session.id) {
+    applyOp(state.session, { type: 'set_title', title }, { actor: 'user' });
+    persist();
+    render();
+    return;
+  }
+  const s = await loadDeck(id);
+  if (!s) return;
+  s.title = title;
+  await saveDeck(s);
+  state.library = await loadLibrary();
+  render();
+}
+
+/** 复制一份工程（页/图/主题都带走） */
+async function copyProject(id) {
+  const src = await loadDeck(id);
+  if (!src) return;
+  const s = createSession({ title: `${src.title} 副本`.slice(0, 24), brief: src.brief });
+  applyOp(
+    s,
+    { type: 'set_outline', pages: src.pages.map((p) => ({ title: p.title, lead: p.lead, layoutHint: p.layoutHint })) },
+    { actor: 'user' }
+  );
+  src.pages.forEach((p, i) => {
+    applyOp(
+      s,
+      { type: 'fill_page', pageIndex: i, lead: p.lead, bullets: p.bullets, media: p.media, notes: p.notes },
+      { actor: 'user' }
+    );
+  });
+  applyOp(s, { type: 'set_theme', theme: src.theme }, { actor: 'user' });
+  state.session = s;
+  state.active = 0;
+  state.messages = [];
+  persist();
+  renderChat();
+  render();
+  chatNote(`已复制为《${s.title}》。`, { persist: false });
+}
+
+/** 删除工程（两步确认后） */
+async function deleteProject(id) {
+  const remaining = state.library.filter((d) => d.id !== id);
+  await removeDeck(id);
+  state.workspaces.forEach((w) => {
+    w.decks = (w.decks || []).filter((d) => d !== id);
+  });
+  await saveWorkspaces(state.workspaces);
+  state.library = remaining;
+
+  if (state.session.id === id) {
+    if (remaining.length) {
+      await switchDeck(remaining[0].id);
+    } else {
+      state.session = createSession({ title: '未命名工程' });
+      state.active = 0;
+      state.messages = [];
+      persist();
+      renderChat();
+      render();
+    }
+  } else {
+    render();
+  }
+  chatNote('工程已删除（库级操作，不可撤销）。', { persist: false });
+}
 
 document.getElementById('addPageBtn').addEventListener('click', () => {
   const at = state.active + 1;
@@ -745,8 +878,10 @@ document.getElementById('fileList').addEventListener('click', (e) => {
     e.stopPropagation();
     if (idx < 0) return;
     if (act.dataset.fileAct === 'delete') {
-      actions.select(idx);
-      actions.remove(idx);
+      twoStep(act, () => {
+        actions.select(idx);
+        actions.remove(idx);
+      });
       return;
     }
     if (act.dataset.fileAct === 'rename') {
@@ -1171,6 +1306,21 @@ function wireComposer() {
 /** 用户说一句话：空稿走生成；常见指令本地直出；其余走对话模型 */
 async function handleUserText(text) {
   const deck = snapshot(state.session);
+
+  // 有待确认的破坏性操作：先处理确认/取消
+  if (state.pendingAction) {
+    const act = state.pendingAction;
+    state.pendingAction = null;
+    if (/^(确认|确定|执行|删除|删吧|好)/.test(text.trim())) {
+      const results = await runActions([act], { confirmed: true });
+      pushMsg('assistant', '已执行。');
+      results.forEach((r) => chatNote(r));
+    } else {
+      pushMsg('assistant', '已取消。');
+    }
+    return;
+  }
+
   if (!deck.pages.length) {
     await startGeneration(text);
     return;
@@ -1226,7 +1376,7 @@ async function handleUserText(text) {
 }
 
 /** 执行对话层给出的动作（都作用在当前稿上，actor=agent，可撤销） */
-async function runActions(actions) {
+async function runActions(actions, opts = {}) {
   const out = [];
   const target = state.session;
   // 多步动作合成一次撤销
@@ -1269,6 +1419,11 @@ async function runActions(actions) {
         state.active = at;
         out.push(`已在第 ${at} 页后插入「${a.title}」`);
       } else if (a.type === 'delete_page') {
+        if (!opts.confirmed) {
+          state.pendingAction = a;
+          out.push(`要删除第 ${a.page} 页吗？回复「确认」执行，「取消」放弃。`);
+          continue;
+        }
         applyOp(state.session, { type: 'delete_page', pageIndex: a.page - 1 }, { actor: 'agent' });
         out.push(`已删除第 ${a.page} 页`);
       } else if (a.type === 'set_theme') {

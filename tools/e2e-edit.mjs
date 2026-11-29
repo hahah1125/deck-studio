@@ -84,7 +84,7 @@ try {
   check('复制出来的是同一页', dupTitle === srcTitle, `${dupTitle} vs ${srcTitle}`);
 
   // 删除刚复制的那页
-  await evalIn('document.querySelectorAll(".card")[2].querySelector("[data-act=del]").click()');
+  await evalIn('(function(){ const b = document.querySelectorAll(".card")[2].querySelector("[data-act=del]"); b.click(); b.click(); })()');
   await sleep(300);
   const afterDel = await evalIn('document.querySelectorAll(".card").length');
   check('删除后回到 6 页', afterDel === 6, String(afterDel));
@@ -101,11 +101,11 @@ try {
     for (let i = 0; i < 10; i++) {
       const cards = document.querySelectorAll('.card');
       if (cards.length <= 1) break;
-      cards[cards.length - 1].querySelector('[data-act=del]').click();
+      const b = cards[cards.length - 1].querySelector('[data-act=del]'); b.click(); b.click();
       await sleep(120);
     }
     const before = document.querySelectorAll('.card').length;
-    document.querySelector('.card [data-act=del]').click();
+    const b0 = document.querySelector('.card [data-act=del]'); b0.click(); b0.click();
     await sleep(200);
     return {
       before,

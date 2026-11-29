@@ -106,6 +106,11 @@ export function paintProjects(el, decks, activeId) {
         <span class="picon">▤</span>
         <span class="pname">${esc(d.title)}</span>
         <span class="pcount">${d.pages ?? 0}</span>
+        <span class="frow-acts proj-acts">
+          <button data-proj-act="rename" title="重命名工程">✎</button>
+          <button data-proj-act="copy" title="复制一份">⧉</button>
+          <button data-proj-act="delete" title="删除工程">✕</button>
+        </span>
       </li>`
     )
     .join('');

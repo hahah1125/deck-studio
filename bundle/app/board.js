@@ -76,13 +76,31 @@ export function paintBoard(el, deck, active, actions) {
 function bindBoard(el, actions) {
   let last = { key: '', t: 0 };
 
+  // 删除要"再点一次确认"（3 秒内有效），避免误删
+  const twoStep = (btn, fn) => {
+    if (btn.dataset.confirm === '1') {
+      delete btn.dataset.confirm;
+      btn.textContent = '✕';
+      fn();
+      return;
+    }
+    btn.dataset.confirm = '1';
+    btn.textContent = '确认?';
+    setTimeout(() => {
+      if (btn.isConnected && btn.dataset.confirm === '1') {
+        delete btn.dataset.confirm;
+        btn.textContent = '✕';
+      }
+    }, 3000);
+  };
+
   el.onclick = (e) => {
     const act = e.target.closest('[data-act]');
     if (act) {
       e.stopPropagation();
       const idx = Number(act.closest('.card').dataset.index);
       if (act.dataset.act === 'dup') actions.duplicate(idx);
-      else if (act.dataset.act === 'del') actions.remove(idx);
+      else if (act.dataset.act === 'del') twoStep(act, () => actions.remove(idx));
       else if (act.dataset.act === 'png') actions.downloadPng(idx);
       return;
     }

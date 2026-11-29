@@ -112,6 +112,49 @@ try {
   const projRows3 = await evalIn('document.querySelectorAll(".projrow").length');
   check('刷新后工作区/项目还在', projRows3 === 2, `${projRows3} 个项目`);
 
+  // 工程级操作：重命名 / 复制一份 / 删除
+  const projCount0 = await evalIn('document.querySelectorAll(".projrow").length');
+  await evalIn(`(() => {
+    const row = document.querySelectorAll('.projrow')[0];
+    row.querySelector('[data-proj-act=rename]').click();
+  })()`);
+  await sleep(200);
+  const hasRename = await evalIn('Boolean(document.querySelector("#projList .file-rename"))');
+  check('工程重命名出现输入框', hasRename === true);
+  await evalIn(`(() => { const i = document.querySelector('#projList .file-rename'); i.value = '改名的工程'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
+  await sleep(700);
+  const renamedLabel = await evalIn('document.querySelectorAll("#projList .pname")[0].textContent');
+  check('工程重命名生效', renamedLabel === '改名的工程', renamedLabel);
+
+  await evalIn('document.querySelectorAll(".projrow")[0].querySelector("[data-proj-act=copy]").click()');
+  await sleep(900);
+  const projCount1 = await evalIn('document.querySelectorAll(".projrow").length');
+  const copyTitle = await evalIn('document.querySelector(".topbar .title").textContent');
+  check('复制工程生成副本', projCount1 === projCount0 + 1 && /副本/.test(copyTitle), `${projCount0}→${projCount1} / ${copyTitle}`);
+
+  await evalIn(`(() => {
+    const row = document.querySelectorAll('.projrow')[document.querySelectorAll('.projrow').length - 1];
+    const b = row.querySelector('[data-proj-act=delete]'); b.click(); b.click();
+  })()`);
+  await sleep(900);
+  const projCount2 = await evalIn('document.querySelectorAll(".projrow").length');
+  check('两步确认后删除工程', projCount2 === projCount0, `${projCount1}→${projCount2}`);
+
+  // 对话删除页：先问确认，再执行（先切到有内容的工程）
+  await evalIn('document.querySelectorAll(".projrow")[0].click()');
+  await sleep(800);
+  const pagesBefore = await evalIn('__dsState.session.pages.length');
+  await evalIn(`(() => { const i = document.getElementById('input'); i.value = '删掉第 3 页'; document.querySelector('.composer .primary').click(); })()`);
+  await sleep(1200);
+  const asked = await evalIn(`[...document.querySelectorAll('.chat-log .msg.note')].some(n => /要删除第 3 页吗/.test(n.textContent))`);
+  const notYet = await evalIn('__dsState.session.pages.length');
+  check('对话删页先要求确认', asked === true && notYet === pagesBefore, `${notYet}/${pagesBefore}`);
+
+  await evalIn(`(() => { const i = document.getElementById('input'); i.value = '确认'; document.querySelector('.composer .primary').click(); })()`);
+  await sleep(1200);
+  const afterConfirm = await evalIn('__dsState.session.pages.length');
+  check('回复确认后才删除', afterConfirm === pagesBefore - 1, `${pagesBefore}→${afterConfirm}`);
+
   check('无 JS 异常', errors.length === 0, errors.slice(-1).join('').slice(0, 160));
 } finally {
   await send('Target.closeTarget', { targetId }).catch(() => {});

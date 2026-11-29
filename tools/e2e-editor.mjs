@@ -86,7 +86,7 @@ try {
   await sleep(500);
   const afterDup = await evalIn('__dsState.session.pages.length');
   check('复制页生效', afterDup === before + 1, `${before} → ${afterDup}`);
-  await evalIn('document.getElementById("delPageBtn").click()');
+  await evalIn('(function(){ const b = document.getElementById("delPageBtn"); b.click(); b.click(); })()');
   await sleep(500);
   const afterDel = await evalIn('__dsState.session.pages.length');
   check('删除页生效', afterDel === before, `${afterDup} → ${afterDel}`);
@@ -119,7 +119,7 @@ try {
   await evalIn(`(() => {
     const rows = [...document.querySelectorAll('#fileList .filerow')].filter(r => r.dataset.path.startsWith('pages/'));
     const row = rows[rows.length - 1];
-    row.querySelector('[data-file-act=delete]').click();
+    const b = row.querySelector('[data-file-act=delete]'); b.click(); b.click();
   })()`);
   await sleep(600);
   const afterFileDel = await evalIn('__dsState.session.pages.length');
