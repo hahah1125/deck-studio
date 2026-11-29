@@ -62,7 +62,49 @@ function contentGaps(session, mode = 'full') {
   return gaps;
 }
 
-export async function runAgentLoop({ client, session, goal, maxSteps = 16, onEvent, enforceContent }) {
+const MAX_CONTEXT_CHARS = 60_000;
+const MAX_TOOL_RESULT_CHARS = 4_000;
+
+function truncateResult(out) {
+  const s = String(out ?? '');
+  return s.length > MAX_TOOL_RESULT_CHARS
+    ? `${s.slice(0, MAX_TOOL_RESULT_CHARS)}\n…（结果已截断，原长 ${s.length} 字）`
+    : s;
+}
+
+/** 上下文压缩：保留 system + 首条目标 + 最近 24 条，旧的工具结果截短 */
+function compactMessages(messages) {
+  const size = messages.reduce((n, m) => n + String(m.content ?? '').length, 0);
+  if (size <= MAX_CONTEXT_CHARS || messages.length <= 26) return messages;
+  const head = messages.slice(0, 2);
+  const rest = messages.slice(2);
+  const kept = rest.slice(-24).map((m) =>
+    m.role === 'tool' && String(m.content ?? '').length > 800
+      ? { ...m, content: String(m.content).slice(0, 800) + '…' }
+      : m
+  );
+  return [...head, { role: 'user', content: '（为控制上下文，更早的中间步骤已省略，只保留最近 24 条）' }, ...kept];
+}
+
+/** LLM 调用重试：网络/5xx 退避重试，参数/鉴权/模型错误直接抛 */
+async function completeWithRetry(client, req, { retries = 2, onRetry } = {}) {
+  let last;
+  for (let i = 0; i <= retries; i += 1) {
+    try {
+      return await client.complete(req);
+    } catch (e) {
+      last = e;
+      const msg = String((e && e.message) || e);
+      const fatal = /HTTP 4\d\d|invalid|未授权|API key|模型不可用|平台模型/i.test(msg);
+      if (i === retries || fatal) throw e;
+      onRetry?.(e, i + 1);
+      await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+    }
+  }
+  throw last;
+}
+
+export async function runAgentLoop({ client, session, goal, maxSteps = 16, onEvent, enforceContent, takeSteering, signal }) {
   const deck = snapshot(session);
   const messages = buildAgentPrompt({ goal, deck, maxSteps });
   const steps = [];
@@ -77,9 +119,21 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 16, onEve
   const gapsOf = (sess) => (strict ? contentGaps(sess) : []);
 
   for (let i = 0; i < maxSteps; i += 1) {
+    if (signal?.aborted) {
+      stopReason = 'aborted';
+      summary = '已取消。';
+      break;
+    }
     let res;
     try {
-      res = await client.complete({ messages, tools: TOOL_DEFS, maxTokens: 900 });
+      res = await completeWithRetry(
+        client,
+        { messages: compactMessages(messages), tools: TOOL_DEFS, maxTokens: 2000 },
+        {
+          retries: 2,
+          onRetry: (e, n) => onEvent?.({ type: 'note', index: i, message: `模型调用失败，重试 ${n}/2：${e.message}` }),
+        }
+      );
     } catch (e) {
       stopReason = 'model_error';
       summary = `模型调用失败：${e.message}`;
@@ -145,7 +199,7 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 16, onEve
           steps.push({ thought: call.name, tool: call.name, result: out });
         }
       }
-      messages.push({ role: 'tool', tool_call_id: call.id, content: String(out) });
+      messages.push({ role: 'tool', tool_call_id: call.id, content: truncateResult(out) });
     }
 
     if (fatal) {
@@ -155,6 +209,14 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 16, onEve
     if (confirm) {
       const issues = inspect(session);
       return { steps, summary: `要删除第 ${confirm.page} 页，等你确认。`, stopReason: 'needs_confirm', pendingAction: confirm, issues };
+    }
+
+    // DSH 风格的 next-step 插话：用户在执行中补的话，下一步生效
+    const steer = takeSteering ? takeSteering() : [];
+    if (steer.length) {
+      for (const s of steer) messages.push({ role: 'user', content: `用户补充（下一步处理）：${s}` });
+      finished = false;
+      onEvent?.({ type: 'note', index: i, message: `收到 ${steer.length} 条补充，下一步执行` });
     }
 
     if (finished) {

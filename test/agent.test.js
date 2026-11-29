@@ -155,4 +155,45 @@ await check('完成度闸门：内容太薄时 done 被拒并继续补', async (
   assert.equal(out.summary, '这次真的补完了');
   assert.equal(snapshot(s).pages[0].bullets.length, 4);
 });
+await check('模型调用失败会退避重试', async () => {
+  const s = createSession({ title: 't' });
+  applyOp(s, { type: 'set_outline', pages: [{ title: 'A' }] });
+  let n = 0;
+  const client = {
+    async complete() {
+      n += 1;
+      if (n === 1) throw new Error('fetch failed');
+      return { text: '', toolCalls: [] };
+    },
+  };
+  const out = await runAgentLoop({ client, session: s, goal: '看一下', enforceContent: false });
+  assert.equal(n, 2);
+  assert.equal(out.stopReason, 'done');
+});
+
+await check('执行中插话会在下一步注入', async () => {
+  const s = createSession({ title: 't' });
+  applyOp(s, { type: 'set_outline', pages: [{ title: 'A' }] });
+  const calls = [];
+  let n = 0;
+  const client = {
+    async complete(req) {
+      calls.push(req.messages);
+      n += 1;
+      if (n === 1) return { text: '', toolCalls: [tool('get_state', {})] };
+      return { text: '', toolCalls: [] };
+    },
+  };
+  await runAgentLoop({
+    client,
+    session: s,
+    goal: '看一下',
+    enforceContent: false,
+    takeSteering: () => (n === 1 ? ['补充：标题再短一点'] : []),
+  });
+  assert.ok(
+    calls[1].some((m) => String(m.content || '').includes('补充：标题再短一点')),
+    '第二步应包含插话内容'
+  );
+});
 process.exit(fail ? 1 : 0);

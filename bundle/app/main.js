@@ -91,6 +91,8 @@ const state = {
   mode: params.get('mode') || (prefs.mode === 'step' ? 'step' : 'one-shot'),
   railCollapsed: params.get('rail') === 'min' ? true : Boolean(prefs.railCollapsed),
   busy: false,
+  agentRunning: false,
+  steerQueue: [],
   token: null,
   messages: [],
   workspaces: [],
@@ -230,7 +232,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.58</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.59</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -2062,13 +2064,20 @@ async function runAgentGoal(goal) {
   const before = state.session.pages.map(compact);
   pushMsg('assistant', `收到：「${goal}」。我一步一步做，每步都报给你。`);
   state.busy = true;
+  state.agentRunning = true;
+  state.steerQueue = [];
   beginTransaction(state.session, 'agent 多步任务');
   try {
     const result = await runAgentLoop({
       client: state.client,
       session: state.session,
       goal,
-      maxSteps: 16,
+      maxSteps: Math.max(16, Math.min(32, state.session.pages.length * 3)),
+      takeSteering: () => {
+        const q = state.steerQueue.slice();
+        state.steerQueue.length = 0;
+        return q;
+      },
       onEvent: (e) => {
         if (e.type === 'thought') {
           chatNote(`第 ${e.index + 1} 步：${e.tool}`, { persist: false });
@@ -2076,6 +2085,8 @@ async function runAgentGoal(goal) {
           chatNote(`　→ ${e.tool}：${String(e.result).slice(0, 120)}`, { persist: false });
         } else if (e.type === 'error') {
           chatNote(`　× ${e.message}`, { persist: false });
+        } else if (e.type === 'note') {
+          chatNote(`　· ${e.message}`, { persist: false });
         }
       },
     });
@@ -2138,6 +2149,8 @@ async function runAgentGoal(goal) {
   } catch (e) {
     pushMsg('assistant', `执行失败：${e.message}`);
   } finally {
+    state.agentRunning = false;
+    state.steerQueue = [];
     state.busy = false;
     persist();
     render();
@@ -2154,7 +2167,14 @@ function wireComposer() {
         return;
       }
       if (state.busy) {
-        chatNote('还在处理上一条，稍等一下。', { persist: false });
+        if (state.agentRunning && !state.pendingAction) {
+          state.steerQueue.push(text);
+          pushMsg('user', text);
+          chatNote('收到，下一步执行（插话）。', { persist: false });
+          input.value = '';
+        } else {
+          chatNote('还在处理上一条，稍等一下。', { persist: false });
+        }
         return;
       }
       input.value = '';
