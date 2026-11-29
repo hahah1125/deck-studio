@@ -230,7 +230,13 @@ main {
 .themes .sw.warm { background: #fff7ee; }
 .themes .sw.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255, 158, 108, 0.22); }
 
-/* 空状态 */
+/* 窄桌面：顶栏下拉与左栏项目列表重复，隐藏；对话/左栏收窄给看板让位 */
+@media (max-width: 1200px) {
+  main { grid-template-columns: 210px minmax(0, 1fr) 300px; }
+  .deck-select { display: none; }
+  .topbar .badge { display: none; }
+}
+
 .empty-state {
   height: 100%; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 8px;

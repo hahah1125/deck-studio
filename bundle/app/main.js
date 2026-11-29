@@ -15,6 +15,7 @@ import { chatOnce } from './chat.js';
 import { localRoute } from './router.js';
 import { runAgentLoop } from './agent.js';
 import { esc } from './util.js';
+import { LIMITS } from '../core/schema.js';
 
 /* ---------- 演示数据（首次启动用） ---------- */
 const DEMO = [
@@ -162,7 +163,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.18</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.19</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -587,7 +588,9 @@ fileInput.addEventListener('change', async () => {
     const buf = new Uint8Array(await f.arrayBuffer());
     const parsed = await readPptxBuffer(buf);
     if (!parsed.count) throw new Error('这份 pptx 里没有幻灯片');
-    const { pages, truncated } = toPages(parsed);
+    const { pages: allPages, truncated } = toPages(parsed);
+    const pages = allPages.slice(0, LIMITS.pages);
+    const dropped = allPages.length - pages.length;
     const session = createSession({ title: pages[0].title || f.name.replace(/\.pptx$/i, '') });
     applyOp(
       session,
@@ -603,7 +606,12 @@ fileInput.addEventListener('change', async () => {
     renderChat();
     persist();
     render();
-    chatNote(`导入完成：${pages.length} 页${truncated ? `（${truncated} 页文字被截断）` : ''}。只导入了文字，图片/动画不在。`);
+    chatNote(
+      `导入完成：${pages.length} 页` +
+        (dropped ? `（原文 ${allPages.length} 页，超出 ${LIMITS.pages} 页上限已截断）` : '') +
+        (truncated ? `（${truncated} 页文字被截断）` : '') +
+        '。只导入了文字，图片/动画不在。'
+    );
   } catch (e) {
     note.textContent = `导入失败：${e.message}`;
   } finally {

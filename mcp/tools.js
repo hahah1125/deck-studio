@@ -160,7 +160,9 @@ export const TOOLS = [
       }
       if (!parsed.count) throw new DeckError('invalid_arg', '这份 pptx 里没有幻灯片');
 
-      const { pages, truncated } = toPages(parsed, LIMITS);
+      const { pages: allPages, truncated } = toPages(parsed, LIMITS);
+      const pages = allPages.slice(0, LIMITS.pages);
+      const dropped = allPages.length - pages.length;
 
       const session = store.create({ title: clip(args.title || pages[0].title, LIMITS.title) });
       applyAs(session, {
@@ -177,6 +179,7 @@ export const TOOLS = [
         sessionId: session.id,
         pages: pages.length,
         truncated,
+        dropped,
         phase: derivePhase(session),
         next: '可以用 deck_get / deck_get_page 复查，或用 deck_update_block 改',
       };
