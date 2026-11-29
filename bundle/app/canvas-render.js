@@ -1,9 +1,18 @@
 // Canvas 截图：在浏览器里把一页画成 PNG dataURL（给用户下载、给 agent 看）。
-// 与 SVG / DOM / pptx 共用 layouts.js 的几何。
+// 与 SVG / DOM / pptx 共用 layouts.js 的几何；有真实图片时按 cover 铺满图位。
 import { deriveBlocks, themeOf, roleText, blockRectPx, SLIDE } from '../core/layouts.js';
 import { wrapText } from '../core/render-svg.js';
 
-export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, height = 720) {
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('图片加载失败'));
+    img.src = src;
+  });
+}
+
+export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, height = 720, mediaImg = null) {
   const theme = themeOf(themeName);
   const sx = width / (SLIDE.widthIn * SLIDE.pxPerIn);
   const sy = height / (SLIDE.heightIn * SLIDE.pxPerIn);
@@ -23,22 +32,35 @@ export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, hei
     }
 
     if (b.kind === 'image') {
-      const g = ctx.createLinearGradient(r.left, r.top, r.left + r.width, r.top + r.height);
-      g.addColorStop(0, 'rgba(128,128,128,0.10)');
-      g.addColorStop(1, 'rgba(128,128,128,0.06)');
-      ctx.fillStyle = g;
-      ctx.fillRect(r.left, r.top, r.width, r.height);
-      ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = 'rgba(128,128,128,0.5)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(r.left, r.top, r.width, r.height);
-      ctx.setLineDash([]);
-      ctx.fillStyle = theme.muted;
-      ctx.font = `14px 'Microsoft YaHei', sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`🖼 ${b.caption || '图片占位'}`, r.left + r.width / 2, r.top + r.height / 2);
-      ctx.textAlign = 'left';
+      if (mediaImg) {
+        // cover：按比例铺满图位，居中裁切
+        const scale = Math.max(r.width / mediaImg.width, r.height / mediaImg.height);
+        const dw = mediaImg.width * scale;
+        const dh = mediaImg.height * scale;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(r.left, r.top, r.width, r.height);
+        ctx.clip();
+        ctx.drawImage(mediaImg, r.left + (r.width - dw) / 2, r.top + (r.height - dh) / 2, dw, dh);
+        ctx.restore();
+      } else {
+        const g = ctx.createLinearGradient(r.left, r.top, r.left + r.width, r.top + r.height);
+        g.addColorStop(0, 'rgba(128,128,128,0.10)');
+        g.addColorStop(1, 'rgba(128,128,128,0.06)');
+        ctx.fillStyle = g;
+        ctx.fillRect(r.left, r.top, r.width, r.height);
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(128,128,128,0.5)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(r.left, r.top, r.width, r.height);
+        ctx.setLineDash([]);
+        ctx.fillStyle = theme.muted;
+        ctx.font = `14px 'Microsoft YaHei', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`🖼 ${b.caption || '图片占位'}`, r.left + r.width / 2, r.top + r.height / 2);
+        ctx.textAlign = 'left';
+      }
       continue;
     }
 
@@ -73,12 +95,32 @@ export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, hei
   ctx.restore();
 }
 
-/** 生成 PNG dataURL（浏览器） */
-export function pageToDataURL(page, themeName, { width = 1280, height = 720 } = {}) {
+/** 生成 PNG dataURL（浏览器；有图片时异步加载） */
+export async function pageToDataURL(page, themeName, { width = 1280, height = 720 } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  drawPageToCanvas(ctx, page, themeName, width, height);
+  const src = page.media && page.media[0] && page.media[0].src;
+  const img = src ? await loadImage(src) : null;
+  drawPageToCanvas(ctx, page, themeName, width, height, img);
   return canvas.toDataURL('image/png');
+}
+
+/** 选图后压缩：限制最大宽度，逐步降质，直到 ≤ maxBytes */
+export async function compressImage(file, { maxW = 1280, quality = 0.72, maxBytes = 88000 } = {}) {
+  const bitmap = await createImageBitmap(file);
+  const k = Math.min(1, maxW / bitmap.width);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * k));
+  canvas.height = Math.max(1, Math.round(bitmap.height * k));
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+  let q = quality;
+  let data = canvas.toDataURL('image/jpeg', q);
+  while (data.length > maxBytes && q > 0.34) {
+    q = Math.round((q - 0.08) * 100) / 100;
+    data = canvas.toDataURL('image/jpeg', q);
+  }
+  return data;
 }

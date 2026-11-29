@@ -10,6 +10,7 @@ export const LIMITS = {
   bullets: 3,
   bulletsTwoCol: 6,
   mediaCaption: 40,
+  mediaSrc: 90000,
   notes: 200,
   pages: 60,
 };
@@ -60,7 +61,13 @@ export function validateMedia(v) {
     need(len(m.caption) <= LIMITS.mediaCaption, 'too_long', `图注超过 ${LIMITS.mediaCaption} 字`);
     const ratio = m.ratio || '16:9';
     need(['16:9', '4:3', '1:1'].includes(ratio), 'invalid_arg', `ratio 不支持: ${ratio}`);
-    return { caption: m.caption.trim(), ratio };
+
+    const src = isStr(m.src) ? m.src : '';
+    if (src) {
+      need(/^data:image\/(png|jpeg|webp);base64,/.test(src), 'invalid_arg', 'src 必须是 data:image/… 的 base64');
+      need(src.length <= LIMITS.mediaSrc, 'too_long', `单张图片太大（约 ${Math.round(src.length / 1024)}KB），请压到 90KB 以内`);
+    }
+    return { caption: m.caption.trim(), ratio, ...(src ? { src } : {}) };
   });
 }
 

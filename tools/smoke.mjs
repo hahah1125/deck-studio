@@ -77,34 +77,43 @@ try {
   check('缩略图数量一致', thumbs === cards, `thumbs=${thumbs}`);
   check('标题已渲染', Boolean(title), title);
 
-  // 交互：选中 → 双击改标题 → 提交 → 撤销
+  // 交互：选中 → 双击卡片进幻灯片 → 双击标题就地改 → 撤销
   const flow = await evalIn(`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const cards = () => document.querySelectorAll('.card');
     const log = {};
-    cards()[2].click(); await sleep(60);
+    const cards = () => document.querySelectorAll('.card');
+    cards()[2].click(); await sleep(80);
     log.active = document.querySelector('.card.is-active')?.dataset.index;
-    const t = cards()[2].querySelector('.card-title');
-    t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await sleep(40);
-    log.editable = t.getAttribute('contenteditable');
-    t.textContent = '冒烟改过的标题';
-    t.dispatchEvent(new Event('blur')); await sleep(120);
-    log.afterEdit = cards()[2].querySelector('.card-title').textContent;
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
-    await sleep(120);
-    log.afterUndo = cards()[2].querySelector('.card-title').textContent;
-    document.querySelector('[data-view=slides]').click(); await sleep(180);
+
+    const preview = cards()[2].querySelector('.card-preview');
+    preview.dispatchEvent(new MouseEvent('click', { bubbles: true })); await sleep(40);
+    preview.dispatchEvent(new MouseEvent('click', { bubbles: true })); await sleep(400);
+    log.view = document.querySelector('#viewSeg .is-on')?.dataset.view;
     log.slideShown = Boolean(document.querySelector('.slide-fit .slide'));
+
+    const t = document.querySelector('.slide-fit [data-field=title]');
+    log.hasField = Boolean(t);
+    if (t) {
+      t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await sleep(60);
+      log.editable = t.getAttribute('contenteditable');
+      t.textContent = '冒烟改过的标题';
+      t.dispatchEvent(new Event('blur')); await sleep(200);
+    }
+    log.afterEdit = __dsState.session.pages[2].title;
+    document.getElementById('undoBtn').click(); await sleep(250);
+    log.afterUndo = __dsState.session.pages[2].title;
     log.nav = document.querySelector('.slides-nav span')?.textContent;
-    document.querySelector('[data-view=board]').click(); await sleep(120);
+    document.querySelector('[data-view=board]').click(); await sleep(200);
     return log;
   })()`);
 
   check('点卡片能选中', flow.active === '2', flow.active);
+  check('双击卡片进幻灯片视图', flow.view === 'slides' && flow.slideShown === true, `${flow.view}`);
+  check('幻灯片里有可编辑字段', flow.hasField === true);
   check('双击进入编辑', flow.editable === 'plaintext-only', flow.editable);
   check('编辑写回文档', flow.afterEdit === '冒烟改过的标题', flow.afterEdit);
-  check('Ctrl+Z 能撤销', flow.afterUndo === '亮点装备', flow.afterUndo);
-  check('幻灯片视图可用', flow.slideShown === true && /3 \/ 6/.test(flow.nav || ''), flow.nav);
+  check('撤销能回原值', flow.afterUndo === '亮点装备', flow.afterUndo);
+  check('幻灯片视图可用', /3 \/ 6/.test(flow.nav || ''), flow.nav);
   check('交互过程无新异常', errors.length === 0, errors.slice(-1).join('').slice(0, 160));
 
   const { data } = await send('Page.captureScreenshot', { format: 'png' }, sessionId);

@@ -80,7 +80,7 @@ try {
     if (reply) break;
   }
   const elapsed = Date.now() - t0;
-  const title3 = await evalIn('document.querySelectorAll(".card")[2].querySelector(".card-title").textContent');
+  const title3 = await evalIn('__dsState.session.pages[2].title');
   check('本地路由直接执行（不等模型）', /本地路由标题/.test(reply) && elapsed < 1500, `${elapsed}ms · ${reply.slice(0, 30)}`);
   check('标题确实改了', title3 === '本地路由标题', title3);
 

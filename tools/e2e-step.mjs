@@ -81,8 +81,8 @@ try {
 
   const before = await evalIn(`JSON.stringify({
     cards: document.querySelectorAll('.card').length,
-    bullets: document.querySelectorAll('.card-bullets').length,
-    notes: document.querySelectorAll('.card-notes').length
+    bullets: __dsState.session.pages.filter(p => (p.bullets || []).length).length,
+    notes: __dsState.session.pages.filter(p => p.notes).length
   })`);
   const b = JSON.parse(before);
   check('确认前没有正文', b.bullets === 0 && b.notes === 0, before);
@@ -97,7 +97,7 @@ try {
     if (done) break;
   }
   const after = await evalIn(`JSON.stringify({
-    bullets: document.querySelectorAll('.card-bullets').length,
+    bullets: __dsState.session.pages.filter(p => (p.bullets || []).length).length,
     done: [...document.querySelectorAll('.chat-log .msg')].some((n) => /完成：/.test(n.textContent))
   })`);
   const a = JSON.parse(after);

@@ -82,24 +82,17 @@ try {
     window.__refs.scroll = wrap.scrollTop;
   })()`);
 
-  // 改第 3 张卡的标题（真鼠标双击）
-  const rect = await evalIn(`(() => { const t = document.querySelectorAll('.card')[2].querySelector('.card-title'); const r = t.getBoundingClientRect(); return { x: Math.round(r.left + 24), y: Math.round(r.top + r.height / 2) }; })()`);
-  await realClick(rect.x, rect.y, 1);
-  await sleep(70);
-  await realClick(rect.x, rect.y, 2);
-  await sleep(150);
-  await send('Input.insertText', { text: '增量渲染测试' }, sessionId);
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', windowsVirtualKeyCode: 13 }, sessionId);
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', windowsVirtualKeyCode: 13 }, sessionId);
-  await sleep(350);
+  // 用本地指令改第 3 页标题（不经过鼠标，专注验证渲染是否只替换变化节点）
+  await evalIn(`(() => { const i = document.getElementById('input'); i.value = '第 3 页的标题改成「增量渲染测试」'; document.querySelector('.composer .primary').click(); })()`);
+  await sleep(700);
 
   const result = await evalIn(`(() => ({
-    title3: document.querySelectorAll('.card')[2].querySelector('.card-title').textContent,
+    title3: __dsState.session.pages[2].title,
     card0Same: window.__refs.card0 === document.querySelectorAll('.card')[0],
     row0Same: window.__refs.row0 === document.querySelectorAll('.orow')[0],
     thumb0Same: window.__refs.thumb0 === document.querySelectorAll('.thumb')[0],
     scrollSame: document.getElementById('boardWrap').scrollTop === window.__refs.scroll,
-    card0Text: document.querySelectorAll('.card')[0].querySelector('.card-title').textContent,
+    card0Title: __dsState.session.pages[0].title,
   }))()`);
 
   check('第 3 页标题已改', result.title3 === '增量渲染测试', result.title3);
@@ -107,7 +100,7 @@ try {
   check('第 1 行大纲节点被复用', result.row0Same === true);
   check('第 1 张缩略图节点被复用', result.thumb0Same === true);
   check('看板滚动位置没被重置', result.scrollSame === true);
-  check('其他页内容未受影响', /珠海航展/.test(result.card0Text), result.card0Text);
+  check('其他页内容未受影响', /珠海航展/.test(result.card0Title), result.card0Title);
 
   check('无 JS 异常', errors.length === 0, errors.slice(-1).join('').slice(0, 160));
 } finally {

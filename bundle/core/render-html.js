@@ -18,12 +18,13 @@ function roleText(page, role) {
  * @param page 页面对象
  * @param theme 主题名
  * @param opts.scale 缩放（1 = 1280×720）
- * @param opts.interactive 是否给文本块加 contenteditable 与 data 属性
+ * @param opts.interactive 是否给文本块加 data 属性（供就地编辑/上传）
  */
 export function renderSlideHTML(page, theme = 'biz', opts = {}) {
   const { scale = 1, interactive = false } = opts;
   const { bg, fg, muted, accent, blocks } = deriveBlocks(page, theme);
   const color = (k) => (k === 'accent' ? accent : k === 'muted' ? muted : fg);
+  const mediaSrc = page.media && page.media[0] && page.media[0].src;
 
   const inner = blocks
     .map((b) => {
@@ -35,23 +36,32 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
       }
 
       if (b.kind === 'image') {
-        return `<div class="blk-image" style="${box}background:rgba(128,128,128,.10);border:2px dashed rgba(128,128,128,.45);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:${muted};font-size:14px;line-height:1.5">🖼 ${esc(b.caption)}</div>`;
+        const f = interactive ? ' data-field="media" title="点击换图"' : '';
+        if (mediaSrc) {
+          return `<div class="blk-image has-src"${f} style="${box}border-radius:12px;overflow:hidden">
+            <img src="${esc(mediaSrc)}" alt="${esc(b.caption)}" style="width:100%;height:100%;object-fit:cover;display:block" />
+          </div>`;
+        }
+        return `<div class="blk-image"${f} style="${box}background:rgba(128,128,128,.10);border:2px dashed rgba(128,128,128,.45);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:${muted};font-size:14px;line-height:1.5">🖼 ${esc(b.caption)}</div>`;
       }
 
       const items = b.items || (b.role === 'bullets' ? page.bullets || [] : []);
-      const common = `font-size:${r.fontSize}px;line-height:${r.lineHeight};font-weight:${b.weight};color:${color(b.color)};letter-spacing:${(b.letterSpacing * r.fontSize) / 100}px;`;
-      const editable = interactive ? ` contenteditable="plaintext-only" data-role="${b.role}"` : '';
+      const common = `font-size:${r.fontSize}px;line-height:${b.lineHeight};font-weight:${b.weight};color:${color(b.color)};letter-spacing:${(b.letterSpacing * r.fontSize) / 100}px;`;
+      const field = interactive ? ` data-field="${b.role === 'col-bullets' ? 'bullets' : b.role}"` : '';
 
       if (items.length) {
         const lis = items
-          .map((it) => `<li style="margin:0 0 ${Math.round(r.fontSize * 0.5)}px">${esc(it)}</li>`)
+          .map(
+            (it, i) =>
+              `<li${interactive ? ` data-field="bullet" data-bi="${i}"` : ''} style="margin:0 0 ${Math.round(r.fontSize * 0.5)}px">${esc(it)}</li>`
+          )
           .join('');
         return `<div class="blk-text" style="${box}${common}"><ul style="margin:0;padding-left:${b.bullet ? Math.round(r.fontSize * 1.1) : 0}px;list-style:${b.bullet ? 'disc' : 'none'}">${lis}</ul></div>`;
       }
 
       const txt = roleText(page, b.role);
       if (!txt) return '';
-      return `<div class="blk-text"${editable} style="${box}${common}">${esc(txt)}</div>`;
+      return `<div class="blk-text"${field} style="${box}${common}">${esc(txt)}</div>`;
     })
     .join('');
 

@@ -87,7 +87,7 @@ try {
   await say('把第 2 页改成左右对比');
   const m1 = await evalIn(`[...document.querySelectorAll('.chat-log .msg')].map(n => ({role: n.className, text: n.textContent})).slice(-3)`);
   check('模型回了话', m1.some((m) => /assistant/.test(m.role) && /重写第 2 页/.test(m.text)), JSON.stringify(m1.at(-1)));
-  const lead2 = await evalIn('document.querySelectorAll(".card")[1].querySelector(".card-lead")?.textContent || ""');
+  const lead2 = await evalIn('__dsState.session.pages[1].lead || ""');
   check('第 2 页正文被改写', /MOCK 结论/.test(lead2), lead2);
   const libAfter = await evalIn('JSON.parse(localStorage.getItem("ds.library.v1")||"[]").length');
   const cards = await evalIn('document.querySelectorAll(".card").length');
@@ -96,7 +96,7 @@ try {
 
   // 2) 改标题
   await say('第 3 页的标题改短一点');
-  const title3 = await evalIn('document.querySelectorAll(".card")[2].querySelector(".card-title").textContent');
+  const title3 = await evalIn('__dsState.session.pages[2].title');
   check('第 3 页标题被改', title3 === 'MOCK 短标题', title3);
 
   // 3) 换主题

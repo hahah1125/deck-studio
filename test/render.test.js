@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createSession, applyOp, inspect } from '../bundle/core/session.js';
 import { renderPageSVG, wrapText } from '../bundle/core/render-svg.js';
+import { validateMedia } from '../bundle/core/schema.js';
 
 let pass = 0;
 let fail = 0;
@@ -75,6 +76,21 @@ check('溢出检测：塞超长要点会报 overflow', () => {
   const ov = issues.find((i) => i.code === 'overflow');
   assert.ok(ov, `应报 overflow，实际 ${JSON.stringify(issues)}`);
   assert.equal(ov.pageIndex, 0);
+});
+
+const SRC = 'data:image/png;base64,iVBORw0KGgo=';
+
+check('有 src 时渲染真实图片而不是占位框', () => {
+  const svg = renderPageSVG({ ...page, layoutHint: 'left-image', media: [{ caption: '图', ratio: '16:9', src: SRC }] }, 'biz');
+  assert.match(svg, /<image href="data:image\/png;base64/);
+  assert.ok(!/图片占位/.test(svg), '不该再出现占位文案');
+});
+
+check('validateMedia：接受合法 src、拒绝非 data 与超大图', () => {
+  assert.deepEqual(validateMedia([{ caption: '图', src: SRC }])[0].src, SRC);
+  assert.throws(() => validateMedia([{ caption: '图', src: 'https://x/y.png' }]), /data:image/);
+  const huge = 'data:image/jpeg;base64,' + 'A'.repeat(90001);
+  assert.throws(() => validateMedia([{ caption: '图', src: huge }]), /太大/);
 });
 
 console.log(`\n${pass}/${pass + fail} passed`);

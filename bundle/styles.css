@@ -117,7 +117,7 @@ main {
 .board-wrap { min-width: 0; min-height: 0; overflow: auto; padding: 18px; }
 .board {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   gap: 14px;
   align-content: start;
 }
@@ -140,6 +140,24 @@ main {
 .card-layout { font-size: 10px; color: var(--accent); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 7px; }
 
 .card-title { margin: 2px 0 0; font-size: 15.5px; font-weight: 600; line-height: 1.4; }
+
+/* 看板卡片 = 真实幻灯片缩略图（16:9） */
+.card-preview {
+  position: relative; width: 100%; margin-top: 10px;
+  border-radius: 10px; overflow: hidden; background: #000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.card-preview > .slide { position: absolute; top: 0; left: 0; }
+.card-notes { margin-top: 8px; font-size: 11.5px; line-height: 1.5; color: var(--muted); opacity: 0.75; }
+
+/* 幻灯片视图：可编辑字段的鼠标形态 */
+.slide [data-field="media"] { cursor: pointer; }
+.slide [data-field="title"],
+.slide [data-field="lead"],
+.slide [data-field="bullet"],
+.slide [data-field="notes"] { cursor: text; }
+.slide [data-field]:hover { outline: 1px dashed rgba(255, 158, 108, 0.45); outline-offset: 2px; }
+.slide [contenteditable="plaintext-only"] { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card-lead { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--accent); opacity: 0.92; }
 .card-bullets { margin: 2px 0 0; padding-left: 16px; color: var(--muted); }
 .card-bullets li { font-size: 12.5px; line-height: 1.62; }

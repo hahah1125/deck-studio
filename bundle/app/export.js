@@ -41,6 +41,11 @@ export function buildPresentation(deck, PptxGenJS) {
       }
 
       if (b.kind === 'image') {
+        const src = page.media && page.media[0] && page.media[0].src;
+        if (src) {
+          slide.addImage({ data: src, x: b.x, y: b.y, w: b.w, h: b.h, sizing: { type: 'cover', w: b.w, h: b.h } });
+          continue;
+        }
         slide.addShape(pptx.ShapeType.rect, {
           x: b.x,
           y: b.y,

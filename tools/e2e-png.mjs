@@ -75,7 +75,7 @@ try {
   check('截图入口存在', (await evalIn('typeof window.__dsScreenshot')) === 'function');
 
   const probe = await evalIn(`(async () => {
-    const url = window.__dsScreenshot(0);
+    const url = await window.__dsScreenshot(0);
     if (!url) return { error: 'null' };
     const img = new Image();
     img.src = url;

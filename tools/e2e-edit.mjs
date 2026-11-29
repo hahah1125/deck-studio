@@ -75,11 +75,11 @@ try {
   check('主题切到 warm 且已落盘', themeOn === true && storedTheme === 'warm', String(storedTheme));
 
   // 复制第 2 页
-  const srcTitle = await evalIn('document.querySelectorAll(".card")[1].querySelector(".card-title").textContent');
+  const srcTitle = await evalIn('__dsState.session.pages[1].title');
   await evalIn('document.querySelectorAll(".card")[1].querySelector("[data-act=dup]").click()');
   await sleep(300);
   const afterDup = await evalIn('document.querySelectorAll(".card").length');
-  const dupTitle = await evalIn('document.querySelectorAll(".card")[2].querySelector(".card-title").textContent');
+  const dupTitle = await evalIn('__dsState.session.pages[2].title');
   check('复制页后 7 页', afterDup === 7, String(afterDup));
   check('复制出来的是同一页', dupTitle === srcTitle, `${dupTitle} vs ${srcTitle}`);
 

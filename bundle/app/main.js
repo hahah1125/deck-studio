@@ -3,12 +3,12 @@
 import { createSession, applyOp, undo, redo, snapshot } from '../core/session.js';
 import { renderSlideHTML } from '../core/render-html.js';
 import { readPptxBuffer, toPages } from '../core/pptx.js';
-import { paintBoard } from './board.js';
+import { paintBoard, beginEdit } from './board.js';
 import { paintOutline, paintThumbs, paintWorkspaces, paintProjects } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken, revisePage } from './pipeline.js';
 import { downloadPresentation } from './export.js';
-import { pageToDataURL } from './canvas-render.js';
+import { pageToDataURL, compressImage } from './canvas-render.js';
 import { detectPlatform } from './platform.js';
 import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat, loadWorkspaces, saveWorkspaces, removeDeck } from './storage.js';
 import { chatOnce } from './chat.js';
@@ -163,7 +163,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.19</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.20</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -339,18 +339,28 @@ const actions = {
   downloadPng(i) {
     const page = snapshot(state.session).pages[i];
     if (!page) return;
-    try {
-      const url = pageToDataURL(page, state.session.theme);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `slide-${String(i + 1).padStart(2, '0')}.png`;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      chatNote(`已导出第 ${i + 1} 页 PNG（1280×720）。`);
-    } catch (e) {
-      chatNote(`导出 PNG 失败：${e.message}`);
-    }
+    pageToDataURL(page, state.session.theme)
+      .then((url) => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `slide-${String(i + 1).padStart(2, '0')}.png`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        chatNote(`已导出第 ${i + 1} 页 PNG（1280×720）。`);
+      })
+      .catch((e) => chatNote(`导出 PNG 失败：${e.message}`));
+  },
+  editPage(i) {
+    state.view = 'slides';
+    state.active = i;
+    savePrefs();
+    render();
+  },
+  pickImage(i) {
+    imageTarget = i;
+    imageInput.value = '';
+    imageInput.click();
   },
 };
 
@@ -427,6 +437,7 @@ function renderSlides(deck) {
       </div>
     </div>`;
   const fit = boardWrap.querySelector('.slide-fit');
+  let holder = null;
   const draw = () => {
     const w = fit.clientWidth - 24;
     const h = fit.clientHeight - 16;
@@ -434,14 +445,30 @@ function renderSlides(deck) {
     fit.innerHTML = `<div class="slide-holder" style="width:${1280 * k}px;height:${720 * k}px">${renderSlideHTML(
       page,
       deck.theme,
-      { scale: k }
+      { scale: k, interactive: true }
     )}</div>`;
+    holder = fit.firstElementChild;
+    wireSlideEditing(holder, state.active);
   };
   requestAnimationFrame(draw);
   new ResizeObserver(draw).observe(fit);
   boardWrap.querySelectorAll('[data-nav]').forEach((b) => {
     b.onclick = () => actions.select(state.active + Number(b.dataset.nav));
   });
+}
+
+/** 幻灯片视图里的就地编辑 + 点图换图 */
+function wireSlideEditing(holder, pageIndex) {
+  if (!holder) return;
+  holder.ondblclick = (e) => {
+    const field = e.target.closest('[data-field]');
+    if (!field || field.dataset.field === 'media') return;
+    e.preventDefault();
+    beginEdit(field, pageIndex, actions);
+  };
+  holder.onclick = (e) => {
+    if (e.target.closest('[data-field="media"]')) actions.pickImage(pageIndex);
+  };
 }
 
 /* ---------- 事件 ---------- */
@@ -616,6 +643,40 @@ fileInput.addEventListener('change', async () => {
     note.textContent = `导入失败：${e.message}`;
   } finally {
     fileInput.value = '';
+  }
+});
+
+/* ---------- 图片：点图位 → 选图 → 压缩 → 写回 ---------- */
+let imageTarget = -1;
+const imageInput = document.createElement('input');
+imageInput.type = 'file';
+imageInput.accept = 'image/*';
+imageInput.style.display = 'none';
+imageInput.id = 'imageInput';
+document.body.append(imageInput);
+
+imageInput.addEventListener('change', async () => {
+  const f = imageInput.files && imageInput.files[0];
+  if (!f || imageTarget < 0) return;
+  const idx = imageTarget;
+  const note = chatNote(`正在处理图片 ${f.name}…`, { persist: false });
+  try {
+    const src = await compressImage(f);
+    const page = state.session.pages[idx];
+    const caption =
+      (page.media && page.media[0] && page.media[0].caption) || f.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40);
+    applyOp(
+      state.session,
+      { type: 'update_block', pageIndex: idx, block: 'media', value: [{ caption, ratio: '16:9', src }] },
+      { actor: 'user' }
+    );
+    persist();
+    render();
+    note.textContent = `已换图：第 ${idx + 1} 页（${Math.round(src.length / 1024)}KB）。`;
+  } catch (e) {
+    note.textContent = `图片处理失败：${e.message}`;
+  } finally {
+    imageInput.value = '';
   }
 });
 
@@ -977,7 +1038,7 @@ renderChat();
 
 wireComposer();
 platform.onIntent(handleIntent);
-globalThis.__dsScreenshot = (i = state.active) => {
+globalThis.__dsScreenshot = async (i = state.active) => {
   const page = snapshot(state.session).pages[i];
   return page ? pageToDataURL(page, state.session.theme) : null;
 };

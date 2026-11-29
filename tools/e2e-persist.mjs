@@ -77,20 +77,21 @@ try {
 
   const edited = await evalIn(`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const t = document.querySelectorAll('.card')[1].querySelector('.card-title');
-    t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    await sleep(40);
-    t.textContent = '刷新后应该还在';
-    t.dispatchEvent(new Event('blur'));
-    await sleep(200);
-    return document.querySelectorAll('.card')[1].querySelector('.card-title').textContent;
+    const i = document.getElementById('input');
+    i.value = '第 2 页的标题改成「刷新后应该还在」';
+    document.querySelector('.composer .primary').click();
+    for (let k = 0; k < 30; k++) {
+      await sleep(150);
+      if (__dsState.session.pages[1].title === '刷新后应该还在') break;
+    }
+    return __dsState.session.pages[1].title;
   })()`);
   check('编辑已提交', edited === '刷新后应该还在', edited);
 
   // 刷新
   await send('Page.reload', {}, sessionId);
-  await sleep(1600);
-  const after = await evalIn('document.querySelectorAll(".card")[1]?.querySelector(".card-title")?.textContent || ""');
+  await sleep(1800);
+  const after = await evalIn('__dsState.session.pages[1].title');
   check('刷新后内容仍在', after === '刷新后应该还在', after);
 
   const libCount = await evalIn('JSON.parse(localStorage.getItem("ds.library.v1")||"[]").length');

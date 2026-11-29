@@ -81,7 +81,7 @@ try {
   }
 
   const notes = await evalIn('[...document.querySelectorAll(".chat-log .msg.note")].map(n => n.textContent)');
-  const page1 = await evalIn(`JSON.stringify({ lead: document.querySelectorAll('.card')[0].querySelector('.card-lead')?.textContent || '', notes: document.querySelectorAll('.card')[0].querySelector('.card-notes')?.textContent || '' })`);
+  const page1 = await evalIn(`JSON.stringify({ lead: __dsState.session.pages[0].lead || '', notes: __dsState.session.pages[0].notes || '' })`);
   const p1 = JSON.parse(page1);
   const cards = await evalIn('document.querySelectorAll(".card").length');
   const libAfter = await evalIn('JSON.parse(localStorage.getItem("ds.library.v1")||"[]").length');

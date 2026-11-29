@@ -92,6 +92,13 @@ export function renderPageSVG(page, themeName = 'biz') {
       if (b.kind === 'image') {
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
+        const src = page.media && page.media[0] && page.media[0].src;
+        if (src) {
+          return `<g clip-path="url(#clip${Math.round(r.left)}${Math.round(r.top)})">
+            <defs><clipPath id="clip${Math.round(r.left)}${Math.round(r.top)}"><rect x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" rx="12"/></clipPath></defs>
+            <image href="${esc(src)}" x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" preserveAspectRatio="xMidYMid slice"/>
+          </g>`;
+        }
         return `<g>
           <rect x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" rx="12" fill="#808080" fill-opacity="0.10"
             stroke="#808080" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 6"/>

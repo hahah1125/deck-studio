@@ -67,7 +67,7 @@ try {
 
   check('本地入口已挂载', (await evalIn('typeof window.__dsIntent')) === 'function');
 
-  const before = await evalIn('document.querySelectorAll(".card")[1].querySelector(".card-lead")?.textContent || ""');
+  const before = await evalIn('__dsState.session.pages[1].lead || ""');
   check('改稿前是演示内容', /规模创纪录/.test(before), before);
 
   await evalIn(`window.__dsIntent({ action: 'edit_page', page: 2, instruction: '换成左右对比' })`);
@@ -75,7 +75,7 @@ try {
   let changed = false;
   for (let i = 0; i < 30; i++) {
     await sleep(400);
-    changed = await evalIn(`/MOCK 结论/.test(document.querySelectorAll('.card')[1].querySelector('.card-lead')?.textContent || '')`);
+    changed = await evalIn(`/MOCK 结论/.test(__dsState.session.pages[1].lead || '')`);
     if (changed) break;
   }
   check('意图触发单页改写', changed === true);
@@ -83,10 +83,10 @@ try {
   check('聊天里回执了第 2 页', chat.some((m) => /第 2 页已按要求改好/.test(m)), chat.join(' | '));
 
   // 撤销：意图改稿也走 ops，应该能退
-  await evalIn(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))`);
-  await sleep(300);
-  const afterUndo = await evalIn('document.querySelectorAll(".card")[1].querySelector(".card-lead")?.textContent || ""');
-  check('Ctrl+Z 能撤销 agent 的改动', /规模创纪录/.test(afterUndo), afterUndo);
+  await evalIn('document.getElementById("undoBtn").click()');
+  await sleep(400);
+  const afterUndo = await evalIn('__dsState.session.pages[1].lead || ""');
+  check('撤销能退回 agent 的改动', /规模创纪录/.test(afterUndo), afterUndo);
 
   // 换主题
   await evalIn(`window.__dsIntent({ action: 'restyle', theme: 'warm' })`);
