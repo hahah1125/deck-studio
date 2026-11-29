@@ -577,10 +577,17 @@ export const TOOLS = [
         type: 'update_block',
         pageIndex: args.pageIndex,
         block: 'media',
-        value: [{ caption: args.caption || '网络图片', ratio: '16:9', src }],
+        value: [{ caption: args.caption || '网络图片', ratio: '16:9', src, source: u.href }],
       });
       store.persist(s);
-      return { ok: true, pageIndex: args.pageIndex, bytes: buf.length, type };
+      return {
+        ok: true,
+        pageIndex: args.pageIndex,
+        bytes: buf.length,
+        type,
+        source: u.href,
+        notice: '图片来自网络：请确认你有权使用（版权/授权），并保留来源。',
+      };
     },
   },
 

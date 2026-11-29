@@ -38,6 +38,7 @@ export function filesFromSession(session, { exports = [] } = {}) {
       data: a.data,
       assetId: a.id,
       caption: a.caption || '',
+      ...(a.source ? { source: a.source } : {}),
     };
   }
 
@@ -48,7 +49,7 @@ export function filesFromSession(session, { exports = [] } = {}) {
         const ext = mime.split('/')[1].replace('jpeg', 'jpg');
         const path = `assets/${p.id}.${ext}`;
         files[path] = { kind: 'binary', mime, data: m.src.split(',')[1], page: p.id };
-        return { caption: m.caption, ratio: m.ratio, asset: path };
+        return { caption: m.caption, ratio: m.ratio, asset: path, ...(m.source ? { source: m.source } : {}) };
       }
       return { caption: m.caption, ratio: m.ratio };
     });
@@ -105,7 +106,7 @@ export function sessionFromFiles(files, { id, title } = {}) {
   const assets = [];
   for (const [path, f] of Object.entries(files)) {
     if (f.kind === 'binary' && !f.page && f.assetId) {
-      assets.push({ id: f.assetId, mime: f.mime, data: f.data, caption: f.caption || '' });
+      assets.push({ id: f.assetId, mime: f.mime, data: f.data, caption: f.caption || '', ...(f.source ? { source: f.source } : {}) });
     }
   }
   for (const pid of order) {
@@ -114,7 +115,12 @@ export function sessionFromFiles(files, { id, title } = {}) {
     const media = (c.media || []).map((m) => {
       if (m.asset && files[m.asset]) {
         const a = files[m.asset];
-        return { caption: m.caption, ratio: m.ratio || '16:9', src: `data:${a.mime};base64,${a.data}` };
+        return {
+          caption: m.caption,
+          ratio: m.ratio || '16:9',
+          src: `data:${a.mime};base64,${a.data}`,
+          ...(m.source ? { source: m.source } : {}),
+        };
       }
       return { caption: m.caption, ratio: m.ratio || '16:9' };
     });
@@ -183,7 +189,8 @@ export function fileTree(files) {
       const c = f.content || {};
       node.label = `${String(c.title || '未命名').slice(0, 18)}  ·  ${String(c.layout || '')}`;
     } else if (head === 'assets') {
-      node.label = `${f.caption || rest.join('/')}  ·  ${Math.round((f.data || '').length / 1024)}KB`;
+      const net = f.source ? ' · 网络图' : '';
+      node.label = `${f.caption || rest.join('/')}  ·  ${Math.round((f.data || '').length / 1024)}KB${net}`;
     } else if (head === 'exports') {
       node.label = `${rest.join('/')}`;
     }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createSession, applyOp, inspect } from '../bundle/core/session.js';
 import { renderPageSVG, wrapText } from '../bundle/core/render-svg.js';
 import { validateMedia } from '../bundle/core/schema.js';
+import { renderSlideHTML } from '../bundle/core/render-html.js';
 
 let pass = 0;
 let fail = 0;
@@ -84,6 +85,14 @@ check('有 src 时渲染真实图片而不是占位框', () => {
   const svg = renderPageSVG({ ...page, layoutHint: 'left-image', media: [{ caption: '图', ratio: '16:9', src: SRC }] }, 'biz');
   assert.match(svg, /<image href="data:image\/png;base64/);
   assert.ok(!/图片占位/.test(svg), '不该再出现占位文案');
+});
+
+check('网络图片在 HTML 里带来源与版权提示', () => {
+  const html = renderSlideHTML(
+    { ...page, layoutHint: 'left-image', media: [{ caption: '图', ratio: '16:9', src: SRC, source: 'https://example.com/a.jpg' }] },
+    'biz'
+  );
+  assert.match(html, /title="来源：https:\/\/example\.com\/a\.jpg（网络图片，请确认版权）"/);
 });
 
 check('validateMedia：接受合法 src、拒绝非 data 与超大图', () => {

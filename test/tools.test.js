@@ -149,9 +149,12 @@ await check('deck_fetch_image：抓取 + 内网/非图片防护', async () => {
     process.env.DECK_ALLOW_PRIVATE = '1';
     const ok = await call('deck_fetch_image', { sessionId: sid, pageIndex: 0, url: `${base}/img.png`, caption: '抓来的图' });
     assert.equal(ok.ok, true);
+    assert.match(ok.notice, /版权/, '应提示版权');
+    assert.match(ok.source, /^http:\/\/127\.0\.0\.1/, '应记录来源 URL');
     const deck = (await call('deck_get', { sessionId: sid })).deck;
     assert.equal(deck.pages[0].media[0].caption, '抓来的图');
     assert.match(deck.pages[0].media[0].src, /^data:image\/png/);
+    assert.equal(deck.pages[0].media[0].source, `${base}/img.png`, '来源应写进页面数据');
 
     await assert.rejects(() => call('deck_fetch_image', { sessionId: sid, pageIndex: 0, url: `${base}/x.txt` }), /不是图片/);
     await assert.rejects(() => call('deck_fetch_image', { sessionId: sid, pageIndex: 0, url: 'file:///etc/passwd' }), /http/);

@@ -67,7 +67,8 @@ export function validateMedia(v) {
       need(/^data:image\/(png|jpeg|webp);base64,/.test(src), 'invalid_arg', 'src 必须是 data:image/… 的 base64');
       need(src.length <= LIMITS.mediaSrc, 'too_long', `单张图片太大（约 ${Math.round(src.length / 1024)}KB），请压到 90KB 以内`);
     }
-    return { caption: m.caption.trim(), ratio, ...(src ? { src } : {}) };
+    const source = isStr(m.source) ? m.source.slice(0, 300) : '';
+    return { caption: m.caption.trim(), ratio, ...(src ? { src } : {}), ...(source ? { source } : {}) };
   });
 }
 

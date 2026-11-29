@@ -191,7 +191,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.31</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.32</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -1106,7 +1106,7 @@ assetsInput.addEventListener('change', async () => {
   }
   persist();
   render();
-  note.textContent = ok ? `已导入 ${ok} 张素材，点左栏 assets/ 里的文件可分配到当前页。` : '没有导入成功的图片。';
+  note.textContent = ok ? `已导入 ${ok} 张素材，点左栏 assets/ 里的文件可分配到当前页。请确认你拥有这些图片的使用权（版权）。` : '没有导入成功的图片。';
 });
 
 let imageTarget = -1;
