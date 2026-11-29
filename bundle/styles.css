@@ -151,19 +151,17 @@ main {
 .card-preview > .slide { position: absolute; top: 0; left: 0; }
 .card-notes { margin-top: 8px; font-size: 11.5px; line-height: 1.5; color: var(--muted); opacity: 0.75; }
 
-/* 排版模式：块可拖动 / 缩放 */
-.slide.layout-mode [data-block-id] {
-  outline: 1px dashed rgba(255, 158, 108, 0.55);
-  cursor: move;
-  user-select: none;
+/* 块：悬停即可拖动 / 缩放 */
+.slide [data-block-id].blk-draggable { cursor: move; }
+.slide [data-block-id].blk-draggable:hover { outline: 1px dashed rgba(255, 158, 108, 0.5); }
+.slide [data-block-id].is-dragging { outline: 2px solid var(--accent); }
+.slide .block-handle {
+  position: absolute; width: 10px; height: 10px; background: var(--accent);
+  border: 1px solid rgba(0, 0, 0, 0.35); border-radius: 2px; cursor: nwse-resize;
+  opacity: 0; transition: opacity 0.12s; z-index: 20; pointer-events: auto;
 }
-.slide.layout-mode [data-block-id]:hover { outline: 2px solid var(--accent); }
-.slide.layout-mode [data-field] { pointer-events: none; }
-.block-handle {
-  position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px;
-  background: var(--accent); border-radius: 2px; cursor: nwse-resize;
-  pointer-events: auto;
-}
+.slide:hover .block-handle, .slide .block-handle:hover { opacity: 1; }
+body.block-dragging { user-select: none; cursor: move; }
 
 .slide [data-field="media"] { cursor: pointer; }
 .slide [data-field="title"],

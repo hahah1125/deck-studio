@@ -98,7 +98,6 @@ const state = {
   files: {},
   chatOpen: false,
   chatUnread: false,
-  layoutMode: false,
   client: createClient(platform),
 };
 
@@ -193,7 +192,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.34</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.35</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -598,7 +597,7 @@ function renderSlides(deck) {
             .join('')}
         </div>
         <button class="ghost" id="notesBtn" title="编辑演讲备注">备注</button>
-        <button class="ghost${state.layoutMode ? ' is-on' : ''}" id="layoutModeBtn" title="排版模式：拖动 / 缩放块">排版</button>
+        ${page.blocks ? '<button class="ghost" id="resetLayoutBtn" title="恢复自动版式（可撤销）">重置版式</button>' : ''}
         ${page.media?.[0]?.src ? '<button class="ghost" id="clearImgBtn" title="移除这一页的图片">移除图片</button>' : ''}
         <span class="pt-spacer"></span>
         <button class="ghost" id="dupPageBtn" title="复制这一页">复制</button>
@@ -622,16 +621,11 @@ function renderSlides(deck) {
     fit.innerHTML = `<div class="slide-holder" style="width:${1280 * k}px;height:${720 * k}px">${renderSlideHTML(
       page,
       deck.theme,
-      { scale: k, interactive: !state.layoutMode }
+      { scale: k, interactive: true }
     )}</div>`;
     holder = fit.firstElementChild;
-    const slideEl = holder.querySelector('.slide');
-    if (state.layoutMode && slideEl) {
-      slideEl.classList.add('layout-mode');
-      wireBlockDrag(slideEl, state.active, k);
-    } else {
-      wireSlideEditing(holder, state.active);
-    }
+    wireSlideEditing(holder, state.active);
+    wireBlockDrag(holder.querySelector('.slide'), state.active, k);
   };
   requestAnimationFrame(draw);
   new ResizeObserver(draw).observe(fit);
@@ -666,73 +660,84 @@ function renderSlides(deck) {
   const clearImg = boardWrap.querySelector('#clearImgBtn');
   if (clearImg) clearImg.onclick = () => actions.updateBlock(state.active, 'media', []);
 
-  const layoutBtn = boardWrap.querySelector('#layoutModeBtn');
-  if (layoutBtn) layoutBtn.onclick = () => toggleLayoutMode();
+  const resetBtn = boardWrap.querySelector('#resetLayoutBtn');
+  if (resetBtn) resetBtn.onclick = () => resetBlocks();
 }
 
-/** 排版模式开关：第一次进入把自动布局"冻结"成 blocks */
-function toggleLayoutMode() {
-  if (!state.layoutMode) {
-    const page = state.session.pages[state.active];
-    if (page && !Array.isArray(page.blocks)) {
-      applyOp(
-        state.session,
-        { type: 'set_blocks', pageIndex: state.active, blocks: materialize(page, state.session.theme) },
-        { actor: 'user' }
-      );
-      persist();
-    }
-    state.layoutMode = true;
-    chatNote('排版模式：拖动块移动，右下角小方块缩放；Esc 退出。', { persist: false });
-  } else {
-    state.layoutMode = false;
-  }
+/** 重置为自动版式（可撤销） */
+function resetBlocks() {
+  const page = state.session.pages[state.active];
+  if (!page || !page.blocks) return;
+  applyOp(state.session, { type: 'set_blocks', pageIndex: state.active, blocks: null }, { actor: 'user' });
+  persist();
   render();
+  chatNote('已恢复自动版式（Ctrl+Z 可撤销）。', { persist: false });
 }
 
-/** 拖动块 / 右下角缩放（排版模式） */
+/** 悬停直接拖：拖动块移动，拖右下角缩放；首次拖动自动冻结布局（一次撤销） */
 function wireBlockDrag(slideEl, pageIndex, k) {
   const page = state.session.pages[pageIndex];
-  if (!page || !Array.isArray(page.blocks)) return;
-  const blocks = page.blocks;
+  if (!slideEl || !page) return;
   const PX = 96;
+  const els = [...slideEl.querySelectorAll('[data-block-id]')];
 
-  for (const el of slideEl.querySelectorAll('[data-block-id]')) {
-    const block = blocks.find((b) => b.id === el.dataset.blockId);
-    if (!block) continue;
+  els.forEach((el, index) => {
+    el.classList.add('blk-draggable');
+    const handle = document.createElement('div');
+    handle.className = 'block-handle';
+    handle.title = '拖动缩放';
+    handle.dataset.index = String(index);
+    slideEl.append(handle);
 
-    if (!el.querySelector('.block-handle')) {
-      const handle = document.createElement('div');
-      handle.className = 'block-handle';
-      handle.title = '拖动缩放';
-      el.append(handle);
-    }
+    const placeHandle = () => {
+      handle.style.left = `${el.offsetLeft + el.offsetWidth - 5}px`;
+      handle.style.top = `${el.offsetTop + el.offsetHeight - 5}px`;
+    };
+    placeHandle();
 
     let mode = null;
     let start = null;
     let rect0 = null;
+    let moved = false;
+
+    const readRect = () => ({
+      x: el.offsetLeft / PX,
+      y: el.offsetTop / PX,
+      w: el.offsetWidth / PX,
+      h: el.offsetHeight / PX,
+    });
 
     const begin = (e, m) => {
-      e.preventDefault();
       e.stopPropagation();
       mode = m;
+      moved = m === 'resize';
       start = { x: e.clientX, y: e.clientY };
-      rect0 = { x: block.x, y: block.y, w: block.w, h: block.h };
-      el.dataset.x = String(block.x);
-      el.dataset.y = String(block.y);
-      el.dataset.w = String(block.w);
-      el.dataset.h = String(block.h);
+      rect0 = readRect();
       el.setPointerCapture?.(e.pointerId);
+      el.classList.add('is-dragging');
+      document.body.classList.add('block-dragging');
     };
 
     el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
       if (e.target.classList.contains('block-handle')) return;
+      const active = document.activeElement;
+      if (active && el.contains(active) && active.isContentEditable) return;
       begin(e, 'move');
     });
-    el.querySelector('.block-handle').addEventListener('pointerdown', (e) => begin(e, 'resize'));
 
-    el.addEventListener('pointermove', (e) => {
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      begin(e, 'resize');
+    });
+
+    const onMove = (e) => {
       if (!mode) return;
+      if (mode === 'move' && !moved) {
+        if (Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) < 4) return;
+        moved = true;
+        e.preventDefault();
+      }
       const dx = (e.clientX - start.x) / (PX * k);
       const dy = (e.clientY - start.y) / (PX * k);
       let { x, y, w, h } = rect0;
@@ -747,30 +752,38 @@ function wireBlockDrag(slideEl, pageIndex, k) {
       el.style.top = `${Math.round(y * PX)}px`;
       el.style.width = `${Math.round(w * PX)}px`;
       el.style.height = `${Math.round(h * PX)}px`;
-      Object.assign(el.dataset, { x: String(x), y: String(y), w: String(w), h: String(h) });
-    });
+      el.style.zIndex = '5';
+      placeHandle();
+    };
 
     const finish = () => {
       if (!mode) return;
+      const wasMoved = moved;
       mode = null;
-      const x = Number(el.dataset.x);
-      const y = Number(el.dataset.y);
-      const w = Number(el.dataset.w);
-      const h = Number(el.dataset.h);
-      if (![x, y, w, h].every(Number.isFinite)) return;
-      const next = blocks.map((b) => (b.id === block.id ? { ...b, x, y, w, h } : b));
+      el.classList.remove('is-dragging');
+      document.body.classList.remove('block-dragging');
+      if (!wasMoved) return;
+      const r = readRect();
+      const base = page.blocks
+        ? JSON.parse(JSON.stringify(page.blocks))
+        : materialize(page, state.session.theme);
+      if (!base[index]) return;
+      base[index] = { ...base[index], x: r.x, y: r.y, w: r.w, h: r.h };
       try {
-        applyOp(state.session, { type: 'set_blocks', pageIndex, blocks: next }, { actor: 'user' });
+        applyOp(state.session, { type: 'set_blocks', pageIndex, blocks: base }, { actor: 'user' });
         persist();
         render();
-        chatNote(`已调整「${block.role || block.kind}」的位置/大小（Ctrl+Z 可撤销）。`, { persist: false });
+        chatNote(`已调整第 ${pageIndex + 1} 页的块位置（Ctrl+Z 可撤销）。`, { persist: false });
       } catch (err) {
         chatNote(`调整失败：${err.message}`, { persist: false });
       }
     };
+
+    el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerup', finish);
     el.addEventListener('pointercancel', finish);
-  }
+    el.addEventListener('lostpointercapture', finish);
+  });
 }
 
 /** 幻灯片视图里的就地编辑 + 点图换图 */
@@ -1299,15 +1312,9 @@ window.addEventListener('keydown', (e) => {
     }
     if (state.view === 'slides') {
       e.preventDefault();
-      state.layoutMode = false;
       state.view = 'board';
       savePrefs();
       render();
-      return;
-    }
-    if (state.layoutMode) {
-      e.preventDefault();
-      toggleLayoutMode();
       return;
     }
   }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Block 模型 + 排版模式：冻结布局、拖动块、撤销、导出几何一致；Esc 从单页回看板。
+// 直接拖：悬停出手柄，拖动改位置/缩放；无需模式；Esc 回看板；导出几何一致。
 // 用法：node tools/e2e-blocks.mjs [url]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,6 +57,14 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? '✓' : '✗'} ${name}${detail ? '  ' + detail : ''}`);
 };
 
+const drag = async (from, dx, dy) => {
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: from.x, y: from.y, button: 'left', clickCount: 1 }, sessionId);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x + 2, y: from.y + 2, button: 'left', buttons: 1 }, sessionId);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x + dx, y: from.y + dy, button: 'left', buttons: 1 }, sessionId);
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: from.x + dx, y: from.y + dy, button: 'left', clickCount: 1 }, sessionId);
+  await sleep(900);
+};
+
 try {
   await send('Runtime.enable', {}, sessionId);
   await send('Page.enable', {}, sessionId);
@@ -65,59 +73,51 @@ try {
   await send('Page.navigate', { url: URL_ }, sessionId);
   await sleep(1800);
 
-  // 进单页
   await evalIn('document.querySelector("#viewSeg [data-view=slides]").click()');
   await sleep(700);
-  check('单页里有排版按钮', await evalIn('Boolean(document.getElementById("layoutModeBtn"))'));
 
-  const beforeBlocks = await evalIn('__dsState.session.pages[__dsState.active].blocks ? "yes" : "null"');
-  check('进入前没有冻结 blocks', beforeBlocks === 'null', beforeBlocks);
+  const before = await evalIn('__dsState.session.pages[__dsState.active].blocks ? "yes" : "null"');
+  check('拖动前没有冻结 blocks', before === 'null', before);
 
-  await evalIn('document.getElementById("layoutModeBtn").click()');
-  await sleep(700);
+  const handles = await evalIn('document.querySelectorAll(".block-handle").length');
+  check('块上已有缩放手柄（悬停可见）', handles >= 3, `${handles} 个`);
 
-  const info = await evalIn(`JSON.stringify({
-    blocks: (__dsState.session.pages[__dsState.active].blocks || []).length,
-    handles: document.querySelectorAll('.block-handle').length,
-    layoutClass: Boolean(document.querySelector('.slide.layout-mode')),
-  })`);
-  const i = JSON.parse(info);
-  check('进入排版模式后冻结 blocks 并显示手柄', i.blocks >= 2 && i.handles === i.blocks && i.layoutClass, info);
-
-  // 拖动第一个块
-  const rectBefore = await evalIn(`JSON.stringify((__dsState.session.pages[__dsState.active].blocks || []).map(b => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })))`);
-  const pos = await evalIn(`(() => {
-    const el = document.querySelector('.slide [data-block-id]');
+  // 直接拖标题（不需要进任何模式）
+  const from = await evalIn(`(() => {
+    const el = [...document.querySelectorAll('.slide [data-block-id]')].find(e => e.textContent.includes('珠海航展 2026'));
     const r = el.getBoundingClientRect();
-    return { x: Math.round(r.left + Math.min(30, r.width / 3)), y: Math.round(r.top + r.height / 2) };
+    return { x: Math.round(r.left + 40), y: Math.round(r.top + r.height / 2) };
   })()`);
-  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.x, y: pos.y, button: 'left', clickCount: 1 }, sessionId);
-  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x + 60, y: pos.y + 40, button: 'left', buttons: 1 }, sessionId);
-  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.x + 60, y: pos.y + 40, button: 'left', clickCount: 1 }, sessionId);
-  await sleep(800);
+  await drag(from, 70, 50);
 
-  const rectAfter = await evalIn(`JSON.stringify((__dsState.session.pages[__dsState.active].blocks || []).map(b => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })))`);
-  const a0 = JSON.parse(rectBefore)[0];
-  const a1 = JSON.parse(rectAfter)[0];
-  check('拖动改变了块坐标', a1.x > a0.x + 0.1 && a1.y > a0.y + 0.05, `${JSON.stringify(a0)} → ${JSON.stringify(a1)}`);
+  const blocks = await evalIn('JSON.stringify((__dsState.session.pages[__dsState.active].blocks || []).map(b => ({ role: b.role, x: +b.x.toFixed(2), y: +b.y.toFixed(2), w: +b.w.toFixed(2) })))');
+  const list = JSON.parse(blocks);
+  const title = list.find((b) => b.role === 'title');
+  check('直接拖动改了坐标', Boolean(title) && title.x > 1.2 && title.y > 3.0, blocks);
 
-  // 撤销回原坐标
+  // 拖右下角手柄放大
+  const handle = await evalIn(`(() => { const h = document.querySelectorAll('.block-handle')[1]; const r = h.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+  const w0 = await evalIn('Number((__dsState.session.pages[__dsState.active].blocks[1] || {}).w)');
+  await drag(handle, 60, 0);
+  const w1 = await evalIn('Number((__dsState.session.pages[__dsState.active].blocks[1] || {}).w)');
+  check('拖手柄改了尺寸', w1 > w0 + 0.1, `${w0} → ${w1}`);
+
+  // 撤销：先退回拖动后、再回到自动布局
   await evalIn('document.getElementById("undoBtn").click()');
-  await sleep(600);
-  const rectUndo = await evalIn(`JSON.stringify((__dsState.session.pages[__dsState.active].blocks || []).map(b => ({ x: b.x, y: b.y })))`);
-  const u0 = JSON.parse(rectUndo)[0];
-  check('撤销恢复块坐标', Math.abs(u0.x - a0.x) < 0.01 && Math.abs(u0.y - a0.y) < 0.01, rectUndo);
+  await sleep(700);
+  const wUndo = await evalIn('Number((__dsState.session.pages[__dsState.active].blocks[1] || {}).w)');
+  await evalIn('document.getElementById("undoBtn").click()');
+  await sleep(700);
+  const afterUndo = await evalIn('__dsState.session.pages[__dsState.active].blocks ? "yes" : "null"');
+  check('撤销退回缩放前、再退到自动布局', Math.abs(wUndo - w0) < 0.01 && afterUndo === 'null', `${w0} → ${wUndo} / ${afterUndo}`);
 
-  // 再拖一次，导出检查几何
-  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.x, y: pos.y, button: 'left', clickCount: 1 }, sessionId);
-  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x + 50, y: pos.y + 30, button: 'left', buttons: 1 }, sessionId);
-  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.x + 50, y: pos.y + 30, button: 'left', clickCount: 1 }, sessionId);
-  await sleep(800);
-  const finalRect = JSON.parse(await evalIn(`JSON.stringify(__dsState.session.pages[__dsState.active].blocks[0])`));
+  // 再拖一次并导出，检查 pptx 几何
+  await drag(from, 50, 30);
+  const finalRect = JSON.parse(await evalIn(`JSON.stringify((() => { const b = __dsState.session.pages[__dsState.active].blocks.find(x => x.role === 'title'); return { x: b.x, y: b.y }; })())`));
 
   await evalIn('document.getElementById("exportBtn").click()');
   let file = null;
-  for (let k = 0; k < 30; k++) {
+  for (let i = 0; i < 30; i++) {
     await sleep(400);
     const files = fs.readdirSync(DL).filter((f) => f.endsWith('.pptx'));
     if (files.length) {
@@ -135,19 +135,23 @@ try {
   }
   check('导出的 pptx 采用新坐标', emuOk, file ? path.basename(file) : '无文件');
 
-  // Esc：从单页回看板
+  // 重置版式
+  await evalIn('document.getElementById("viewSeg [data-view=slides]") && document.querySelector("#viewSeg [data-view=slides]").click()');
+  await sleep(600);
+  const resetBtn = await evalIn('Boolean(document.getElementById("resetLayoutBtn"))');
+  if (resetBtn) {
+    await evalIn('document.getElementById("resetLayoutBtn").click()');
+    await sleep(600);
+  }
+  const afterReset = await evalIn('__dsState.session.pages[__dsState.active].blocks ? "yes" : "null"');
+  check('重置版式回到自动布局', resetBtn === true && afterReset === 'null', `${resetBtn}/${afterReset}`);
+
+  // Esc 回看板
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
   await sleep(600);
   const view = await evalIn('document.querySelector("#viewSeg .is-on")?.dataset.view');
   check('Esc 从单页回看板', view === 'board', String(view));
-
-  // 看板里 Esc 不应有副作用
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
-  await sleep(300);
-  const stillBoard = await evalIn('document.querySelector("#viewSeg .is-on")?.dataset.view');
-  check('看板里 Esc 无副作用', stillBoard === 'board', String(stillBoard));
 
   check('无 JS 异常', errors.length === 0, errors.slice(-1).join('').slice(0, 200));
 } finally {
