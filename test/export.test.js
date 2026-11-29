@@ -93,13 +93,21 @@ await checkAsync('备注写进 notesSlide', async () => {
   assert.match(parsed.slides[4].notes || '', /收尾留提问时间/, '第 5 页备注缺失');
 });
 
-await checkAsync('图片占位以"空框 + 说明"进文件', async () => {
-  const deck = demoDeck();
-  const { pptx } = await buildPresentation(deck, PptxGenJS);
-  const buf = await pptx.write({ outputType: 'nodebuffer' });
-  const parsed = await readPptxBuffer(buf);
-  const page4 = parsed.slides[3];
-  assert.match(page4.paragraphs.map((p) => p.text).join(' '), /歼-35A 横版/);
+const TINY_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+await checkAsync('有图时导出真图片；没图时不导出空框', async () => {
+  const withImg = demoDeck();
+  withImg.pages[3].media[0].src = TINY_PNG;
+  const a = await buildPresentation(withImg, PptxGenJS);
+  const bufA = await a.pptx.write({ outputType: 'nodebuffer' });
+  assert.ok(bufA.toString('latin1').includes('ppt/media/'), '没有把图片写进 pptx');
+
+  const noImg = demoDeck();
+  const b = await buildPresentation(noImg, PptxGenJS);
+  const bufB = await b.pptx.write({ outputType: 'nodebuffer' });
+  const parsed = await readPptxBuffer(bufB);
+  assert.doesNotMatch(parsed.slides[3].paragraphs.map((p) => p.text).join(' '), /歼-35A 横版/);
 });
 
 await checkAsync('几何与 layouts.js 一致（坐标 + 字号）', async () => {

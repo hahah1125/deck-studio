@@ -16,6 +16,23 @@ export function localRoute(text, { pageCount = 0, activeIndex = 0 } = {}) {
   const pageMatch = /第\s*(\d+)\s*页/.exec(t);
   const page = pageMatch ? Math.min(Math.max(1, Number(pageMatch[1])), Math.max(1, pageCount)) : activeIndex + 1;
 
+  // 输入主题 → 直接建稿（不先问模型、不先搜资料）
+  const isGreeting = /^(你好|您好|hi|hello|在吗|嗨)[!！。\s]*$/i.test(t);
+  const isQuestion = /[?？]|^(怎么|为什么|为何|什么|如何|哪|是否|能不能|可不可以)/.test(t) || /(什么|怎么|如何|为什么|多少|哪些)/.test(t);
+  const isEdit = /(改|换|删|插|加|调|重写|补|拆|合并|移动|放大|缩小|导出|保存|撤销|确认|取消|找|搜|配|导入|上传|选|打开|查看|讲讲|说说|看看|检查|想想)/.test(t);
+  const explicitMake = /(做|生成|写|来|出|创建).{0,8}(一份|一个|个|份|套)?\s*(ppt|幻灯片|演示|汇报|稿)/i.test(t);
+  const topicLike = t.length >= 4 && t.length <= 40 && !isGreeting && !isQuestion && !isEdit && !/https?:/i.test(t);
+  if (explicitMake || topicLike) {
+    const topic = t
+      .replace(/^(帮我|请|麻烦|给我)?\s*(做|生成|写|来|出|创建)?\s*(一份|一个|个|份|套)?\s*(关于)?\s*/i, '')
+      .replace(/(的)?\s*(ppt|幻灯片|演示|汇报|稿)$/i, '')
+      .trim() || t;
+    return {
+      actions: [{ type: 'create_deck', topic, pages: 8 }],
+      reply: `好，我按「${topic}」出 8 页：先给大纲，再逐页写正文。`,
+    };
+  }
+
   // 图片：给直链就抓；明确"导入/上传"才打开本地选择器；"找图/搜图/配图"交给工具（search_images）
   const urlMatch = /(https?:\/\/[^\s"'）)]+)/.exec(t);
   const imgWord = /(图|图片|照片|配图)/.test(t);

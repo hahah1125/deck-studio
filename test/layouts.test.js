@@ -78,15 +78,18 @@ check('两栏块水平不重叠', () => {
   assert.ok(cols[0].x + cols[0].w <= cols[1].x + 0.001, '两栏重叠');
 });
 
-check('图文布局里图位与文字不重叠', () => {
+check('图文布局：有图时图不与文字重叠', () => {
+  const withImg = { ...page, media: [{ src: 'data:image/png;base64,AAAA', caption: 'x', ratio: '16:9' }] };
   for (const l of ['left-image', 'right-image']) {
-    const r = deriveBlocks({ ...page, layoutHint: l }, 'biz');
+    const r = deriveBlocks({ ...withImg, layoutHint: l }, 'biz');
     const img = r.blocks.find((b) => b.kind === 'image');
     const body = r.blocks.find((b) => b.role === 'bullets');
+    assert.ok(img && body, `${l} 缺图或正文`);
     const overlap = img.x < body.x + body.w && body.x < img.x + img.w;
     assert.ok(!overlap, `${l} 图与文重叠`);
   }
 });
+
 
 check('估算行数随长度增长', () => {
   const w = 600;

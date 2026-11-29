@@ -139,25 +139,7 @@ export async function buildPresentation(deck, PptxGenJS) {
           });
           continue;
         }
-        slide.addShape(pptx.ShapeType.rect, {
-          x: b.x,
-          y: b.y,
-          w: b.w,
-          h: b.h,
-          fill: { color: 'F2F2F2' },
-          line: { color: 'BFBFBF', width: 1, dashType: 'dash' },
-        });
-        slide.addText(b.caption || '图片占位', {
-          x: b.x,
-          y: b.y + b.h / 2 - 0.22,
-          w: b.w,
-          h: 0.44,
-          align: 'center',
-          valign: 'middle',
-          fontSize: 12,
-          color: '808080',
-          margin: 0,
-        });
+        // 没有图就不往 pptx 里放空框
         continue;
       }
 

@@ -25,7 +25,7 @@ function roleText(page, role) {
 export function renderSlideHTML(page, theme = 'biz', opts = {}) {
   const { scale = 1, interactive = false } = opts;
   const { bg, fg, muted, accent } = deriveBlocks(page, theme);
-  const blocks = getBlocks(page, theme);
+  const blocks = getBlocks(page, theme, { placeholder: Boolean(interactive) });
   const color = (k) => (k === 'accent' ? accent : k === 'muted' ? muted : fg);
   const mediaSrc = page.media && page.media[0] && page.media[0].src;
 
@@ -57,6 +57,7 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
             <img src="${esc(mediaSrc)}" alt="${esc(b.caption)}"${tip} style="width:100%;height:100%;object-fit:${fit};display:block" />
           </div>`;
         }
+        if (!interactive) return '';
         return `<div class="blk-image" data-block-id="${b.id}"${f} style="${box}background:rgba(128,128,128,.10);border:2px dashed rgba(128,128,128,.45);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:${muted};font-size:14px;line-height:1.5">🖼 ${esc(b.caption)}</div>`;
       }
 

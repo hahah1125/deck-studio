@@ -45,13 +45,25 @@ check('SVG 没有 NaN 坐标', () => {
   assert.ok(!/NaN/.test(svg), '出现了 NaN');
 });
 
-check('图位渲染成说明文字', () => {
+check('有图时渲染成图片，不留空框', () => {
+  const svg = renderPageSVG(
+    {
+      ...page,
+      layoutHint: 'left-image',
+      media: [{ src: 'data:image/png;base64,iVBORw0KGgo=', caption: '歼-35A 横版', ratio: '16:9' }],
+    },
+    'biz'
+  );
+  assert.match(svg, /<image/);
+  assert.doesNotMatch(svg, /stroke-dasharray/);
+});
+
+check('没图时不画空图框', () => {
   const svg = renderPageSVG(
     { ...page, layoutHint: 'left-image', media: [{ caption: '歼-35A 横版', ratio: '16:9' }] },
     'biz'
   );
-  assert.match(svg, /歼-35A 横版/);
-  assert.match(svg, /stroke-dasharray/);
+  assert.doesNotMatch(svg, /stroke-dasharray/);
 });
 
 check('wrapText 按宽度折行（中文）', () => {

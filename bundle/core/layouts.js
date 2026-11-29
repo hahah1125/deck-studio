@@ -94,9 +94,12 @@ export function roleText(page, role) {
   return '';
 }
 
-export function deriveBlocks(page, themeName = 'biz') {
+export function deriveBlocks(page, themeName = 'biz', opts = {}) {
   const t = themeOf(themeName);
-  const layout = LAYOUTS.includes(page.layoutHint) ? page.layoutHint : 'text-only';
+  const rawLayout = LAYOUTS.includes(page.layoutHint) ? page.layoutHint : 'text-only';
+  const hasMedia = Array.isArray(page.media) && page.media.some((m) => m && m.src);
+  // 没有图：编辑器里留可点击图位（placeholder），看板/缩略图/导出回退成文字版式
+  const layout = !hasMedia && (rawLayout === 'left-image' || rawLayout === 'right-image') && !opts.placeholder ? 'text-only' : rawLayout;
   const blocks = [];
   const padX = 0.9;
   const contentW = SLIDE.widthIn - padX * 2; // 11.533
@@ -148,8 +151,8 @@ export function deriveBlocks(page, themeName = 'biz') {
   const centerY = (contentH) => bodyTop + Math.max(0, (bodyH - contentH) / 2);
 
   if (layout === 'text-only') {
-    const size = fitBulletsSize(page.bullets || [], contentW, bodyH - 0.05, 18, 1.58, 12);
-    const lh = 1.58;
+    const lh = 1.7;
+    const size = fitBulletsSize(page.bullets || [], contentW, bodyH - 0.05, 20, lh, 12);
     const estH = Math.min(bodyH, estimateBulletsHeightIn(page.bullets || [], contentW, size, lh));
     blocks.push(
       text('bullets', { x: padX, y: centerY(estH), w: contentW, h: Math.max(estH, 0.6) }, { sizePt: size, lineHeight: lh, bullet: true, contentIn: estimateBulletsHeightIn(page.bullets || [], contentW, size, lh) })

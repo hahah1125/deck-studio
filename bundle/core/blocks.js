@@ -39,7 +39,7 @@ function pickGeometry(b) {
 
 /** 把自动布局"冻结"成 block 列表（移动/缩放前调用一次） */
 export function materialize(page, theme) {
-  return deriveBlocks(page, theme).blocks.map((b) => ({
+  return deriveBlocks(page, theme, opts).blocks.map((b) => ({
     id: blockId(),
     kind: b.kind,
     role: b.role,
@@ -62,7 +62,7 @@ export function materialize(page, theme) {
 }
 
 /** 页面当前生效的 blocks：有就用，没有就现算 */
-export function getBlocks(page, theme) {
+export function getBlocks(page, theme, opts = {}) {
   if (Array.isArray(page.blocks) && page.blocks.length) return page.blocks;
   return deriveBlocks(page, theme).blocks.map((b, i) => ({ id: `auto_${i}`, ...b }));
 }

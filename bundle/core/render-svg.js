@@ -118,12 +118,7 @@ export function renderPageSVG(page, themeName = 'biz') {
             <image href="${esc(src)}" x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" preserveAspectRatio="${par}"/>
           </g>`;
         }
-        return `<g>
-          <rect x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" rx="12" fill="#808080" fill-opacity="0.10"
-            stroke="#808080" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 6"/>
-          <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"
-            font-family="'Microsoft YaHei', sans-serif" font-size="14" fill="${theme.muted}">🖼 ${esc(b.caption || '图片占位')}</text>
-        </g>`;
+        return '';
       }
       return textSvg(b, page, theme);
     })

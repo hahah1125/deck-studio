@@ -64,6 +64,19 @@ check('只有明确"导入/上传"才打开本地选择器', () => {
   assert.deepEqual(out.actions, [{ type: 'pick_image' }]);
 });
 
+check('输入主题直接建稿（不走模型）', () => {
+  const out = r('中航工业旋转爆震发动机');
+  assert.equal(out.actions[0].type, 'create_deck');
+  assert.equal(out.actions[0].topic, '中航工业旋转爆震发动机');
+  assert.equal(out.actions[0].pages, 8);
+});
+
+check('"做一份关于 AI 的 PPT"也能建稿', () => {
+  const out = r('做一份关于 AI 营销的 PPT');
+  assert.equal(out.actions[0].type, 'create_deck');
+  assert.match(out.actions[0].topic, /AI/);
+});
+
 check('闲聊 / 提问不接管', () => {
   assert.equal(r('这页讲什么'), null);
   assert.equal(r('帮我想想整体结构'), null);
