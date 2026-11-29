@@ -1,8 +1,11 @@
 // 持久化：索引 + 每份文档分键。走平台适配层，Anna 里就是 anna.storage。
+// 一份稿 = 一个工程目录：文件树存在 ds.project.<id>.v1。
 import { getPlatform } from './platform.js';
+import { filesFromSession, sessionFromFiles } from '../core/project.js';
 
 const LIB_KEY = 'ds.library.v1';
-const deckKey = (id) => `ds.deck.${id}.v1`;
+const projectKey = (id) => `ds.project.${id}.v1`;
+const legacyDeckKey = (id) => `ds.deck.${id}.v1`;
 
 /** 序列化：只存事实（不含撤销栈），history 截断到 80 条 */
 export function serialize(session) {
@@ -23,7 +26,14 @@ export async function loadLibrary() {
 export async function loadDeck(id) {
   const p = getPlatform();
   try {
-    const data = await p.storage.get(deckKey(id));
+    const project = await p.storage.get(projectKey(id));
+    if (project && project.files) return sessionFromFiles(project.files, { id });
+  } catch {
+    /* 落到旧格式 */
+  }
+  // 兼容旧版整块 JSON
+  try {
+    const data = await p.storage.get(legacyDeckKey(id));
     if (!data || !data.pages) return null;
     return { ...data, undoStack: [], redoStack: [], history: data.history || [] };
   } catch {
@@ -31,10 +41,11 @@ export async function loadDeck(id) {
   }
 }
 
-export async function saveDeck(session) {
+export async function saveDeck(session, { exports = [] } = {}) {
   const p = getPlatform();
+  const files = filesFromSession(session, { exports });
   try {
-    await p.storage.set(deckKey(session.id), serialize(session));
+    await p.storage.set(projectKey(session.id), { id: session.id, files, updatedAt: Date.now() });
   } catch {
     return;
   }
@@ -58,10 +69,12 @@ export async function saveDeck(session) {
 
 export async function removeDeck(id) {
   const p = getPlatform();
-  try {
-    await p.storage.remove(deckKey(id));
-  } catch {
-    /* 忽略 */
+  for (const key of [projectKey(id), legacyDeckKey(id)]) {
+    try {
+      await p.storage.remove(key);
+    } catch {
+      /* 忽略 */
+    }
   }
   const lib = (await loadLibrary()).filter((d) => d.id !== id);
   try {

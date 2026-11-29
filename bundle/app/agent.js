@@ -3,6 +3,7 @@
 import { applyOp, snapshot, inspect } from '../core/session.js';
 import { revisePage } from './pipeline.js';
 import { parseJSON } from './prompts.js';
+import { filesFromSession, fileTree } from '../core/project.js';
 
 const short = (v, n = 160) => JSON.stringify(v).slice(0, n);
 
@@ -111,6 +112,46 @@ export const AGENT_TOOLS = {
     run: ({ session, args }) => {
       applyOp(session, { type: 'set_theme', theme: args.theme }, { actor: 'agent' });
       return { theme: args.theme };
+    },
+  },
+  list_files: {
+    desc: '列出工程目录里的文件',
+    args: '{}',
+    run: ({ session }) => {
+      const flat = [];
+      for (const n of fileTree(filesFromSession(session))) {
+        if (n.folder) n.children.forEach((c) => flat.push(c.path));
+        else flat.push(n.path);
+      }
+      return { files: flat };
+    },
+  },
+  read_file: {
+    desc: '读一个工程文件（pages/*.json、deck.json、outline.md）',
+    args: '{"path":"pages/01-封面.pg_xxx.page.json"}',
+    run: ({ session, args }) => {
+      const f = filesFromSession(session)[args.path];
+      if (!f) throw new Error(`文件不存在: ${args.path}`);
+      if (f.kind === 'binary') return { path: args.path, kind: 'binary', size: f.data.length };
+      return { path: args.path, kind: f.kind, content: f.content };
+    },
+  },
+  write_page_file: {
+    desc: '按文件写一页（覆盖 title/lead/bullets/notes）',
+    args: '{"path":"pages/…page.json","content":{"title":"…","lead":"…","bullets":["…"],"notes":"…"}}',
+    run: ({ session, args }) => {
+      const f = filesFromSession(session)[args.path];
+      if (!f || f.kind !== 'json' || !args.path.startsWith('pages/')) throw new Error(`不是页文件: ${args.path}`);
+      const pageIndex = session.pages.findIndex((p) => p.id === f.content.id);
+      if (pageIndex < 0) throw new Error(`第 ${pageIndex + 1} 页不存在`);
+      const c = args.content || {};
+      applyOp(
+        session,
+        { type: 'fill_page', pageIndex, lead: c.lead, bullets: c.bullets || [], notes: c.notes || '' },
+        { actor: 'agent' }
+      );
+      if (c.title) applyOp(session, { type: 'update_block', pageIndex, block: 'title', value: c.title }, { actor: 'agent' });
+      return { path: args.path, updated: true };
     },
   },
   validate: {

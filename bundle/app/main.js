@@ -4,7 +4,7 @@ import { createSession, applyOp, undo, redo, snapshot } from '../core/session.js
 import { renderSlideHTML } from '../core/render-html.js';
 import { readPptxBuffer, toPages } from '../core/pptx.js';
 import { paintBoard, beginEdit } from './board.js';
-import { paintOutline, paintThumbs, paintWorkspaces, paintProjects, paintExports } from './rail.js';
+import { paintOutline, paintThumbs, paintWorkspaces, paintProjects, paintFiles } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken, revisePage } from './pipeline.js';
 import { downloadPresentation } from './export.js';
@@ -16,6 +16,7 @@ import { localRoute } from './router.js';
 import { runAgentLoop } from './agent.js';
 import { esc } from './util.js';
 import { LIMITS } from '../core/schema.js';
+import { filesFromSession, fileTree, projectSize } from '../core/project.js';
 
 /* ---------- 演示数据（首次启动用） ---------- */
 const DEMO = [
@@ -92,6 +93,7 @@ const state = {
   workspaces: [],
   activeWs: null,
   exports: [],
+  files: {},
   client: createClient(platform),
 };
 
@@ -126,6 +128,7 @@ async function boot() {
   state.activeWs = params.get('ws') || prefs.activeWs || state.workspaces[0].id;
   if (!state.workspaces.some((w) => w.id === state.activeWs)) state.activeWs = state.workspaces[0].id;
   ensureDeckInWorkspace(state.session.id);
+  state.files = filesFromSession(state.session, { exports: state.exports });
 }
 
 /** 把稿子挂到当前工作区（并从其它工作区摘掉） */
@@ -158,14 +161,22 @@ function persist() {
   else lib.unshift(entry);
   state.library = lib;
   ensureDeckInWorkspace(s.id);
-  saveDeck(s).catch(() => {});
+  state.files = filesFromSession(s, { exports: state.exports });
+  const size = projectSize(state.files);
+  if (size > 220_000 && !state.warnedSize) {
+    state.warnedSize = true;
+    chatNote(`工程已 ${Math.round(size / 1024)}KB，接近 Anna 单值 256KB 上限；建议少放图或降低图片质量。`, {
+      persist: false,
+    });
+  }
+  saveDeck(s, { exports: state.exports }).catch(() => {});
 }
 
 /* ---------- 外壳 ---------- */
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.21</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.22</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -195,12 +206,12 @@ app.innerHTML = `
         <ul id="wsList" class="ws-list"></ul>
       </section>
       <section class="proj-wrap">
-        <h2><span class="label">文件</span><button id="addProjBtn" class="rail-add" title="新建演示稿">＋</button></h2>
+        <h2><span class="label">工程</span><button id="addProjBtn" class="rail-add" title="新建工程">＋</button></h2>
         <ul id="projList" class="proj-list tree"></ul>
       </section>
-      <section class="proj-wrap exports-wrap">
-        <h2><span class="label">导出</span></h2>
-        <ul id="exportList" class="proj-list tree"></ul>
+      <section class="proj-wrap files-wrap">
+        <h2><span class="label">文件</span></h2>
+        <ul id="fileList" class="file-list tree"></ul>
       </section>
       <section class="outline-wrap">
         <h2><span class="label">大纲</span> <span class="count">${state.session.pages.length} 页</span></h2>
@@ -403,8 +414,8 @@ function render() {
       .join('');
   }
 
-  const exportEl = document.getElementById('exportList');
-  if (exportEl) paintExports(exportEl, state.exports);
+  const fileEl = document.getElementById('fileList');
+  if (fileEl) paintFiles(fileEl, fileTree(state.files), state.session.pages[state.active]?.id);
   const wsEl = document.getElementById('wsList');
   if (wsEl) paintWorkspaces(wsEl, state.workspaces, state.activeWs);
   const projEl = document.getElementById('projList');
@@ -563,6 +574,40 @@ document.getElementById('projList').addEventListener('click', (e) => {
   if (row) switchDeck(row.dataset.id);
 });
 
+document.getElementById('fileList').addEventListener('click', (e) => {
+  const row = e.target.closest('.filerow');
+  if (!row) return;
+  const path = row.dataset.path;
+  if (path.startsWith('pages/')) {
+    const pid = state.files[path]?.content?.id;
+    const idx = state.session.pages.findIndex((p) => p.id === pid);
+    if (idx >= 0) actions.select(idx);
+    return;
+  }
+  if (path.startsWith('assets/')) {
+    const pid = state.files[path]?.page;
+    const idx = state.session.pages.findIndex((p) => p.id === pid);
+    if (idx >= 0) {
+      actions.select(idx);
+      chatNote(`这张图挂在第 ${idx + 1} 页。`, { persist: false });
+    }
+    return;
+  }
+  if (path === 'outline.md') {
+    chatNote('outline.md 是按页面自动生成的结构大纲（只读）。', { persist: false });
+    return;
+  }
+  if (path === 'deck.json') {
+    chatNote(`工程元信息：${state.session.title} · ${state.session.theme} · ${state.session.pages.length} 页。`, {
+      persist: false,
+    });
+    return;
+  }
+  if (path.startsWith('exports/')) {
+    chatNote(`导出产物：${path.replace('exports/', '')}`, { persist: false });
+  }
+});
+
 document.getElementById('addWsBtn').addEventListener('click', () => {
   // 不用原生 prompt：在某些沙箱/无头环境里它会卡住页面
   const list = document.getElementById('wsList');
@@ -718,7 +763,8 @@ document.getElementById('exportBtn').addEventListener('click', async () => {
     const out = await downloadPresentation(snapshot(state.session), window.PptxGenJS, platform);
     note.textContent = `已导出：${out.filename}`;
     state.exports = await addExport(out.filename);
-    paintExports(document.getElementById('exportList'), state.exports);
+    persist();
+    render();
   } catch (e) {
     note.textContent = `导出失败：${e.message}`;
   }

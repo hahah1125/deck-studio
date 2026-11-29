@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.0.22 — 2026-11-29
+
+### 架构补全：工程 = 一个目录，目录里是文件
+- 新增 `bundle/core/project.js`：会话 ⇄ 工程文件的双向映射
+  ```
+  deck.json                 元信息（标题 / 主题 / 页序 / 版本）
+  outline.md                结构大纲（派生，只读）
+  pages/01-封面.<id>.page.json   每页内容
+  assets/<pageId>.jpg       图片（从 data URI 拆成独立文件）
+  exports/<name>.pptx       导出产物（记录归档）
+  ```
+- 存储改为按工程存（`ds.project.<id>.v1` 里是文件 map）；旧的整块 deck JSON 仍可读入（迁移）
+- 左栏改成：**工作区 → 工程 → 文件树（可滚动）→ 大纲**
+  - 点页文件 → 跳到那一页；点图片 → 跳到挂着它的页；点 deck.json / outline.md / exports/* → 说明
+- 导出成功后 `exports/<文件>` 出现在工程里；工程体积估算，超过 220KB 提示接近 Anna 256KB 上限
+- 工作 agent 新增**文件级工具**：`list_files` / `read_file` / `write_page_file`（agent 可以像读工程一样逐文件读写）
+
+### 测试
+- 新增 `test/project.test.js`（6 项）：会话⇄文件往返、页序以 deck.json 为准、文件树分组、体积、页文件校验
+- agent 13 项（含文件工具）；e2e-layout 14 项（文件树 + 导出后 exports/ 出现）
+
+### 还没做
+- 导入 pptx 仍**不抽取图片**（assets/ 只在应用内选图时产生）
+- 没有"文件编辑器"（点 .page.json 不能直接改原始 JSON，编辑走看板/agent）
+- 没有真实文件系统：文件存在应用存储里，导出的 .pptx 是唯一落到用户磁盘的产物
+- 文件名/删除等文件操作还没有
+
 ## v0.0.21 — 2026-11-29
 
 ### 布局重构（VSCode / DSH 风格）

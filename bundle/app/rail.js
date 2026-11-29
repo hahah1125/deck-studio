@@ -111,18 +111,25 @@ export function paintProjects(el, decks, activeId) {
     .join('');
 }
 
-/** 导出过的文件（只显示，不可点开） */
-export function paintExports(el, list) {
-  if (!list.length) {
-    el.innerHTML = '<li class="proj-empty">还没有导出的文件</li>';
-    return;
-  }
-  el.innerHTML = list
-    .map(
-      (e) => `<li class="export-row" title="${esc(new Date(e.at).toLocaleString())}">
-        <span class="picon">⇩</span>
-        <span class="pname">${esc(e.name)}</span>
-      </li>`
-    )
+/** 工程文件树：deck.json / outline.md / pages/ / assets/ / exports/ */
+export function paintFiles(el, tree, activePid) {
+  const row = (n) => {
+    const isPage = n.path.startsWith('pages/');
+    const active = isPage && n.file?.content?.id === activePid;
+    const icon = n.kind === 'binary' ? '🖼' : n.kind === 'export' ? '⇩' : '▤';
+    const label = n.label || n.path.split('/').pop();
+    const count = isPage ? (n.file?.content?.bullets || []).length : '';
+    return `<li class="filerow${active ? ' is-active' : ''}" data-path="${esc(n.path)}" title="${esc(n.path)}">
+      <span class="picon">${icon}</span>
+      <span class="pname">${esc(label)}</span>
+      ${count !== '' ? `<span class="pcount">${count}</span>` : ''}
+    </li>`;
+  };
+
+  el.innerHTML = tree
+    .map((node) => {
+      if (!node.folder) return row(node);
+      return `<li class="tree-folder"><span class="ticon">▾</span>${esc(node.path)}/</li>` + node.children.map(row).join('');
+    })
     .join('');
 }

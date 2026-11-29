@@ -214,14 +214,14 @@ main {
 /* 工作区 / 项目（仿 DSH 左栏） */
 .rail .ws-wrap, .rail .proj-wrap { padding: 8px 10px 4px; border-bottom: 1px solid var(--line); }
 .rail .ws-list, .rail .proj-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.rail .wsrow, .rail .projrow, .rail .export-row {
+.rail .wsrow, .rail .projrow, .rail .export-row, .rail .filerow {
   display: flex; align-items: center; gap: 6px; cursor: pointer;
   padding: 5px 7px; border-radius: 7px; font-size: 12.5px; color: var(--muted);
 }
-.rail .wsrow:hover, .rail .projrow:hover, .rail .export-row:hover { background: rgba(255, 255, 255, 0.04); color: var(--fg); }
+.rail .wsrow:hover, .rail .projrow:hover, .rail .export-row:hover, .rail .filerow:hover { background: rgba(255, 255, 255, 0.04); color: var(--fg); }
 .rail .wsrow.is-active { background: rgba(255, 158, 108, 0.12); color: var(--fg); }
 .rail .projrow.is-active { background: rgba(255, 158, 108, 0.08); color: var(--fg); }
-.rail .wsname, .rail .pname, .rail .export-row .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail .wsname, .rail .pname, .rail .export-row .pname, .rail .filerow .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rail .wscount, .rail .pcount { font-size: 11px; opacity: 0.55; }
 .rail .proj-empty { padding: 4px 7px; font-size: 12px; color: var(--muted); opacity: 0.7; }
 .rail-add {
@@ -287,6 +287,18 @@ main {
 .exports-wrap { max-height: 132px; display: flex; flex-direction: column; }
 .exports-wrap .proj-list { overflow-y: auto; }
 .export-row { opacity: 0.8; cursor: default; }
+
+/* 工程文件树 */
+.files-wrap { max-height: 240px; display: flex; flex-direction: column; }
+.files-wrap .file-list { overflow-y: auto; }
+.file-list .tree-folder {
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px 6px 2px; font-size: 11px; color: var(--dim); letter-spacing: 0.02em;
+}
+.file-list .tree-folder .ticon { font-size: 9px; opacity: 0.7; }
+.filerow { font-size: 12px; padding-left: 14px; }
+.filerow.is-active { background: rgba(255, 158, 108, 0.1); color: var(--fg); }
+.filerow .picon { width: 14px; text-align: center; color: var(--dim); font-size: 10px; }
 
 .empty-state {
   height: 100%; display: flex; flex-direction: column;

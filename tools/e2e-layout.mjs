@@ -78,7 +78,7 @@ try {
   let L = await layout();
   check('三栏都在（左栏/中栏/右栏）', Boolean(L.rail && L.stage && L.side), JSON.stringify({ rail: L.rail?.w, stage: L.stage?.w, side: L.side?.w }));
   check('左栏有文件树', Boolean(L.projList) && (await evalIn('document.querySelectorAll("#projList .projrow").length')) >= 1);
-  check('左栏有导出列表', Boolean(L.exportList));
+  check('左栏有工程文件（deck.json / outline.md / pages）', (await evalIn('document.querySelectorAll("#fileList .filerow").length')) >= 3);
   check('右栏有页面缩略图', Boolean(L.thumbs) && L.thumbs.w > 100, JSON.stringify(L.thumbs));
   check('右栏有对话', Boolean(L.chat) && L.chat.h > 60, JSON.stringify({ h: L.chat?.h }));
 
@@ -99,11 +99,11 @@ try {
   check('1024 宽中栏仍然比右栏宽', L.stage.w > L.side.w, JSON.stringify({ stage: L.stage.w, side: L.side.w }));
   check('1024 宽输入框仍居中贴底', Math.abs(L.composer.x + L.composer.w / 2 - (L.stage.x + L.stage.w / 2)) < 24, JSON.stringify(L.composer));
 
-  // 导出后左栏出现文件
+  // 导出后工程里出现 exports/ 下的文件
   await evalIn('document.getElementById("exportBtn").click()');
   await sleep(2500);
-  const exportRows = await evalIn('document.querySelectorAll("#exportList .export-row").length');
-  check('导出后左栏文件树出现文件', exportRows >= 1, String(exportRows));
+  const exportRows = await evalIn('document.querySelectorAll("#fileList .filerow[data-path^=\\"exports/\\"]").length');
+  check('导出后文件树出现 exports/ 文件', exportRows >= 1, String(exportRows));
 
   check('无 JS 异常', errors.length === 0, errors.slice(-1).join('').slice(0, 160));
 } finally {

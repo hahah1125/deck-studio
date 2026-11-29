@@ -163,5 +163,29 @@ await checkAsync('循环：步数上限生效', async () => {
   assert.match(r.summary, /步数上限/);
 });
 
+await checkAsync('文件工具：list_files / read_file / write_page_file', async () => {
+  const s = deckOf(2);
+  const files = AGENT_TOOLS.list_files.run({ session: s }).files;
+  assert.ok(files.includes('deck.json'));
+  assert.ok(files.includes('outline.md'));
+  const pagePath = files.find((p) => p.startsWith('pages/'));
+  assert.ok(pagePath, '应有 pages/ 文件');
+
+  const read = AGENT_TOOLS.read_file.run({ session: s, args: { path: pagePath } });
+  assert.equal(read.kind, 'json');
+  assert.equal(read.content.title, '第1页');
+
+  AGENT_TOOLS.write_page_file.run({
+    session: s,
+    args: { path: pagePath, content: { title: '文件写入', lead: 'L', bullets: ['x'], notes: 'n' } },
+  });
+  const p0 = snapshot(s).pages[0];
+  assert.equal(p0.title, '文件写入');
+  assert.deepEqual(p0.bullets, ['x']);
+  assert.equal(p0.notes, 'n');
+
+  assert.throws(() => AGENT_TOOLS.read_file.run({ session: s, args: { path: 'nope.md' } }), /不存在/);
+});
+
 console.log(`\n${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);
