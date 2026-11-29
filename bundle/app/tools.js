@@ -208,6 +208,14 @@ export const TOOL_DEFS = [
   {
     type: 'function',
     function: {
+      name: 'review_page',
+      description: '视觉自检：把某页渲染成截图交给多模态模型，检查溢出/重叠/空白',
+      parameters: { type: 'object', properties: { page: { type: 'integer' } }, required: ['page'] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'done',
       description: '任务完成，给出总结',
       parameters: { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'] },
@@ -366,6 +374,14 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
     if (!args.topic) throw new Error('缺少 topic');
     onCreateDeck?.(String(args.topic), Number(args.pages) || 8);
     return `已开始新建《${args.topic}》`;
+  }
+
+  if (name === 'review_page') {
+    const p = deck.pages[page - 1];
+    if (!p) throw new Error(`第 ${page} 页不存在（共 ${total} 页）`);
+    const { reviewPage } = await import('./vision.js');
+    const r = await reviewPage({ client, page: p, theme: session.theme });
+    return JSON.stringify({ page, ok: r.ok, issues: r.issues });
   }
 
   if (name === 'done') {

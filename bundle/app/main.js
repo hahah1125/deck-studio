@@ -15,6 +15,7 @@ import { chatOnce } from './chat.js';
 import { chatWithTools } from './chat-tools.js';
 import { localRoute } from './router.js';
 import { runAgentLoop } from './agent.js';
+import { reviewPage } from './vision.js';
 import { esc } from './util.js';
 import { LIMITS } from '../core/schema.js';
 import { filesFromSession, fileTree, projectSize } from '../core/project.js';
@@ -192,7 +193,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.39</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.40</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -607,6 +608,7 @@ function renderSlides(deck) {
             .join('')}
         </div>
         <button class="ghost" id="notesBtn" title="编辑演讲备注">备注</button>
+        <button class="ghost" id="visionBtn" title="让多模态模型看这一页有没有溢出/重叠">视觉检查</button>
         <span class="pt-label">块</span>
         <button class="ghost" id="addTextBlockBtn" title="加一个文本框">＋文本</button>
         <button class="ghost" id="addImageBlockBtn" title="加一个图片框">＋图片</button>
@@ -675,6 +677,9 @@ function renderSlides(deck) {
   const clearImg = boardWrap.querySelector('#clearImgBtn');
   if (clearImg) clearImg.onclick = () => actions.updateBlock(state.active, 'media', []);
 
+  const visionBtn = boardWrap.querySelector('#visionBtn');
+  if (visionBtn) visionBtn.onclick = () => reviewCurrentPage();
+
   const resetBtn = boardWrap.querySelector('#resetLayoutBtn');
   if (resetBtn) resetBtn.onclick = () => resetBlocks();
 
@@ -732,6 +737,24 @@ function deleteSelectedBlock() {
     chatNote('已删除选中的块（Ctrl+Z 可撤销）。', { persist: false });
   } catch (e) {
     chatNote(`删除失败：${e.message}`, { persist: false });
+  }
+}
+
+/** 视觉自检某一页（多模态模型看截图） */
+async function reviewCurrentPage(index = state.active, { quiet = false } = {}) {
+  const page = snapshot(state.session).pages[index];
+  if (!page) return null;
+  const note = chatNote('正在看这一页…', { persist: false });
+  try {
+    const r = await reviewPage({ client: state.client, page, theme: state.session.theme });
+    note.remove();
+    if (r.issues && r.issues.length) chatNote(`视觉检查（第 ${index + 1} 页）：${r.issues.join('；')}`);
+    else if (!quiet) chatNote(`视觉检查（第 ${index + 1} 页）：没发现明显问题。`);
+    return r;
+  } catch (e) {
+    note.remove();
+    if (!quiet) chatNote(`视觉检查失败：${e.message}`, { persist: false });
+    return null;
   }
 }
 
@@ -1618,6 +1641,8 @@ function cancelActiveEdit() {
 
 /** 工作 agent：多步任务（整份 / 逐页 / 批量） */
 async function runAgentGoal(goal) {
+  const compact = (p) => JSON.stringify({ t: p.title, l: p.lead, b: p.bullets, n: p.notes, h: p.layoutHint, k: p.blocks || null });
+  const before = state.session.pages.map(compact);
   pushMsg('assistant', `收到：「${goal}」。我一步一步做，每步都报给你。`);
   state.busy = true;
   beginTransaction(state.session, 'agent 多步任务');
@@ -1677,6 +1702,12 @@ async function runAgentGoal(goal) {
         ? `共执行 ${toolSteps} 步（${txn.count} 处改动），Ctrl+Z 一次全部撤销。`
         : `共执行 ${toolSteps} 步；可 Ctrl+Z 撤销。`
     );
+
+    // 视觉自检：看一眼改动过的第一页（只报问题，不打扰）
+    const changed = state.session.pages
+      .map((p, i) => (before[i] !== compact(p) ? i : -1))
+      .filter((i) => i >= 0);
+    if (changed.length) await reviewCurrentPage(changed[0], { quiet: true }).catch(() => null);
   } catch (e) {
     pushMsg('assistant', `执行失败：${e.message}`);
   } finally {
@@ -1964,7 +1995,8 @@ globalThis.__dsScreenshot = async (i = state.active) => {
   const page = snapshot(state.session).pages[i];
   return page ? pageToDataURL(page, state.session.theme) : null;
 };
-globalThis.__dsAgent = (goal, maxSteps = 8) => runAgentGoal(goal, maxSteps);
+globalThis.__dsAgent = (goal, maxSteps = 12) => runAgentGoal(goal, maxSteps);
+globalThis.__dsVision = (i = state.active) => reviewCurrentPage(i);
 render();
 
 state.client.health().then((h) => {
