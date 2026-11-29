@@ -24,7 +24,7 @@ export const AGENT_TOOLS = {
     args: '{"page":3}',
     run: ({ session, args }) => {
       const p = snapshot(session).pages[args.page - 1];
-      if (!p) throw new Error(`页不存在: ${args.page}`);
+      if (!p) throw new Error(`第 ${args.page} 页不存在（共 ${session.pages.length} 页）`);
       return { page: args.page, title: p.title, lead: p.lead, bullets: p.bullets, notes: p.notes, layout: p.layoutHint };
     },
   },
@@ -40,6 +40,9 @@ export const AGENT_TOOLS = {
     desc: '直接写入一页正文',
     args: '{"page":2,"lead":"…","bullets":["…"],"notes":"…"}',
     run: ({ session, args }) => {
+      if (!session.pages[args.page - 1]) {
+        throw new Error(`第 ${args.page} 页不存在（共 ${session.pages.length} 页）`);
+      }
       applyOp(
         session,
         {
@@ -167,6 +170,7 @@ export function normalizeStep(text) {
 export async function runAgentLoop({ client, session, goal, maxSteps = 8, onEvent }) {
   const steps = [];
   let summary = '';
+  let stopReason = 'max_steps';
 
   for (let i = 0; i < maxSteps; i += 1) {
     const deck = { ...snapshot(session), active: 0 };
@@ -176,19 +180,25 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 8, onEven
       res = await client.complete({ messages: prompt.messages, maxTokens: prompt.maxTokens });
     } catch (e) {
       steps.push({ index: i, error: `模型调用失败：${e.message}` });
+      summary = `模型调用失败：${e.message}`;
+      stopReason = 'model_error';
+      onEvent?.({ type: 'error', message: summary });
       break;
     }
 
     const step = normalizeStep(res.text);
     if (!step) {
       steps.push({ index: i, error: '模型没有给出合法 JSON' });
-      onEvent?.({ type: 'error', message: '模型没有给出合法 JSON' });
+      summary = '模型输出不合法（不是 JSON），已停止，稿子没有改动。';
+      stopReason = 'bad_json';
+      onEvent?.({ type: 'error', message: summary });
       break;
     }
     onEvent?.({ type: 'thought', index: i, thought: step.thought, tool: step.tool });
 
     if (step.tool === 'done') {
       summary = step.args?.summary || '完成。';
+      stopReason = 'done';
       steps.push({ index: i, done: true, thought: step.thought, summary });
       onEvent?.({ type: 'done', summary });
       break;
@@ -197,7 +207,9 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 8, onEven
     const tool = AGENT_TOOLS[step.tool];
     if (!tool) {
       steps.push({ index: i, thought: step.thought, tool: step.tool, error: `未知工具 ${step.tool}` });
-      onEvent?.({ type: 'error', message: `未知工具 ${step.tool}` });
+      summary = `模型要用的工具「${step.tool}」不存在，已停止。`;
+      stopReason = 'unknown_tool';
+      onEvent?.({ type: 'error', message: summary });
       break;
     }
 
@@ -207,10 +219,17 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 8, onEven
       onEvent?.({ type: 'tool', index: i, tool: step.tool, args: step.args, result });
     } catch (e) {
       steps.push({ index: i, thought: step.thought, tool: step.tool, error: e.message });
-      onEvent?.({ type: 'error', message: `${step.tool} 失败：${e.message}` });
+      summary = `「${step.tool}」失败：${e.message}`;
+      stopReason = 'tool_error';
+      onEvent?.({ type: 'error', message: summary });
       break;
+    }
+
+    if (i === maxSteps - 1) {
+      summary = `达到步数上限（${maxSteps} 步），先停在这里。`;
+      stopReason = 'max_steps';
     }
   }
 
-  return { steps, summary: summary || (steps.length ? '达到步数上限，先停在这里。' : '没有执行任何步骤。') };
+  return { steps, summary: summary || '没有执行任何步骤。', stopReason };
 }

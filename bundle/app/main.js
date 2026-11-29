@@ -162,7 +162,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.17</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.18</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -619,6 +619,10 @@ document.getElementById('exportBtn').addEventListener('click', async () => {
   }
   if (!window.PptxGenJS) {
     chatNote('导出库没加载（vendor/pptxgen.bundle.js）。');
+    return;
+  }
+  if (!state.session.pages.length) {
+    chatNote('这份稿还没有页，先让 agent 生成或加一页再导出。');
     return;
   }
   const note = chatNote('正在打包 pptx…');

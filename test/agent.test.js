@@ -114,6 +114,8 @@ await checkAsync('循环：坏 JSON 立刻停止', async () => {
   const r = await runAgentLoop({ client: fakeClient(['不是 JSON']), session: s, goal: 'x' });
   assert.match(r.steps[0].error, /JSON/);
   assert.equal(r.steps.length, 1);
+  assert.equal(r.stopReason, 'bad_json');
+  assert.match(r.summary, /不合法/);
 });
 
 await checkAsync('循环：未知工具停止且不改稿', async () => {
@@ -125,7 +127,32 @@ await checkAsync('循环：未知工具停止且不改稿', async () => {
     goal: 'x',
   });
   assert.match(r.steps[0].error, /未知工具/);
+  assert.equal(r.stopReason, 'unknown_tool');
+  assert.match(r.summary, /不存在/);
   assert.equal(JSON.stringify(snapshot(s).pages), before);
+});
+
+await checkAsync('循环：工具报错给真实原因', async () => {
+  const s = deckOf(2);
+  const r = await runAgentLoop({
+    client: fakeClient([{ thought: 'x', tool: 'write_page', args: { page: 99, lead: 'x' } }]),
+    session: s,
+    goal: 'x',
+  });
+  assert.equal(r.stopReason, 'tool_error');
+  assert.match(r.summary, /页不存在/);
+});
+
+await checkAsync('循环：模型调用失败给真实原因', async () => {
+  const s = deckOf(2);
+  const client = {
+    async complete() {
+      throw new Error('boom');
+    },
+  };
+  const r = await runAgentLoop({ client, session: s, goal: 'x' });
+  assert.equal(r.stopReason, 'model_error');
+  assert.match(r.summary, /boom/);
 });
 
 await checkAsync('循环：步数上限生效', async () => {
