@@ -1,6 +1,6 @@
 // Deck Studio bundle：看板 / 幻灯片两种视图；所有写操作走 core 的 applyOp。
 // 平台差异收敛在 platform.js（llm / storage / files / window）。
-import { createSession, applyOp, undo, redo, snapshot, beginTransaction, commitTransaction } from '../core/session.js';
+import { createSession, applyOp, undo, redo, snapshot, beginTransaction, commitTransaction, saveVersion, restoreVersion } from '../core/session.js';
 import { renderSlideHTML } from '../core/render-html.js';
 import { readPptxBuffer, toPages } from '../core/pptx.js';
 import { paintBoard, beginEdit } from './board.js';
@@ -192,7 +192,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.35</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.36</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -211,11 +211,21 @@ app.innerHTML = `
         <button data-mode="step">一步步来</button>
       </div>
       <button class="ghost" id="undoBtn" title="撤销 Ctrl+Z">撤销</button>
+      <button class="ghost" id="versionsBtn" title="保存版本 / 回滚">版本</button>
       <button class="ghost" id="importBtn" title="导入 .pptx（只导文字）">导入</button>
       <button class="ghost" id="assetsBtn" title="导入图片素材（可多选）">图片</button>
       <button class="ghost" id="exportBtn">导出 .pptx</button>
     </div>
   </header>
+
+  <div class="versions-pop" id="versionsPop" hidden>
+    <div class="vp-head">
+      <span>版本快照</span>
+      <button class="ghost" id="saveVersionBtn">保存当前版本</button>
+    </div>
+    <ul id="versionList" class="vp-list"></ul>
+    <p class="vp-hint">每次保存会在工程里生成 versions/*.json；最多保留 5 个。</p>
+  </div>
   <main>
     <aside class="rail">
       <div class="rail-head"><button id="railBtn" class="rail-toggle" title="收起 / 展开左栏">⟨</button></div>
@@ -830,6 +840,66 @@ document.getElementById('modeSeg').addEventListener('click', (e) => {
   render();
 });
 document.getElementById('undoBtn').addEventListener('click', () => actions.doUndo());
+
+/* ---------- 版本快照 ---------- */
+function renderVersions() {
+  const list = document.getElementById('versionList');
+  if (!list) return;
+  const vs = state.session.versions || [];
+  list.innerHTML = vs.length
+    ? vs
+        .map(
+          (v) => `<li>
+        <span class="vp-time">${new Date(v.ts).toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+        <span class="vp-meta">${v.pages.length} 页 · ${esc(v.label || '版本')}</span>
+        <button class="ghost" data-restore="${v.id}">恢复</button>
+      </li>`
+        )
+        .join('')
+    : '<li class="vp-empty">还没有保存点。点「保存当前版本」存一份。</li>';
+}
+
+function toggleVersions(force) {
+  const pop = document.getElementById('versionsPop');
+  if (!pop) return;
+  const show = force === undefined ? pop.hidden : force;
+  pop.hidden = !show;
+  if (show) renderVersions();
+}
+
+document.getElementById('versionsBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleVersions();
+});
+
+document.getElementById('saveVersionBtn').addEventListener('click', () => {
+  const v = saveVersion(state.session, '手动保存');
+  persist();
+  render();
+  renderVersions();
+  chatNote(`已保存版本：${v.pages.length} 页（工程里生成 ${Object.keys(state.files).find((p) => p.startsWith('versions/')) || 'versions/…'}）。`);
+});
+
+document.getElementById('versionList').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-restore]');
+  if (!btn) return;
+  try {
+    restoreVersion(state.session, btn.dataset.restore);
+    persist();
+    render();
+    toggleVersions(false);
+    chatNote('已恢复到该版本（Ctrl+Z 可撤销）。');
+  } catch (err) {
+    chatNote(`恢复失败：${err.message}`, { persist: false });
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const pop = document.getElementById('versionsPop');
+  if (!pop || pop.hidden) return;
+  if (pop.contains(e.target) || e.target.closest('#versionsBtn')) return;
+  pop.hidden = true;
+});
 document.getElementById('railBtn').addEventListener('click', () => {
   state.railCollapsed = !state.railCollapsed;
   savePrefs();
@@ -1305,6 +1375,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape') {
+    const pop = document.getElementById('versionsPop');
+    if (pop && !pop.hidden) {
+      e.preventDefault();
+      pop.hidden = true;
+      return;
+    }
     if (state.chatOpen) {
       e.preventDefault();
       closeChat();

@@ -28,6 +28,17 @@ export function outlineText(session) {
 export function filesFromSession(session, { exports = [] } = {}) {
   const files = {};
   const pageOrder = [];
+  // 版本快照：versions/<序号>-<id>.json（可读、可回滚）
+  (session.versions || []).forEach((v, i) => {
+    files[`versions/${String(i + 1).padStart(2, '0')}-${v.id}.json`] = {
+      kind: 'json',
+      versionId: v.id,
+      label: v.label,
+      ts: v.ts,
+      content: v,
+    };
+  });
+
 
   // 未分配的素材（素材库）：assets/<id>.<ext>，不带 page
   for (const a of session.assets || []) {
@@ -105,9 +116,13 @@ export function sessionFromFiles(files, { id, title } = {}) {
 
   const pages = [];
   const assets = [];
+  const versions = [];
   for (const [path, f] of Object.entries(files)) {
     if (f.kind === 'binary' && !f.page && f.assetId) {
       assets.push({ id: f.assetId, mime: f.mime, data: f.data, caption: f.caption || '', ...(f.source ? { source: f.source } : {}) });
+    } else if (f.kind === 'json' && path.startsWith('versions/')) {
+      const v = f.content;
+      if (v && Array.isArray(v.pages)) versions.push({ ...v, id: v.id || f.versionId || path });
     }
   }
   for (const pid of order) {
@@ -144,6 +159,7 @@ export function sessionFromFiles(files, { id, title } = {}) {
     theme: deck.theme || 'biz',
     pages,
     assets,
+    versions: versions.sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 5),
     brief: {},
     seq: 0,
     createdAt: deck.createdAt || Date.now(),
@@ -170,7 +186,7 @@ export function fileTree(files) {
   const roots = [];
   const folders = new Map();
   const sorted = Object.keys(files).sort((a, b) => {
-    const rank = (p) => (p === 'deck.json' ? 0 : p === 'outline.md' ? 1 : p.startsWith('pages/') ? 2 : p.startsWith('assets/') ? 3 : 4);
+    const rank = (p) => (p === 'deck.json' ? 0 : p === 'outline.md' ? 1 : p.startsWith('pages/') ? 2 : p.startsWith('assets/') ? 3 : p.startsWith('versions/') ? 5 : 4);
     return rank(a) - rank(b) || a.localeCompare(b);
   });
 
@@ -193,6 +209,9 @@ export function fileTree(files) {
     } else if (head === 'assets') {
       const net = f.source ? ' · 网络图' : '';
       node.label = `${f.caption || rest.join('/')}  ·  ${Math.round((f.data || '').length / 1024)}KB${net}`;
+    } else if (head === 'versions') {
+      const when = f.ts ? new Date(f.ts).toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      node.label = `${f.label || '版本'} · ${when}`;
     } else if (head === 'exports') {
       node.label = `${rest.join('/')}`;
     }

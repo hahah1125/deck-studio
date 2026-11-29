@@ -34,6 +34,7 @@ export function createSession({ title = '未命名演示稿', brief = {} } = {})
     undoStack: [],
     redoStack: [],
     history: [],
+    versions: [],
   };
 }
 
@@ -101,6 +102,25 @@ function applyInternal(session, op) {
       const before = session.title;
       session.title = validateTitle(op.title);
       return { inverse: { type: 'set_title', title: before }, diff: { type: 'set_title', before, after: session.title } };
+    }
+
+    case 'restore_version': {
+      const v = op.version;
+      if (!v || !Array.isArray(v.pages)) throw new DeckError('invalid_arg', '版本数据不完整');
+      const before = { title: session.title, theme: session.theme, pages: clonePagesData(session.pages) };
+      applyVersion(session, v);
+      return {
+        inverse: { type: '_restore_state', ...before },
+        diff: { type: 'restore_version', versionId: v.id, label: v.label },
+      };
+    }
+
+    case '_restore_state': {
+      const before = { title: session.title, theme: session.theme, pages: clonePagesData(session.pages) };
+      session.title = op.title;
+      session.theme = op.theme;
+      session.pages = clonePagesData(op.pages);
+      return { inverse: { type: '_restore_state', ...before }, diff: { type: 'restore_state' } };
     }
 
     case 'set_blocks': {
@@ -256,6 +276,66 @@ function applyInternal(session, op) {
 }
 
 /** 作用一个操作；成功返回 diff，失败抛 DeckError 且状态不变。 */
+/* ---------- 版本快照（手动保存点） ---------- */
+const clonePagesData = (pages) => pages.map((p) => JSON.parse(JSON.stringify(p)));
+
+export function saveVersion(session, label = '手动保存') {
+  const v = {
+    id: newId('v'),
+    ts: Date.now(),
+    label,
+    title: session.title,
+    theme: session.theme,
+    pages: session.pages.map((p) => ({
+      id: p.id,
+      title: p.title,
+      lead: p.lead,
+      bullets: [...p.bullets],
+      notes: p.notes,
+      layoutHint: p.layoutHint,
+      blocks: p.blocks ? JSON.parse(JSON.stringify(p.blocks)) : null,
+    })),
+  };
+  session.versions = [v, ...(session.versions || [])].slice(0, 5);
+  return v;
+}
+
+function applyVersion(session, v) {
+  const byId = new Map(session.pages.map((p) => [p.id, p]));
+  session.title = v.title;
+  session.theme = v.theme;
+  session.pages = v.pages.map((sp) => {
+    const cur = byId.get(sp.id);
+    if (cur) {
+      return {
+        ...cur,
+        title: sp.title,
+        lead: sp.lead,
+        bullets: [...sp.bullets],
+        notes: sp.notes,
+        layoutHint: sp.layoutHint,
+        ...(sp.blocks ? { blocks: JSON.parse(JSON.stringify(sp.blocks)) } : { blocks: null }),
+      };
+    }
+    const p = newPage({
+      title: sp.title,
+      lead: sp.lead,
+      bullets: sp.bullets,
+      notes: sp.notes,
+      layoutHint: sp.layoutHint,
+    });
+    p.id = sp.id;
+    if (sp.blocks) p.blocks = JSON.parse(JSON.stringify(sp.blocks));
+    return p;
+  });
+}
+
+export function restoreVersion(session, versionId, meta = {}) {
+  const v = (session.versions || []).find((x) => x.id === versionId);
+  if (!v) throw new DeckError('not_found', '版本不存在');
+  return applyOp(session, { type: 'restore_version', version: v }, meta);
+}
+
 /** 作用一个操作；成功返回 diff，失败抛 DeckError 且状态不变。
  *  meta.actor 记录"谁改的"（user / agent），用于像 git 一样追溯。
  *  在事务里（beginTransaction 之后）不直接进 undoStack，而是攒到事务里合并成一条。 */
