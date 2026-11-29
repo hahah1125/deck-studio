@@ -11,6 +11,7 @@ import {
   validateLayoutHint,
   isFilled,
 } from './schema.js';
+import { deriveBlocks, estimateTextHeightIn, estimateBulletsHeightIn, roleText } from './layouts.js';
 
 let seqCounter = 0;
 export function newId(prefix = 'p') {
@@ -295,13 +296,36 @@ export function snapshot(session) {
   };
 }
 
-/** 校验整份文档，返回问题列表（不抛错）。 */
+/** 校验整份文档，返回问题列表（不抛错）。包含版式溢出检测。 */
 export function inspect(session) {
   const issues = [];
   session.pages.forEach((p, i) => {
     if (!p.title) issues.push({ pageIndex: i, level: 'error', code: 'missing_title', message: '缺少标题' });
     if (!isFilled(p)) issues.push({ pageIndex: i, level: 'warn', code: 'empty_page', message: '这一页还没有内容' });
     if (!p.notes) issues.push({ pageIndex: i, level: 'info', code: 'missing_notes', message: '没有演讲备注' });
+
+    if (!isFilled(p)) return;
+    const geo = deriveBlocks(p, session.theme);
+    for (const b of geo.blocks) {
+      if (b.kind !== 'text') continue;
+      const items = b.items || (b.role === 'bullets' ? p.bullets || [] : []);
+      const need =
+        b.contentIn ??
+        (items.length
+          ? estimateBulletsHeightIn(items, b.w, b.sizePt, b.lineHeight)
+          : estimateTextHeightIn(roleText(p, b.role), b.w, b.sizePt, b.lineHeight));
+      if (need > b.h + 0.12) {
+        issues.push({
+          pageIndex: i,
+          level: 'warn',
+          code: 'overflow',
+          block: b.role,
+          message: `第 ${i + 1} 页的「${b.role}」放不下（需要 ${need.toFixed(1)} 英寸，框高 ${b.h.toFixed(1)}）`,
+          needIn: Number(need.toFixed(2)),
+          boxIn: Number(b.h.toFixed(2)),
+        });
+      }
+    }
   });
   return issues;
 }

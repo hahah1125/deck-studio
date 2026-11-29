@@ -2,6 +2,7 @@
 // 这里是 agent 唯一能写的入口——它拿不到 session 内部结构，只能调这些。
 import { DeckError, LIMITS } from '../bundle/core/schema.js';
 import { readPptxFile, readPptxBuffer, toPages } from '../bundle/core/pptx.js';
+import { renderPageSVG } from '../bundle/core/render-svg.js';
 
 // 工具调用一律标记为 agent 的改动，方便与用户手改区分
 const applyAs = (session, op) => applyOp(session, op, { actor: 'agent' });
@@ -341,6 +342,30 @@ export const TOOLS = [
       const session = store.get(args.sessionId);
       const { diff, seq } = applyAs(session, { type: 'set_theme', theme: args.theme });
       return { ok: true, seq, diff };
+    },
+  },
+
+  {
+    name: 'deck_screenshot',
+    description:
+      '把某一页渲染成 SVG（矢量，含文字与坐标），用来核对版式是否溢出错位。需要位图时由窗口用 Canvas 导出 PNG。',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, pageIndex: pageIndexSchema },
+      required: ['sessionId', 'pageIndex'],
+    },
+    handler(store, args) {
+      const session = store.get(args.sessionId);
+      const deck = snapshot(session);
+      const page = deck.pages[args.pageIndex];
+      if (!page) throw new DeckError('not_found', `页不存在: ${args.pageIndex}`);
+      return {
+        ok: true,
+        pageIndex: args.pageIndex,
+        width: 1280,
+        height: 720,
+        svg: renderPageSVG(page, deck.theme),
+      };
     },
   },
 

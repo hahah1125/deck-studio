@@ -8,6 +8,7 @@ import { renderOutline, renderThumbs } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken, revisePage } from './pipeline.js';
 import { downloadPresentation } from './export.js';
+import { pageToDataURL } from './canvas-render.js';
 import { detectPlatform } from './platform.js';
 import { loadLibrary, loadDeck, saveDeck } from './storage.js';
 import { esc } from './util.js';
@@ -121,7 +122,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.11</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.12</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -248,6 +249,22 @@ const actions = {
       render();
     } catch (e) {
       chatNote(`换主题失败：${e.message}`);
+    }
+  },
+  downloadPng(i) {
+    const page = snapshot(state.session).pages[i];
+    if (!page) return;
+    try {
+      const url = pageToDataURL(page, state.session.theme);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `slide-${String(i + 1).padStart(2, '0')}.png`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      chatNote(`已导出第 ${i + 1} 页 PNG（1280×720）。`);
+    } catch (e) {
+      chatNote(`导出 PNG 失败：${e.message}`);
     }
   },
 };
@@ -595,6 +612,10 @@ chatLog().innerHTML =
 
 wireComposer();
 platform.onIntent(handleIntent);
+globalThis.__dsScreenshot = (i = state.active) => {
+  const page = snapshot(state.session).pages[i];
+  return page ? pageToDataURL(page, state.session.theme) : null;
+};
 render();
 
 state.client.health().then((h) => {

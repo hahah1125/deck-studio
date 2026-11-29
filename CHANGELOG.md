@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.0.12 — 2026-11-29
+
+### 新增（M4 闭环：让 agent/用户都能"看"）
+- `bundle/core/render-svg.js`：页面 → **SVG**（纯字符串，浏览器/Node 通用），带中文折行与避头尾
+- `bundle/app/canvas-render.js`：页面 → **Canvas PNG**（1280×720），卡片上的「⇩」一键导出
+- `deck_screenshot` 工具（第 18 个）：返回单页 SVG，供 agent 核对版式
+- `inspect()` 增加**溢出检测**：`deriveBlocks` 带出未截断的内容高度，超出框高报 `overflow`
+- 测试：render 7 / tool-screenshot 3 / e2e-png 9
+
+### 修复
+- 图位块的内容高度用错宽度（`contentW` → 文本列宽）
+- 开头引号被折到下一行（避头尾规则补 ASCII 引号）
+- 开发服务器加 `Cache-Control: no-store`，避免改完 JS 仍加载旧模块
+
+### 证据
+- [docs/screenshots/canvas-png.png](docs/screenshots/canvas-png.png)：Canvas 导出的封面页
+
 ## v0.0.11 — 2026-11-29
 
 ### 新增

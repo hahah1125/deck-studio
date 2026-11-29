@@ -30,6 +30,7 @@ export function cardHTML(page, index, active) {
       <span class="card-no">${String(index + 1).padStart(2, '0')}</span>
       <span class="card-layout">${LAYOUT_LABEL[page.layoutHint] || page.layoutHint}</span>
       <span class="card-acts">
+        <button data-act="png" title="导出这一页 PNG">⇩</button>
         <button data-act="dup" title="复制这一页">⧉</button>
         <button data-act="del" title="删除这一页">✕</button>
       </span>
@@ -54,6 +55,7 @@ export function mountBoard(el, deck, active, actions) {
       const idx = Number(card.dataset.index);
       if (act.dataset.act === 'dup') actions.duplicate(idx);
       else if (act.dataset.act === 'del') actions.remove(idx);
+      else if (act.dataset.act === 'png') actions.downloadPng(idx);
       return;
     }
     if (el.querySelector('[contenteditable="true"]')) return;

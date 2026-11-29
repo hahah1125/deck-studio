@@ -29,7 +29,10 @@ function serveStatic(req, res) {
   if (!file.startsWith(root)) return res.writeHead(403).end('forbidden');
   fs.readFile(file, (err, buf) => {
     if (err) return res.writeHead(404).end('not found');
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
+      'Cache-Control': 'no-store',
+    });
     res.end(buf);
   });
 }

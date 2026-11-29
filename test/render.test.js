@@ -1,0 +1,81 @@
+// 渲染与自检：SVG 输出、折行、溢出检测。
+import assert from 'node:assert/strict';
+import { createSession, applyOp, inspect } from '../bundle/core/session.js';
+import { renderPageSVG, wrapText } from '../bundle/core/render-svg.js';
+
+let pass = 0;
+let fail = 0;
+const check = (name, fn) => {
+  try {
+    fn();
+    pass += 1;
+    console.log(`✓ ${name}`);
+  } catch (e) {
+    fail += 1;
+    console.log(`✗ ${name}\n   ${e.message}`);
+  }
+};
+
+const page = {
+  layoutHint: 'text-only',
+  title: '一页看懂',
+  lead: '规模创纪录，但变化在"体系"',
+  bullets: ['参展企业 1200+ 家', '静态展示 12 万㎡', '首设无人系统展区'],
+  media: [],
+  notes: '',
+};
+
+check('SVG 尺寸与背景正确', () => {
+  const svg = renderPageSVG(page, 'biz');
+  assert.match(svg, /width="1279\.\d+"/);
+  assert.match(svg, /height="720"/);
+  assert.match(svg, /fill="#0f1b33"/);
+});
+
+check('SVG 含标题与要点文字', () => {
+  const svg = renderPageSVG(page, 'biz');
+  assert.match(svg, /一页看懂/);
+  assert.match(svg, /参展企业 1200\+ 家/);
+});
+
+check('SVG 没有 NaN 坐标', () => {
+  const svg = renderPageSVG(page, 'biz');
+  assert.ok(!/NaN/.test(svg), '出现了 NaN');
+});
+
+check('图位渲染成说明文字', () => {
+  const svg = renderPageSVG(
+    { ...page, layoutHint: 'left-image', media: [{ caption: '歼-35A 横版', ratio: '16:9' }] },
+    'biz'
+  );
+  assert.match(svg, /歼-35A 横版/);
+  assert.match(svg, /stroke-dasharray/);
+});
+
+check('wrapText 按宽度折行（中文）', () => {
+  const lines = wrapText('这是一段很长很长的中文文字用来测试折行是否正确', 100, 20);
+  assert.ok(lines.length > 1, `应折成多行，实际 ${lines.length}`);
+  assert.ok(lines.every((l) => [...l].length * 20 <= 120), '每行宽度超限');
+});
+
+check('wrapText 尊重换行符', () => {
+  const lines = wrapText('第一行\n第二行', 500, 20);
+  assert.deepEqual(lines, ['第一行', '第二行']);
+});
+
+check('溢出检测：塞超长要点会报 overflow', () => {
+  const s = createSession({ title: 't' });
+  applyOp(s, { type: 'set_outline', pages: [{ title: 'A' }] });
+  applyOp(s, { type: 'fill_page', pageIndex: 0, bullets: ['短', '短', '短'] });
+  assert.ok(!inspect(s).some((i) => i.code === 'overflow'), '正常内容不该报溢出');
+
+  // 绕过校验直接塞超长内容，验证检测器本身有效
+  s.pages[0].bullets = Array.from({ length: 20 }, () => '很长的要点'.repeat(10));
+  const issues = inspect(s);
+  const ov = issues.find((i) => i.code === 'overflow');
+  assert.ok(ov, `应报 overflow，实际 ${JSON.stringify(issues)}`);
+  assert.equal(ov.pageIndex, 0);
+});
+
+console.log(`\n${pass}/${pass + fail} passed`);
+process.exit(fail ? 1 : 0);

@@ -64,6 +64,7 @@ function text(role, box, opts) {
     letterSpacing: opts.letterSpacing || 0,
     bullet: opts.bullet || false,
     items: opts.items || null,
+    contentIn: opts.contentIn || null,
   };
 }
 
@@ -99,9 +100,9 @@ export function deriveBlocks(page, themeName = 'biz') {
     const top = Math.max(1.2, (SLIDE.heightIn - total) / 2 - 0.15);
 
     blocks.push({ kind: 'rule', x: padX, y: Math.max(0.8, top - 0.45), w: 0.82, h: 0.07, color: 'rule' });
-    blocks.push(text('title', { x: padX, y: top, w: titleW, h: titleH + 0.12 }, { sizePt: titleSize, weight: 700, lineHeight: 1.14 }));
+    blocks.push(text('title', { x: padX, y: top, w: titleW, h: titleH + 0.12 }, { sizePt: titleSize, weight: 700, lineHeight: 1.14, contentIn: estimateTextHeightIn(page.title || '', titleW, titleSize, 1.14) }));
     if (page.lead) {
-      blocks.push(text('lead', { x: padX, y: top + titleH + gap, w: contentW - 1.2, h: leadH + 0.1 }, { sizePt: leadSize, color: 'muted', lineHeight: 1.5 }));
+      blocks.push(text('lead', { x: padX, y: top + titleH + gap, w: contentW - 1.2, h: leadH + 0.1 }, { sizePt: leadSize, color: 'muted', lineHeight: 1.5, contentIn: estimateTextHeightIn(page.lead || '', contentW - 1.2, leadSize, 1.5) }));
     }
     return { widthIn: SLIDE.widthIn, heightIn: SLIDE.heightIn, ...t, blocks };
   }
@@ -126,7 +127,7 @@ export function deriveBlocks(page, themeName = 'biz') {
     const lh = 1.58;
     const estH = Math.min(bodyH, estimateBulletsHeightIn(page.bullets || [], contentW, size, lh));
     blocks.push(
-      text('bullets', { x: padX, y: centerY(estH), w: contentW, h: Math.max(estH, 0.6) }, { sizePt: size, lineHeight: lh, bullet: true })
+      text('bullets', { x: padX, y: centerY(estH), w: contentW, h: Math.max(estH, 0.6) }, { sizePt: size, lineHeight: lh, bullet: true, contentIn: estimateBulletsHeightIn(page.bullets || [], contentW, size, lh) })
     );
     return { widthIn: SLIDE.widthIn, heightIn: SLIDE.heightIn, ...t, blocks };
   }
@@ -139,9 +140,9 @@ export function deriveBlocks(page, themeName = 'biz') {
     const hL = estimateBulletsHeightIn(left, colW, size, lh);
     const hR = estimateBulletsHeightIn(right, colW, size, lh);
     const top = centerY(Math.max(hL, hR));
-    blocks.push(text('col-bullets', { x: padX, y: top, w: colW, h: Math.max(hL, 0.6) }, { sizePt: size, lineHeight: lh, bullet: true, items: left }));
+    blocks.push(text('col-bullets', { x: padX, y: top, w: colW, h: Math.max(hL, 0.6) }, { sizePt: size, lineHeight: lh, bullet: true, items: left, contentIn: hL }));
     blocks.push(
-      text('col-bullets', { x: padX + colW + 0.6, y: top, w: colW, h: Math.max(hR, 0.6) }, { sizePt: size, lineHeight: lh, bullet: true, items: right })
+      text('col-bullets', { x: padX + colW + 0.6, y: top, w: colW, h: Math.max(hR, 0.6) }, { sizePt: size, lineHeight: lh, bullet: true, items: right, contentIn: hR })
     );
     return { widthIn: SLIDE.widthIn, heightIn: SLIDE.heightIn, ...t, blocks };
   }
@@ -160,7 +161,7 @@ export function deriveBlocks(page, themeName = 'biz') {
   const groupH = Math.max(hB, imageH);
   const top = centerY(groupH);
 
-  blocks.push(text('bullets', { x: textX, y: top, w: textW, h: Math.max(hB, 0.6) }, { sizePt: size, lineHeight: lh, bullet: true }));
+  blocks.push(text('bullets', { x: textX, y: top, w: textW, h: Math.max(hB, 0.6) }, { sizePt: size, lineHeight: lh, bullet: true, contentIn: hB }));
   blocks.push({
     kind: 'image',
     x: imageX,
