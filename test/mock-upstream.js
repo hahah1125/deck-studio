@@ -52,6 +52,24 @@ const server = http.createServer((req, res) => {
     if (badJson > 0) {
       badJson -= 1;
       content = '这不是 JSON';
+    } else if (system.includes('工作 agent')) {
+      // 工作 agent：按已执行的步数返回脚本化步骤
+      const step = (payload.messages || []).filter((m) => m.role === 'assistant').length;
+      const script = [
+        { thought: '先看当前稿', tool: 'get_state', args: {} },
+        {
+          thought: '给第 1 页补上内容',
+          tool: 'write_page',
+          args: {
+            page: 1,
+            lead: 'MOCK agent 结论',
+            bullets: ['MOCK agent 要点一', 'MOCK agent 要点二'],
+            notes: 'MOCK agent 备注',
+          },
+        },
+        { thought: '收尾', tool: 'done', args: { summary: '已给第 1 页补上内容。' } },
+      ];
+      content = JSON.stringify(script[Math.min(step, script.length - 1)]);
     } else if (isChat) {
       const pageMatch = /第\s*(\d+)\s*页/.exec(userText);
       if (pageMatch) {

@@ -13,6 +13,7 @@ import { detectPlatform } from './platform.js';
 import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat, loadWorkspaces, saveWorkspaces } from './storage.js';
 import { chatOnce } from './chat.js';
 import { localRoute } from './router.js';
+import { runAgentLoop } from './agent.js';
 import { esc } from './util.js';
 
 /* ---------- 演示数据（首次启动用） ---------- */
@@ -157,7 +158,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.15</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.16</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -694,6 +695,38 @@ function cancelActiveEdit() {
   editing.classList.remove('editing');
 }
 
+/** 工作 agent：多步任务（整份 / 逐页 / 批量） */
+async function runAgentGoal(goal) {
+  pushMsg('assistant', `收到：「${goal}」。我一步一步做，每步都报给你。`);
+  state.busy = true;
+  try {
+    const result = await runAgentLoop({
+      client: state.client,
+      session: state.session,
+      goal,
+      maxSteps: 8,
+      onEvent: (e) => {
+        if (e.type === 'thought') {
+          chatNote(`第 ${e.index + 1} 步：${e.thought || e.tool}`, { persist: false });
+        } else if (e.type === 'tool') {
+          chatNote(`　→ ${e.tool}：${JSON.stringify(e.result).slice(0, 120)}`, { persist: false });
+        } else if (e.type === 'error') {
+          chatNote(`　× ${e.message}`, { persist: false });
+        }
+      },
+    });
+    pushMsg('assistant', result.summary);
+    const toolSteps = result.steps.filter((s) => s.tool).length;
+    chatNote(`共执行 ${toolSteps} 步；每一步都可 Ctrl+Z 撤销。`);
+  } catch (e) {
+    pushMsg('assistant', `执行失败：${e.message}`);
+  } finally {
+    state.busy = false;
+    persist();
+    render();
+  }
+}
+
 /* ---------- 对话输入 ---------- */
 function wireComposer() {
   const input = document.getElementById('input');
@@ -735,6 +768,12 @@ async function handleUserText(text) {
     } finally {
       state.busy = false;
     }
+    return;
+  }
+
+  // 多步任务交给工作 agent（整份/逐页/批量这类）
+  if (/整份|全部|每页|逐页|整体|批量|从头/.test(text)) {
+    await runAgentGoal(text);
     return;
   }
 
@@ -869,6 +908,7 @@ globalThis.__dsScreenshot = (i = state.active) => {
   const page = snapshot(state.session).pages[i];
   return page ? pageToDataURL(page, state.session.theme) : null;
 };
+globalThis.__dsAgent = (goal, maxSteps = 8) => runAgentGoal(goal, maxSteps);
 render();
 
 state.client.health().then((h) => {
