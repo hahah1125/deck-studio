@@ -1,6 +1,8 @@
 {
-  "name": "deck-studio",
-  "tagline": "TODO",
-  "description": "TODO",
-  "category": "productivity"
+  "name": "Deck Studio",
+  "slug": "deck-studio",
+  "tagline": "一句话出结构，逐页改内容，导出真 .pptx",
+  "description": "给明天要交稿的人。输入一句话，先出可改的大纲，再逐页写内容；双击就能改字，选中哪块改哪块；三套主题一键换；最后导出能在 WPS / PowerPoint 里继续编辑的 .pptx。也支持导入已有的 .pptx 接着改（只导文字）。",
+  "category": "productivity",
+  "tags": ["ppt", "presentation", "deck", "productivity"]
 }

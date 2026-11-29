@@ -6,7 +6,7 @@ import { readPptxBuffer, toPages } from '../core/pptx.js';
 import { mountBoard } from './board.js';
 import { renderOutline, renderThumbs } from './rail.js';
 import { createClient } from './llm.js';
-import { generateOutline, fillPages, createToken } from './pipeline.js';
+import { generateOutline, fillPages, createToken, revisePage } from './pipeline.js';
 import { downloadPresentation } from './export.js';
 import { detectPlatform } from './platform.js';
 import { loadLibrary, loadDeck, saveDeck } from './storage.js';
@@ -121,7 +121,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.9</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.10</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -488,11 +488,58 @@ function wireComposer() {
   });
 }
 
+/* ---------- 主 agent 的意图入口 ---------- */
+async function handleIntent(payload) {
+  const p = payload || {};
+  if (p.action === 'create_deck' && p.topic) {
+    await startGeneration(String(p.topic));
+    return;
+  }
+  if (p.action === 'edit_page' && Number.isInteger(p.page)) {
+    const idx = p.page - 1;
+    const page = state.session.pages[idx];
+    if (!page) {
+      chatNote(`第 ${p.page} 页不存在（现在有 ${state.session.pages.length} 页）。`);
+      return;
+    }
+    const note = chatNote(`收到：第 ${p.page} 页「${p.instruction || '改一改'}」…`);
+    try {
+      await revisePage({
+        session: state.session,
+        client: state.client,
+        pageIndex: idx,
+        instruction: p.instruction,
+        topic: state.session.title,
+      });
+      state.active = idx;
+      persist();
+      render();
+      note.textContent = `第 ${p.page} 页已按要求改好（可 Ctrl+Z 撤销）。`;
+    } catch (e) {
+      note.textContent = `第 ${p.page} 页改写失败：${e.message}`;
+    }
+    return;
+  }
+  if (p.action === 'restyle' && p.theme) {
+    try {
+      applyOp(state.session, { type: 'set_theme', theme: p.theme }, { actor: 'agent' });
+      persist();
+      render();
+      chatNote(`主题已切换为 ${p.theme}。`);
+    } catch (e) {
+      chatNote(`换主题失败：${e.message}`);
+    }
+    return;
+  }
+  chatNote(`收到未识别的指令：${JSON.stringify(p).slice(0, 80)}`);
+}
+
 /* ---------- 启动 ---------- */
 chatLog().innerHTML =
   '<div class="msg bot">你好，我是 Deck Studio。\n说一句主题，我按 8 页出结构再逐页写；双击卡片上的文字能直接改，Ctrl+Z 撤销。</div>';
 
 wireComposer();
+platform.onIntent(handleIntent);
 render();
 
 state.client.health().then((h) => {

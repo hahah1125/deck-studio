@@ -13,12 +13,13 @@
 
 | 项 | 值 |
 | --- | --- |
-| App name | Deck Studio（待确认） |
+| App name | **Deck Studio** |
 | slug | `deck-studio` |
-| 线上版本 | `0.1.0`（未发布） |
-| git tag | `v0.1.0`（未打） |
-| 开发者 handle | 待回填 |
+| 线上版本 | `0.1.0`（待发布；`anna-app apps publish --dry-run` 已验证到"只差 PAT"） |
+| git tag | `v0.1.0`（发布时打） |
+| 开发者 handle | 待回填（登录后 `anna-app account` 设置） |
 | 平台地址 | 待回填 `https://staging.anna.partners/apps/@<handle>/deck-studio` |
+| 发布清单 | [`docs/release.md`](docs/release.md)：物料、文案、命令、自检 |
 
 ## 交付物
 

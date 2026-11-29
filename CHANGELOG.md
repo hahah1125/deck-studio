@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.0.10 — 2026-11-29
+
+### 新增
+- **意图通道**（Anna 主 agent → 窗口）：`platform.onIntent` 订阅 `entry_payload`
+  - `{ action: "create_deck", topic }` → 起一份新稿
+  - `{ action: "edit_page", page, instruction }` → 只重写那一页（走 ops，可 Ctrl+Z）
+  - `{ action: "restyle", theme }` → 换主题
+  - 本地平台把入口挂到 `window.__dsIntent`，便于开发与测试直接投递
+- `prompts.buildRevisePrompt` + `pipeline.revisePage`：改稿只改单页，带风格锚
+- 本地开发也接了这条通道，`tools/e2e-intent.mjs` 8 项断言
+
+### 发布准备
+- Logo：[`docs/branding/logo-512.png`](docs/branding/logo-512.png)（512×512，平台自动裁 256）
+- 截图：看板 / 幻灯片 / 真模型生成结果
+- 商店文案写进 `app.json`（name/slug/tagline/description/category）
+- 发布清单：[`docs/release.md`](docs/release.md)，含命令、自检、已知限制
+- `anna-app apps publish --dry-run` 已验证到 **"no PAT on disk"**（项目结构、manifest、元数据均合法）
+
+### 测试
+- 单元 61、端到端 47（含 intent 8）
+
 ## v0.0.9 — 2026-11-29
 
 ### 新增

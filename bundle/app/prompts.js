@@ -90,3 +90,25 @@ export function normalizePage(data, layoutHint) {
     notes: data?.notes ? clip(data.notes, PROMPT_LIMITS.notes) : '',
   };
 }
+
+/** 改稿：主 agent 只发意图，窗口用这个提示去改写单页 */
+export function buildRevisePrompt({ page, instruction, topic = '', tone = '克制、具体' }) {
+  const isTwoCol = page.layoutHint === 'two-col';
+  const max = isTwoCol ? PROMPT_LIMITS.bulletsTwoCol : PROMPT_LIMITS.bullets;
+  const system = [
+    '你在改写一页 PPT 的正文。只输出 JSON，不要解释：',
+    '{"lead":string,"bullets":string[],"notes":string}',
+    `约束：lead 是一句话判断（≤${PROMPT_LIMITS.lead}字）；bullets 最多 ${max} 条、每条≤${PROMPT_LIMITS.bullet}字；`,
+    `notes 是演讲备注（≤${PROMPT_LIMITS.notes}字）。`,
+    '保持与整份稿子一致的语气，只改这一页。',
+  ].join('\n');
+
+  const user = [
+    `主题：${topic}`,
+    `当前页：${JSON.stringify({ title: page.title, lead: page.lead, bullets: page.bullets, notes: page.notes })}`,
+    `修改要求：${instruction || '更精炼一些'}`,
+    `语气：${tone}`,
+  ].join('\n');
+
+  return { system, user, maxTokens: 600 };
+}

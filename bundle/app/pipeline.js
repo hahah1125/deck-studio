@@ -3,6 +3,7 @@ import { applyOp, snapshot } from '../core/session.js';
 import {
   buildOutlinePrompt,
   buildPagePrompt,
+  buildRevisePrompt,
   parseJSON,
   normalizeOutline,
   normalizePage,
@@ -87,4 +88,15 @@ export async function fillPages({
   await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, queue.length)) }, worker));
   onEvent?.({ type: 'fill_done', done, failed: failed.length, cancelled: token.cancelled });
   return { done, failed };
+}
+
+/** 单页改写：主 agent 只发意图，窗口用这条路径落地（会进 ops，可撤销） */
+export async function revisePage({ session, client, pageIndex, instruction, topic = '', tone, onEvent }) {
+  const page = snapshot(session).pages[pageIndex];
+  if (!page) throw new Error(`页不存在: ${pageIndex}`);
+  const data = await callJSON(client, buildRevisePrompt({ page, instruction, topic, tone }));
+  const normalized = normalizePage(data, page.layoutHint);
+  applyOp(session, { type: 'fill_page', pageIndex, ...normalized }, { actor: 'agent' });
+  onEvent?.({ type: 'page_revised', pageIndex });
+  return normalized;
 }

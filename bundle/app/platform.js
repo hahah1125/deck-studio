@@ -58,6 +58,13 @@ function localAdapter() {
         document.title = title;
       },
     },
+    onIntent(handler) {
+      // 本地没有主 agent：把入口挂到 window 上，便于开发/测试直接投递意图
+      globalThis.__dsIntent = handler;
+      return () => {
+        delete globalThis.__dsIntent;
+      };
+    },
   };
 }
 
@@ -109,6 +116,14 @@ export function createAnnaAdapter(anna) {
           /* 宿主不支持就算了 */
         }
       },
+    },
+    onIntent(handler) {
+      // 主 agent 通过 update_app_view 推来的意图，走 entry_payload 事件
+      const off = anna.on('entry_payload', (evt) => {
+        const p = evt && evt.payload !== undefined ? evt.payload : evt;
+        handler(p);
+      });
+      return typeof off === 'function' ? off : () => {};
     },
   };
 }
