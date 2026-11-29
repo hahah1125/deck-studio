@@ -46,7 +46,7 @@ await check('工具清单里有 deck_screenshot', async () => {
   const r = await rpc('tools/list');
   const names = r.result.tools.map((t) => t.name);
   assert.ok(names.includes('deck_screenshot'));
-  assert.equal(names.length, 26);
+  assert.equal(names.length, 28);
 });
 
 console.log(`\n${pass}/${pass + fail} passed`);

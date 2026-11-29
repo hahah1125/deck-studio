@@ -107,5 +107,59 @@ await check('deck_export_pptx：真的落盘', async () => {
   assert.equal(r.pages, 3);
 });
 
+await check('deck_attach_image：base64 写入', async () => {
+  await call('deck_attach_image', {
+    sessionId: sid,
+    pageIndex: 1,
+    dataBase64: SRC.split(',')[1],
+    mime: 'image/png',
+    caption: '附加图',
+  });
+  const deck = (await call('deck_get', { sessionId: sid })).deck;
+  assert.equal(deck.pages[1].media[0].caption, '附加图');
+});
+
+await check('deck_attach_image：非图片 mime 拒绝', async () => {
+  await assert.rejects(
+    () => call('deck_attach_image', { sessionId: sid, pageIndex: 1, dataBase64: 'AA==', mime: 'text/plain' }),
+    /image/
+  );
+});
+
+await check('deck_fetch_image：抓取 + 内网/非图片防护', async () => {
+  const http = await import('node:http');
+  const png = Buffer.from(SRC.split(',')[1], 'base64');
+  const server = http.createServer((req, res) => {
+    if (req.url === '/img.png') {
+      res.writeHead(200, { 'Content-Type': 'image/png' });
+      res.end(png);
+    } else {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('not an image');
+    }
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    // 默认禁止内网
+    await assert.rejects(() => call('deck_fetch_image', { sessionId: sid, pageIndex: 0, url: `${base}/img.png` }), /内网/);
+
+    process.env.DECK_ALLOW_PRIVATE = '1';
+    const ok = await call('deck_fetch_image', { sessionId: sid, pageIndex: 0, url: `${base}/img.png`, caption: '抓来的图' });
+    assert.equal(ok.ok, true);
+    const deck = (await call('deck_get', { sessionId: sid })).deck;
+    assert.equal(deck.pages[0].media[0].caption, '抓来的图');
+    assert.match(deck.pages[0].media[0].src, /^data:image\/png/);
+
+    await assert.rejects(() => call('deck_fetch_image', { sessionId: sid, pageIndex: 0, url: `${base}/x.txt` }), /不是图片/);
+    await assert.rejects(() => call('deck_fetch_image', { sessionId: sid, pageIndex: 0, url: 'file:///etc/passwd' }), /http/);
+  } finally {
+    delete process.env.DECK_ALLOW_PRIVATE;
+    server.close();
+  }
+});
+
 console.log(`\n${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

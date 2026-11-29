@@ -24,6 +24,25 @@ import {
 
 const pageIndexSchema = { type: 'integer', minimum: 0, description: '页序号（从 0 开始）' };
 
+/** 只允许公网 http/https：挡内网/回环地址（SSRF） */
+function assertSafeUrl(raw) {
+  let u;
+  try {
+    u = new URL(String(raw));
+  } catch {
+    throw new DeckError('invalid_arg', 'URL 不合法');
+  }
+  if (!['http:', 'https:'].includes(u.protocol)) throw new DeckError('invalid_arg', '只支持 http/https');
+  const host = u.hostname.toLowerCase();
+  const blocked =
+    /^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) ||
+    host.endsWith('.local') ||
+    host === '[::1]' ||
+    host === '::1';
+  if (blocked && process.env.DECK_ALLOW_PRIVATE !== '1') throw new DeckError('invalid_arg', '不允许访问内网地址');
+  return u;
+}
+
 /** 按"字"截断（不是字节），超长补省略号 */
 function clip(s, n) {
   const chars = [...String(s || '').trim()];
@@ -506,6 +525,94 @@ export const TOOLS = [
         pageIndex: args.pageIndex,
         block: 'media',
         value: [{ caption: args.caption || '图片', ratio: args.ratio || '16:9', src }],
+      });
+      store.persist(s);
+      return { ok: true, pageIndex: args.pageIndex, bytes: src.length };
+    },
+  },
+
+  {
+    name: 'deck_fetch_image',
+    description:
+      '从 URL 下载图片放到某页（服务端抓取；只允许公网 http/https，禁止内网；超过 90KB 会拒绝，需先压缩）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        pageIndex: pageIndexSchema,
+        url: { type: 'string' },
+        caption: { type: 'string' },
+      },
+      required: ['sessionId', 'pageIndex', 'url'],
+    },
+    async handler(store, args) {
+      const s = store.get(args.sessionId);
+      const page = snapshot(s).pages[args.pageIndex];
+      if (!page) throw new DeckError('not_found', `页不存在: ${args.pageIndex}`);
+      const u = assertSafeUrl(args.url);
+
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      let res;
+      try {
+        res = await fetch(u, { signal: ctrl.signal, redirect: 'follow' });
+      } catch (e) {
+        throw new DeckError('invalid_arg', `下载失败：${e.message}`);
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!res.ok) throw new DeckError('invalid_arg', `下载失败：HTTP ${res.status}`);
+
+      const type = (res.headers.get('content-type') || '').split(';')[0].trim();
+      if (!/^image\//.test(type)) throw new DeckError('invalid_arg', `不是图片（content-type: ${type || 'unknown'}）`);
+
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > 5 * 1024 * 1024) throw new DeckError('too_long', '图片超过 5MB，拒绝');
+      const src = `data:${type};base64,${buf.toString('base64')}`;
+      if (src.length > LIMITS.mediaSrc) {
+        throw new DeckError('too_long', `图片 ${Math.round(buf.length / 1024)}KB，超过 90KB 上限；请先压缩`);
+      }
+
+      applyAs(s, {
+        type: 'update_block',
+        pageIndex: args.pageIndex,
+        block: 'media',
+        value: [{ caption: args.caption || '网络图片', ratio: '16:9', src }],
+      });
+      store.persist(s);
+      return { ok: true, pageIndex: args.pageIndex, bytes: buf.length, type };
+    },
+  },
+
+  {
+    name: 'deck_attach_image',
+    description: '把一张已经拿到的图片（base64）放到某页；适合 agent 自己下载/生成图片后写入。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        pageIndex: pageIndexSchema,
+        dataBase64: { type: 'string' },
+        mime: { type: 'string' },
+        caption: { type: 'string' },
+      },
+      required: ['sessionId', 'pageIndex', 'dataBase64'],
+    },
+    handler(store, args) {
+      const s = store.get(args.sessionId);
+      const page = snapshot(s).pages[args.pageIndex];
+      if (!page) throw new DeckError('not_found', `页不存在: ${args.pageIndex}`);
+      const mime = args.mime || 'image/jpeg';
+      if (!/^image\//.test(mime)) throw new DeckError('invalid_arg', 'mime 必须是 image/…');
+      const src = `data:${mime};base64,${String(args.dataBase64).replace(/^data:[^,]+,/, '')}`;
+      if (src.length > LIMITS.mediaSrc) {
+        throw new DeckError('too_long', `图片过大（${Math.round(src.length / 1024)}KB），上限 90KB`);
+      }
+      applyAs(s, {
+        type: 'update_block',
+        pageIndex: args.pageIndex,
+        block: 'media',
+        value: [{ caption: args.caption || '图片', ratio: '16:9', src }],
       });
       store.persist(s);
       return { ok: true, pageIndex: args.pageIndex, bytes: src.length };

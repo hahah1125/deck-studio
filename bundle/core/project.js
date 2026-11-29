@@ -29,6 +29,18 @@ export function filesFromSession(session, { exports = [] } = {}) {
   const files = {};
   const pageOrder = [];
 
+  // 未分配的素材（素材库）：assets/<id>.<ext>，不带 page
+  for (const a of session.assets || []) {
+    const ext = String(a.mime || 'image/jpeg').split('/')[1].replace('jpeg', 'jpg');
+    files[`assets/${a.id}.${ext}`] = {
+      kind: 'binary',
+      mime: a.mime || 'image/jpeg',
+      data: a.data,
+      assetId: a.id,
+      caption: a.caption || '',
+    };
+  }
+
   session.pages.forEach((p, i) => {
     const media = (p.media || []).map((m) => {
       if (m.src && /^data:image\//.test(m.src)) {
@@ -90,6 +102,12 @@ export function sessionFromFiles(files, { id, title } = {}) {
   }
 
   const pages = [];
+  const assets = [];
+  for (const [path, f] of Object.entries(files)) {
+    if (f.kind === 'binary' && !f.page && f.assetId) {
+      assets.push({ id: f.assetId, mime: f.mime, data: f.data, caption: f.caption || '' });
+    }
+  }
   for (const pid of order) {
     const c = byId.get(pid);
     if (!c) continue;
@@ -117,6 +135,7 @@ export function sessionFromFiles(files, { id, title } = {}) {
     title: deck.title || title || '未命名工程',
     theme: deck.theme || 'biz',
     pages,
+    assets,
     brief: {},
     seq: 0,
     createdAt: deck.createdAt || Date.now(),
@@ -164,7 +183,7 @@ export function fileTree(files) {
       const c = f.content || {};
       node.label = `${String(c.title || '未命名').slice(0, 18)}  ·  ${String(c.layout || '')}`;
     } else if (head === 'assets') {
-      node.label = `${rest.join('/')}  ·  ${Math.round((f.data || '').length / 1024)}KB`;
+      node.label = `${f.caption || rest.join('/')}  ·  ${Math.round((f.data || '').length / 1024)}KB`;
     } else if (head === 'exports') {
       node.label = `${rest.join('/')}`;
     }

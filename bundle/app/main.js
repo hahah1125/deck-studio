@@ -191,7 +191,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.30</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.31</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -211,6 +211,7 @@ app.innerHTML = `
       </div>
       <button class="ghost" id="undoBtn" title="撤销 Ctrl+Z">撤销</button>
       <button class="ghost" id="importBtn" title="导入 .pptx（只导文字）">导入</button>
+      <button class="ghost" id="assetsBtn" title="导入图片素材（可多选）">图片</button>
       <button class="ghost" id="exportBtn">导出 .pptx</button>
     </div>
   </header>
@@ -919,13 +920,37 @@ document.getElementById('fileList').addEventListener('click', (e) => {
     return;
   }
   if (path.startsWith('assets/')) {
-    const mediaPid = state.files[path]?.page;
-    const mIdx = state.session.pages.findIndex((p) => p.id === mediaPid);
-    if (mIdx >= 0) {
-      actions.select(mIdx);
-      chatNote(`这张图挂在第 ${mIdx + 1} 页。`, { persist: false });
+    const f = state.files[path];
+    if (f?.page) {
+      const mIdx = state.session.pages.findIndex((p) => p.id === f.page);
+      if (mIdx >= 0) {
+        actions.select(mIdx);
+        chatNote(`这张图挂在第 ${mIdx + 1} 页。`, { persist: false });
+      }
+      return;
     }
-    return;
+    if (f?.assetId) {
+      const src = `data:${f.mime};base64,${f.data}`;
+      try {
+        applyOp(
+          state.session,
+          {
+            type: 'update_block',
+            pageIndex: state.active,
+            block: 'media',
+            value: [{ caption: f.caption || '图片', ratio: '16:9', src }],
+          },
+          { actor: 'user' }
+        );
+        state.session.assets = (state.session.assets || []).filter((a) => a.id !== f.assetId);
+        persist();
+        render();
+        chatNote(`已把「${f.caption || '图片'}」放到第 ${state.active + 1} 页。`, { persist: false });
+      } catch (e) {
+        chatNote(`分配失败：${e.message}`, { persist: false });
+      }
+      return;
+    }
   }
   if (path === 'outline.md') {
     chatNote('outline.md 是按页面自动生成的结构大纲（只读）。', { persist: false });
@@ -1044,7 +1069,46 @@ fileInput.addEventListener('change', async () => {
   }
 });
 
-/* ---------- 图片：点图位 → 选图 → 压缩 → 写回 ---------- */
+/* ---------- 素材：多选导入到 assets/，点素材分配给当前页 ---------- */
+const assetsInput = document.createElement('input');
+assetsInput.type = 'file';
+assetsInput.accept = 'image/*';
+assetsInput.multiple = true;
+assetsInput.style.display = 'none';
+assetsInput.id = 'assetsInput';
+document.body.append(assetsInput);
+
+document.getElementById('assetsBtn').addEventListener('click', () => {
+  assetsInput.value = '';
+  assetsInput.click();
+});
+
+assetsInput.addEventListener('change', async () => {
+  const files = [...(assetsInput.files || [])];
+  if (!files.length) return;
+  const note = chatNote(`正在处理 ${files.length} 张图片…`, { persist: false });
+  let ok = 0;
+  for (const f of files) {
+    try {
+      const src = await compressImage(f);
+      const data = src.split(',')[1];
+      state.session.assets = state.session.assets || [];
+      state.session.assets.push({
+        id: `as_${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`,
+        mime: 'image/jpeg',
+        data,
+        caption: f.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40),
+      });
+      ok += 1;
+    } catch (e) {
+      chatNote(`「${f.name}」失败：${e.message}`, { persist: false });
+    }
+  }
+  persist();
+  render();
+  note.textContent = ok ? `已导入 ${ok} 张素材，点左栏 assets/ 里的文件可分配到当前页。` : '没有导入成功的图片。';
+});
+
 let imageTarget = -1;
 const imageInput = document.createElement('input');
 imageInput.type = 'file';

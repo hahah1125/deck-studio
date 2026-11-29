@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.0.31 — 2026-11-29
+
+### 新增：多媒体素材（人导入 → 素材库 → 分配到页）
+- 顶栏「图片」按钮：**多选**导入，逐张压缩（先降质量、再缩尺寸，≤88KB）
+- 未分配的图存进工程 `assets/<id>.jpg`（`session.assets`），左栏文件树可见
+- 点素材 → **分配到当前页**；分配后它变成"挂在页上的图片文件"（`assets/<pageId>.jpg`），素材库少一张
+- 刷新后素材与已用图片都在（工程文件持久化）
+
+### 新增：AI 抓图工具（MCP/Executa）
+- `deck_fetch_image {sessionId, pageIndex, url}`：**服务端下载**图片并放到某页
+  - 只允许公网 `http/https`，挡内网/回环（SSRF）；超时 15s；>5MB 拒绝；非图片拒绝；>90KB 拒绝并提示先压缩
+- `deck_attach_image {sessionId, pageIndex, dataBase64, mime}`：agent 自己拿到 base64 时用
+- 说明：浏览器内的 app/agent 受 CSP 限制不能跨域抓图，**抓图必须走 MCP/Executa 侧**；平台 agent 也可以先 `web_fetch` 拿 URL 再调 `deck_fetch_image`
+
+### 测试
+- `test/tools.test.js` 扩到 11 项：attach/fetch、内网拦截、非图片拒绝
+- 新增 `tools/e2e-assets.mjs`（6 项）：多选导入、素材库、分配到页、刷新后持久化
+- 全量：16 组单测 + 21 套 e2e，0 失败
+
 ## v0.0.30 — 2026-11-29
 
 ### 重构：对话改用原生工具调用（function calling）

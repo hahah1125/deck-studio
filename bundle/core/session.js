@@ -26,6 +26,7 @@ export function createSession({ title = '未命名演示稿', brief = {} } = {})
     brief,
     theme: 'biz',
     pages: [],
+    assets: [],
     seq: 0,
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -338,6 +339,7 @@ export function snapshot(session) {
     theme: session.theme,
     phase: derivePhase(session),
     seq: session.seq,
+    assets: (session.assets || []).map((a) => ({ id: a.id, mime: a.mime, data: a.data, caption: a.caption })),
     pages: session.pages.map((p) => ({
       id: p.id,
       title: p.title,
