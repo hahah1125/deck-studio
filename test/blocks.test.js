@@ -1,7 +1,7 @@
 // Block 模型：冻结布局、几何校验、撤销、持久化、渲染一致性。
 import assert from 'node:assert/strict';
 import { createSession, applyOp, undo, snapshot } from '../bundle/core/session.js';
-import { materialize, getBlocks, validateBlocks } from '../bundle/core/blocks.js';
+import { materialize, getBlocks, validateBlocks, blockText } from '../bundle/core/blocks.js';
 import { deriveBlocks } from '../bundle/core/layouts.js';
 import { filesFromSession, sessionFromFiles } from '../bundle/core/project.js';
 import { renderSlideHTML } from '../bundle/core/render-html.js';
@@ -102,5 +102,30 @@ check('渲染使用冻结坐标（HTML 与 SVG 都有新位置）', () => {
   assert.match(svg, /translate\(\s*312/, 'SVG 应使用新坐标');
 });
 
-console.log(`\n${pass}/${pass + fail} passed`);
+check('add_block：自动布局上新增，撤销回到无 blocks', () => {
+  const s = createSession({ title: 't' });
+  applyOp(s, { type: 'set_outline', pages: [{ title: 'A', layoutHint: 'text-only' }] });
+  const { diff } = applyOp(s, { type: 'add_block', pageIndex: 0, block: { kind: 'text', text: '新文本', x: 1, y: 1, w: 4, h: 1 } });
+  assert.ok(s.pages[0].blocks.some((b) => b.id === diff.blockId && b.text === '新文本'));
+  undo(s);
+  assert.equal(s.pages[0].blocks, undefined);
+});
+
+check('delete_block：删除后撤销原位恢复', () => {
+  const s = createSession({ title: 't' });
+  applyOp(s, { type: 'set_outline', pages: [{ title: 'A', layoutHint: 'text-only' }] });
+  applyOp(s, { type: 'set_blocks', pageIndex: 0, blocks: materialize(s.pages[0], s.theme) });
+  const before = snapshot(s).pages[0].blocks.map((b) => b.id);
+  const victim = before[1];
+  applyOp(s, { type: 'delete_block', pageIndex: 0, blockId: victim });
+  assert.ok(!s.pages[0].blocks.some((b) => b.id === victim));
+  undo(s);
+  assert.deepEqual(s.pages[0].blocks.map((b) => b.id), before);
+});
+
+check('blockText：自定义 text 优先', () => {
+  const b = { kind: 'text', role: 'title', text: '自定义' };
+  assert.equal(blockText({ title: '页面标题' }, b), '自定义');
+  assert.equal(blockText({ title: '页面标题' }, { kind: 'text', role: 'title' }), '页面标题');
+});
 process.exit(fail ? 1 : 0);

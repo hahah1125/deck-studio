@@ -12,7 +12,7 @@ import {
   isFilled,
 } from './schema.js';
 import { deriveBlocks, estimateTextHeightIn, estimateBulletsHeightIn, roleText } from './layouts.js';
-import { validateBlocks } from './blocks.js';
+import { validateBlocks, materialize } from './blocks.js';
 
 let seqCounter = 0;
 export function newId(prefix = 'p') {
@@ -102,6 +102,44 @@ function applyInternal(session, op) {
       const before = session.title;
       session.title = validateTitle(op.title);
       return { inverse: { type: 'set_title', title: before }, diff: { type: 'set_title', before, after: session.title } };
+    }
+
+    case 'add_block': {
+      const page = pageAt(session, op.pageIndex);
+      const had = Array.isArray(page.blocks);
+      const base = had ? JSON.parse(JSON.stringify(page.blocks)) : materialize(page, session.theme);
+      const block = validateBlocks([op.block])[0];
+      base.push(block);
+      page.blocks = validateBlocks(base);
+      return {
+        inverse: had
+          ? { type: 'delete_block', pageIndex: op.pageIndex, blockId: block.id }
+          : { type: 'set_blocks', pageIndex: op.pageIndex, blocks: null },
+        diff: { type: 'add_block', pageIndex: op.pageIndex, blockId: block.id, kind: block.kind },
+      };
+    }
+
+    case 'insert_block': {
+      const page = pageAt(session, op.pageIndex);
+      if (!Array.isArray(page.blocks)) page.blocks = [];
+      const block = validateBlocks([op.block])[0];
+      page.blocks.splice(Math.min(Math.max(0, op.index || 0), page.blocks.length), 0, block);
+      return {
+        inverse: { type: 'delete_block', pageIndex: op.pageIndex, blockId: block.id },
+        diff: { type: 'insert_block', pageIndex: op.pageIndex, blockId: block.id },
+      };
+    }
+
+    case 'delete_block': {
+      const page = pageAt(session, op.pageIndex);
+      if (!Array.isArray(page.blocks)) throw new DeckError('invalid_arg', '这一页还没有自定义布局');
+      const idx = page.blocks.findIndex((b) => b.id === op.blockId);
+      if (idx < 0) throw new DeckError('not_found', '块不存在');
+      const [removed] = page.blocks.splice(idx, 1);
+      return {
+        inverse: { type: 'insert_block', pageIndex: op.pageIndex, index: idx, block: removed },
+        diff: { type: 'delete_block', pageIndex: op.pageIndex, blockId: op.blockId, kind: removed.kind },
+      };
     }
 
     case 'restore_version': {

@@ -169,6 +169,7 @@ main {
 .slide [data-block-id].blk-draggable { cursor: move; }
 .slide [data-block-id].blk-draggable:hover { outline: 1px dashed rgba(255, 158, 108, 0.5); }
 .slide [data-block-id].is-dragging { outline: 2px solid var(--accent); }
+.slide [data-block-id].is-selected { outline: 2px solid var(--accent); }
 .slide .block-handle {
   position: absolute; width: 10px; height: 10px; background: var(--accent);
   border: 1px solid rgba(0, 0, 0, 0.35); border-radius: 2px; cursor: nwse-resize;

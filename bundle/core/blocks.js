@@ -50,6 +50,17 @@ export function getBlocks(page, theme) {
   return deriveBlocks(page, theme).blocks.map((b, i) => ({ id: `auto_${i}`, ...b }));
 }
 
+/** 文本块的内容：自定义 text 优先，否则按 role 取页面字段 */
+export function blockText(page, b) {
+  if (b.kind !== 'text') return '';
+  if (typeof b.text === 'string') return b.text;
+  if (Array.isArray(b.items)) return b.items.join(' / ');
+  if (b.role === 'title' || b.role === 'subtitle' || b.role === 'kicker') return page.title || '';
+  if (b.role === 'lead') return page.lead || '';
+  if (b.role === 'bullets') return (page.bullets || []).join(' / ');
+  return '';
+}
+
 /** 校验并归一化（写操作前调用） */
 export function validateBlocks(blocks) {
   if (!Array.isArray(blocks)) throw new Error('blocks 必须是数组');
@@ -74,6 +85,7 @@ export function validateBlocks(blocks) {
             lineHeight: num(b.lineHeight) ? Number(b.lineHeight) : 1.35,
             letterSpacing: num(b.letterSpacing) ? Number(b.letterSpacing) : 0,
             bullet: Boolean(b.bullet),
+            ...(typeof b.text === 'string' ? { text: [...b.text].slice(0, 300).join('') } : {}),
             ...(Array.isArray(b.items) ? { items: b.items.map((s) => String(s)) } : {}),
           }
         : {}),

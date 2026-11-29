@@ -192,7 +192,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.36</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.37</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -607,6 +607,11 @@ function renderSlides(deck) {
             .join('')}
         </div>
         <button class="ghost" id="notesBtn" title="编辑演讲备注">备注</button>
+        <span class="pt-label">块</span>
+        <button class="ghost" id="addTextBlockBtn" title="加一个文本框">＋文本</button>
+        <button class="ghost" id="addImageBlockBtn" title="加一个图片框">＋图片</button>
+        <button class="ghost" id="addRuleBlockBtn" title="加一条分隔线">＋线</button>
+        <button class="ghost" id="delBlockBtn" ${state.selectedBlock ? '' : 'disabled'} title="删除选中的块">删除块</button>
         ${page.blocks ? '<button class="ghost" id="resetLayoutBtn" title="恢复自动版式（可撤销）">重置版式</button>' : ''}
         ${page.media?.[0]?.src ? '<button class="ghost" id="clearImgBtn" title="移除这一页的图片">移除图片</button>' : ''}
         <span class="pt-spacer"></span>
@@ -672,6 +677,62 @@ function renderSlides(deck) {
 
   const resetBtn = boardWrap.querySelector('#resetLayoutBtn');
   if (resetBtn) resetBtn.onclick = () => resetBlocks();
+
+  const addText = boardWrap.querySelector('#addTextBlockBtn');
+  if (addText) addText.onclick = () => addBlock('text');
+  const addImage = boardWrap.querySelector('#addImageBlockBtn');
+  if (addImage) addImage.onclick = () => addBlock('image');
+  const addRule = boardWrap.querySelector('#addRuleBlockBtn');
+  if (addRule) addRule.onclick = () => addBlock('rule');
+  const delBlock = boardWrap.querySelector('#delBlockBtn');
+  if (delBlock) delBlock.onclick = () => deleteSelectedBlock();
+}
+
+/** 新增一个块（text / image / rule） */
+function addBlock(kind) {
+  const page = state.session.pages[state.active];
+  if (!page) return;
+  const spec =
+    kind === 'text'
+      ? { kind: 'text', role: 'custom', x: 1.2, y: 2.2, w: 6, h: 1.1, sizePt: 24, weight: 400, color: 'fg', align: 'left', lineHeight: 1.4, letterSpacing: 0, bullet: false, text: '双击输入文字' }
+      : kind === 'image'
+        ? { kind: 'image', x: 6.4, y: 1.8, w: 4.6, h: 3.4, caption: '点击换图' }
+        : { kind: 'rule', x: 1.2, y: 3.8, w: 5, h: 0.06, color: 'accent' };
+  try {
+    const { diff } = applyOp(state.session, { type: 'add_block', pageIndex: state.active, block: spec }, { actor: 'user' });
+    state.selectedBlock = diff.blockId;
+    persist();
+    render();
+    chatNote(
+      kind === 'text' ? '已加文本框：双击输入文字，拖动可移动。' : kind === 'image' ? '已加图片框：点它选图。' : '已加分隔线。',
+      { persist: false }
+    );
+  } catch (e) {
+    chatNote(`加块失败：${e.message}`, { persist: false });
+  }
+}
+
+/** 删除选中的块（自动布局会先冻结） */
+function deleteSelectedBlock() {
+  const page = state.session.pages[state.active];
+  if (!page || !state.selectedBlock) return;
+  try {
+    const blocks = page.blocks
+      ? JSON.parse(JSON.stringify(page.blocks))
+      : materialize(page, state.session.theme);
+    const idx = page.blocks
+      ? blocks.findIndex((b) => b.id === state.selectedBlock)
+      : Number(String(state.selectedBlock).replace('auto_', ''));
+    if (!(idx >= 0) || !blocks[idx]) throw new Error('选中的块已经不在了');
+    blocks.splice(idx, 1);
+    applyOp(state.session, { type: 'set_blocks', pageIndex: state.active, blocks }, { actor: 'user' });
+    state.selectedBlock = null;
+    persist();
+    render();
+    chatNote('已删除选中的块（Ctrl+Z 可撤销）。', { persist: false });
+  } catch (e) {
+    chatNote(`删除失败：${e.message}`, { persist: false });
+  }
 }
 
 /** 重置为自动版式（可撤销） */
@@ -693,6 +754,7 @@ function wireBlockDrag(slideEl, pageIndex, k) {
 
   els.forEach((el, index) => {
     el.classList.add('blk-draggable');
+    if (state.selectedBlock === el.dataset.blockId) el.classList.add('is-selected');
     const handle = document.createElement('div');
     handle.className = 'block-handle';
     handle.title = '拖动缩放';
@@ -723,7 +785,11 @@ function wireBlockDrag(slideEl, pageIndex, k) {
       moved = m === 'resize';
       start = { x: e.clientX, y: e.clientY };
       rect0 = readRect();
-      el.setPointerCapture?.(e.pointerId);
+      try {
+        el.setPointerCapture?.(e.pointerId);
+      } catch {
+        /* 合成事件没有真实 pointerId，忽略 */
+      }
       el.classList.add('is-dragging');
       document.body.classList.add('block-dragging');
     };
@@ -772,7 +838,15 @@ function wireBlockDrag(slideEl, pageIndex, k) {
       mode = null;
       el.classList.remove('is-dragging');
       document.body.classList.remove('block-dragging');
-      if (!wasMoved) return;
+      if (!wasMoved) {
+        // 单击选中（不重渲染，避免破坏双击编辑）
+        state.selectedBlock = el.dataset.blockId;
+        slideEl.querySelectorAll('.is-selected').forEach((x) => x.classList.remove('is-selected'));
+        el.classList.add('is-selected');
+        const del = document.getElementById('delBlockBtn');
+        if (del) del.disabled = false;
+        return;
+      }
       const r = readRect();
       const base = page.blocks
         ? JSON.parse(JSON.stringify(page.blocks))
@@ -808,6 +882,22 @@ function wireSlideEditing(holder, pageIndex) {
   holder.onclick = (e) => {
     if (e.target.closest('[data-field="media"]')) actions.pickImage(pageIndex);
   };
+
+  // 自定义文本框：失焦写回 blocks
+  holder.addEventListener('focusout', (e) => {
+    const el = e.target.closest?.('[data-custom]');
+    if (!el) return;
+    const page = state.session.pages[pageIndex];
+    if (!page || !Array.isArray(page.blocks)) return;
+    const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    const idx = page.blocks.findIndex((b) => b.id === el.dataset.blockId);
+    if (idx < 0 || page.blocks[idx].text === text) return;
+    const blocks = JSON.parse(JSON.stringify(page.blocks));
+    blocks[idx] = { ...blocks[idx], text };
+    applyOp(state.session, { type: 'set_blocks', pageIndex, blocks }, { actor: 'user' });
+    persist();
+    render();
+  });
 }
 
 /* ---------- 事件 ---------- */

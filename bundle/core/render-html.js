@@ -63,9 +63,11 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
         return `<div class="blk-text" data-block-id="${b.id}" style="${box}${common}"><ul style="margin:0;padding-left:${b.bullet ? Math.round(r.fontSize * 1.1) : 0}px;list-style:${b.bullet ? 'disc' : 'none'}">${lis}</ul></div>`;
       }
 
-      const txt = roleText(page, b.role);
-      if (!txt) return '';
-      return `<div class="blk-text" data-block-id="${b.id}"${field} style="${box}${common}">${esc(txt)}</div>`;
+      const custom = typeof b.text === 'string';
+      const txt = custom ? b.text : roleText(page, b.role);
+      if (!txt && !custom) return '';
+      const editAttr = custom && interactive ? ' contenteditable="true" data-custom="1"' : '';
+      return `<div class="blk-text" data-block-id="${b.id}"${custom ? '' : field}${editAttr} style="${box}${common}">${esc(txt)}</div>`;
     })
     .join('');
 

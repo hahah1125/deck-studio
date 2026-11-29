@@ -1,5 +1,6 @@
 // 导出 .pptx：几何与 DOM 预览共用 layouts.js；落盘/下载交给平台适配层。
 import { deriveBlocks, themeOf, roleText } from '../core/layouts.js';
+import { blockText } from '../core/blocks.js';
 import { getBlocks } from '../core/blocks.js';
 import { getPlatform } from './platform.js';
 
@@ -91,7 +92,7 @@ export function buildPresentation(deck, PptxGenJS) {
         }));
         slide.addText(runs, options);
       } else {
-        const t = roleText(page, b.role);
+        const t = blockText(page, b);
         if (t) slide.addText(String(t), options);
       }
     }
