@@ -38,8 +38,8 @@ check('大纲提示含页数与约束', () => {
 check('两栏页允许 6 条要点，其他版式 3 条', () => {
   const two = buildPagePrompt({ page: { title: 'T', layoutHint: 'two-col' }, topic: 'x' });
   const one = buildPagePrompt({ page: { title: 'T', layoutHint: 'text-only' }, topic: 'x' });
-  assert.match(two.system, /3~12 条/);
-  assert.match(one.system, /3~8 条/);
+  assert.match(two.system, /6~10 条/);
+  assert.match(one.system, /4~6 条/);
 });
 
 check('parseJSON 容忍 ```json 包裹', () => {

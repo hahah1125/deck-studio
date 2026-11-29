@@ -76,6 +76,31 @@ export async function buildPresentation(deck, PptxGenJS) {
 
     const blocks = getBlocks(page, deck.theme);
     for (const b of blocks) {
+      if (b.kind === 'chart') {
+        const chartType = b.chartType === 'line' ? pptx.ChartType.line : pptx.ChartType.bar;
+        slide.addChart(
+          chartType,
+          [{ name: b.title || '数据', labels: b.labels, values: b.values }],
+          {
+            x: b.x,
+            y: b.y,
+            w: b.w,
+            h: b.h,
+            showLegend: false,
+            chartColors: [hex(theme[b.color] || theme.accent)],
+            catAxisLabelColor: hex(theme.muted),
+            valAxisLabelColor: hex(theme.muted),
+            valGridLine: { color: hex(theme.line), style: 'dash', size: 0.5 },
+            catGridLine: { style: 'none' },
+            showTitle: Boolean(b.title),
+            title: b.title || '',
+            titleColor: hex(theme.muted),
+            titleFontSize: 12,
+          }
+        );
+        continue;
+      }
+
       if (b.kind === 'rule') {
         slide.addShape(pptx.ShapeType.rect, {
           x: b.x,

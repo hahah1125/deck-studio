@@ -230,7 +230,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.45</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.46</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -346,6 +346,28 @@ app.innerHTML = `
       </div>
       <div id="imgSearchResults" class="search-results"></div>
       <p class="search-hint">图片来自 Openverse / Wikimedia Commons；使用前请确认授权（版权）。</p>
+    </div>
+  </div>
+
+  <div id="chartModal" class="modal" hidden>
+    <div class="modal-panel chart-panel">
+      <header class="modal-head">
+        <span>插入图表</span>
+        <button class="ghost" id="chartClose">关闭</button>
+      </header>
+      <div class="chart-form">
+        <label>类型
+          <select id="chartType">
+            <option value="bar">柱状图</option>
+            <option value="line">折线图</option>
+          </select>
+        </label>
+        <label>标题<input id="chartTitle" placeholder="可选，例如：季度出货量（万台）" /></label>
+        <label>标签（逗号分隔）<input id="chartLabels" placeholder="Q1,Q2,Q3,Q4" /></label>
+        <label>数值（逗号分隔）<input id="chartValues" placeholder="12,18,25,31" /></label>
+        <p class="search-hint">2~12 组数据；标签和数值数量必须一致。</p>
+        <button class="primary" id="chartAdd">插入图表</button>
+      </div>
     </div>
   </div>
 `;
@@ -671,6 +693,7 @@ function renderSlides(deck) {
           <button class="ghost" id="addTextBlockBtn" title="加一个文本框">＋文本</button>
           <button class="ghost" id="addImageBlockBtn" title="加一个图片框">＋图片</button>
           <button class="ghost" id="addRuleBlockBtn" title="加一条分隔线">＋线</button>
+          <button class="ghost" id="addChartBlockBtn" title="加一个数据图表">＋图表</button>
           <button class="ghost" id="delBlockBtn" ${state.selectedBlock ? '' : 'disabled'} title="删除选中的块">删除块</button>
         </span>
         ${page.blocks ? '<button class="ghost" id="resetLayoutBtn" title="恢复自动版式（可撤销）">重置版式</button>' : ''}
@@ -754,6 +777,8 @@ function renderSlides(deck) {
   if (addImage) addImage.onclick = () => addBlock('image');
   const addRule = boardWrap.querySelector('#addRuleBlockBtn');
   if (addRule) addRule.onclick = () => addBlock('rule');
+  const addChart = boardWrap.querySelector('#addChartBlockBtn');
+  if (addChart) addChart.onclick = () => document.getElementById('chartModal').hidden = false;
   const delBlock = boardWrap.querySelector('#delBlockBtn');
   if (delBlock) delBlock.onclick = () => deleteSelectedBlock();
 }
@@ -845,6 +870,7 @@ function showCtxMenu(x, y, blockIdToEdit = null) {
   items.push(['add-text', '＋ 文本块']);
   items.push(['add-image', '＋ 图片块']);
   items.push(['add-rule', '＋ 分隔线']);
+  items.push(['add-chart', '＋ 图表']);
   items.push(['sep']);
   items.push(['new-page', '新建一页']);
   items.push(['dup-page', '复制本页']);
@@ -869,6 +895,7 @@ function showCtxMenu(x, y, blockIdToEdit = null) {
     else if (act === 'add-text') addBlock('text');
     else if (act === 'add-image') addBlock('image');
     else if (act === 'add-rule') addBlock('rule');
+    else if (act === 'add-chart') document.getElementById('chartModal').hidden = false;
     else if (act === 'new-page') {
       const at = state.active + 1;
       applyOp(state.session, { type: 'insert_page', at, page: { title: '新的一页', layoutHint: 'text-only' } }, { actor: 'user' });
@@ -1389,6 +1416,52 @@ document.getElementById('imgSearchInput').addEventListener('keydown', (e) => {
 });
 document.getElementById('imgSearch').addEventListener('click', (e) => {
   if (e.target.id === 'imgSearch') document.getElementById('imgSearch').hidden = true;
+});
+
+/* 图表弹层 */
+document.getElementById('chartClose').addEventListener('click', () => {
+  document.getElementById('chartModal').hidden = true;
+});
+document.getElementById('chartModal').addEventListener('click', (e) => {
+  if (e.target.id === 'chartModal') document.getElementById('chartModal').hidden = true;
+});
+document.getElementById('chartAdd').addEventListener('click', () => {
+  const split = (s) => String(s || '').split(/[,，]/).map((x) => x.trim()).filter(Boolean);
+  const labels = split(document.getElementById('chartLabels').value);
+  const values = split(document.getElementById('chartValues').value).map(Number);
+  if (labels.length < 2 || labels.length !== values.length || values.some((v) => !Number.isFinite(v))) {
+    chatNote('图表数据不合法：标签与数值要一一对应，至少 2 组。', { persist: false });
+    return;
+  }
+  try {
+    applyOp(
+      state.session,
+      {
+        type: 'add_block',
+        pageIndex: state.active,
+        block: {
+          kind: 'chart',
+          chartType: document.getElementById('chartType').value,
+          title: document.getElementById('chartTitle').value.trim(),
+          labels,
+          values,
+          color: 'accent',
+          x: 2,
+          y: 2,
+          w: 7.2,
+          h: 4,
+        },
+      },
+      { actor: 'user' }
+    );
+    state.selectedBlock = null;
+    persist();
+    render();
+    document.getElementById('chartModal').hidden = true;
+    chatNote('已插入图表：可拖动、缩放，导出会把数据原样带到 pptx。');
+  } catch (e) {
+    chatNote(`插入图表失败：${e.message}`, { persist: false });
+  }
 });
 document.getElementById('railBtn').addEventListener('click', () => {
   state.railCollapsed = !state.railCollapsed;

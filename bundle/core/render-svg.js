@@ -2,6 +2,7 @@
 // 用途：给 agent/测试核对"文字落在哪、有没有溢出"，也是 Canvas 截图的参照物。
 import { deriveBlocks, themeOf, roleText, blockRectPx, SLIDE } from './layouts.js';
 import { blockText } from './blocks.js';
+import { chartInnerSVG } from './chart.js';
 import { getBlocks } from './blocks.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
@@ -97,6 +98,11 @@ export function renderPageSVG(page, themeName = 'biz') {
   const body = blocks
     .map((b) => {
       const r = blockRectPx(b);
+      if (b.kind === 'chart') {
+        return `<svg x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" viewBox="0 0 ${Math.round(r.width)} ${Math.round(r.height)}">
+          ${chartInnerSVG(b, theme, r.width, r.height)}
+        </svg>`;
+      }
       if (b.kind === 'rule') {
         return `<rect x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" rx="3" fill="${theme[b.color] || theme.rule}"/>`;
       }

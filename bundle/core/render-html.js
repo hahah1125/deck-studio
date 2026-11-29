@@ -2,6 +2,7 @@
 // 看板卡片、幻灯片视图、预览页都用它，保证"看到的就是导出前的那一份"。
 import { deriveBlocks, blockRectPx, SLIDE } from './layouts.js';
 import { getBlocks } from './blocks.js';
+import { chartInnerSVG } from './chart.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ESC[c]);
@@ -32,6 +33,15 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
     .map((b) => {
       const r = blockRectPx(b);
       const box = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
+
+      if (b.kind === 'chart') {
+        const themeMap = { accent, muted, fg, line: accent };
+        return `<div class="blk-chart" data-block-id="${b.id}" style="${box}">
+          <svg viewBox="0 0 ${Math.round(r.width)} ${Math.round(r.height)}" width="100%" height="100%" preserveAspectRatio="none">
+            ${chartInnerSVG(b, themeMap, r.width, r.height)}
+          </svg>
+        </div>`;
+      }
 
       if (b.kind === 'rule') {
         return `<div class="blk-rule" data-block-id="${b.id}" style="${box}background:${color(b.color)};border-radius:3px"></div>`;

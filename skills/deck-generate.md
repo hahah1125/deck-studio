@@ -27,6 +27,7 @@ description: 用户要"直接做一份 PPT / 一句话生成一份稿 / 别问�
    - 每条要点要有具体信息：数字、名称、对比、时间或例子
    - `notes` 写"怎么讲"，50~200 字
 4. 全部填完再报告，`deck_get({ sessionId })` 确认 `phase = filled`、每页 `written = true`。
+   - 有数据对比时，用 `deck_add_chart({ pageIndex, chartType: "bar"|"line", labels, values })` 加原生图表，不要用文字描述趋势。
 5. `deck_validate` 收尾，修掉 `error`。
 
 ## 完成标准（自查）

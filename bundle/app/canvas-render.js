@@ -2,6 +2,7 @@
 // 与 SVG / DOM / pptx 共用 layouts.js 的几何；有真实图片时按 cover 铺满图位。
 import { deriveBlocks, themeOf, roleText, blockRectPx, SLIDE } from '../core/layouts.js';
 import { blockText } from '../core/blocks.js';
+import { drawChartCanvas } from '../core/chart.js';
 import { getBlocks } from '../core/blocks.js';
 import { wrapText } from '../core/render-svg.js';
 
@@ -44,6 +45,11 @@ export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, hei
 
   for (const b of getBlocks(page, themeName)) {
     const r = blockRectPx(b);
+
+    if (b.kind === 'chart') {
+      drawChartCanvas(ctx, b, theme, r);
+      continue;
+    }
 
     if (b.kind === 'rule') {
       ctx.fillStyle = theme[b.color] || theme.rule;

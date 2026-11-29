@@ -2,7 +2,24 @@
 // 页面没有 blocks 时，仍然用 layouts.js 自动排版（向后兼容）。
 import { deriveBlocks } from './layouts.js';
 
-const BLOCK_KINDS = ['text', 'image', 'rule'];
+const BLOCK_KINDS = ['text', 'image', 'rule', 'chart'];
+const CHART_TYPES = ['bar', 'line'];
+const MAX_POINTS = 12;
+
+function normalizeChart(b) {
+  const chartType = CHART_TYPES.includes(b.chartType) ? b.chartType : 'bar';
+  const labels = Array.isArray(b.labels) ? b.labels.slice(0, MAX_POINTS).map((s) => [...String(s)].slice(0, 20).join('')) : [];
+  const values = Array.isArray(b.values) ? b.values.slice(0, MAX_POINTS).map((v) => Number(v)).map((v) => (Number.isFinite(v) ? v : 0)) : [];
+  if (labels.length < 2 || labels.length !== values.length) throw new Error('图表需要 2~12 组对齐的 labels 与 values');
+  return {
+    chartType,
+    labels,
+    values,
+    title: String(b.title || '').slice(0, 40),
+    color: b.color || 'accent',
+  };
+}
+
 const MAX_BLOCKS = 30;
 
 const num = (v) => Number.isFinite(Number(v));
@@ -91,6 +108,7 @@ export function validateBlocks(blocks) {
         : {}),
       ...(b.kind === 'image' ? { caption: String(b.caption || '图片占位') } : {}),
       ...(b.kind === 'rule' ? { color: b.color || 'rule' } : {}),
+      ...(b.kind === 'chart' ? normalizeChart(b) : {}),
     };
   });
 }

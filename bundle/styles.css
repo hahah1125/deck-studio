@@ -511,3 +511,14 @@ body.block-dragging { user-select: none; cursor: move; }
 .search-hint { margin: 10px 0 0; font-size: 11px; color: var(--dim); }
 .url-row { margin-top: 8px; }
 [hidden] { display: none !important; }
+
+/* 图表弹层 */
+.chart-panel { width: min(460px, 92vw); }
+.chart-form { display: flex; flex-direction: column; gap: 10px; }
+.chart-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.chart-form input, .chart-form select {
+  height: 32px; padding: 0 8px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--panel-2); color: var(--fg);
+  font-family: inherit; font-size: 13px; outline: none;
+}
+.chart-form .primary { height: 34px; }

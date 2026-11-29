@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.0.46 — 2026-11-29
+
+### 新增：数据图表（柱状 / 折线）
+- 新 block 类型 `chart`：`{ chartType: 'bar'|'line', labels[], values[], title, color }`，2~12 组数据
+- **不用 Python、不用截图**：LLM/用户只给数据，应用原生渲染
+- 四处一致：
+  - DOM：内联 SVG（柱/折线 + 网格 + 标签 + 标题）
+  - SVG（截图/导出预览）：嵌套 `<svg>` 复用同一几何
+  - Canvas（PNG / 视觉自检）：`drawChartCanvas`
+  - **pptx：原生 chart 对象**（`ppt/charts/chartN.xml`，可在 PowerPoint/WPS 里改数据）
+- UI：单页工具栏「＋图表」→ 弹层填类型/标题/标签/数值；右键菜单也有「＋ 图表」
+- 图表是普通 block：可拖动、缩放、删除、Ctrl+Z
+- Agent 工具 `add_chart`；MCP 新增 `deck_add_chart`（平台 agent 可调）；skills 里鼓励"有数据就用图表，不要只写增长明显"
+
+### 测试
+- 新增 `test/chart.test.js`（6 项）：校验、几何比例、HTML/SVG 渲染、pptx 原生 chart
+- 新增 `tools/e2e-chart.mjs`（7 项）：弹层插入、渲染、拖动、导出、撤销
+- 全量：20 组单测 + 34 套 e2e + 5 套探索，0 失败
+
 ## v0.0.45 — 2026-11-29
 
 ### 内容密度：不再"只有大纲没有正文"

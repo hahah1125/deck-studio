@@ -627,6 +627,48 @@ export const TOOLS = [
   },
 
   {
+    name: 'deck_add_chart',
+    description: '给某页加数据图表（柱状 bar / 折线 line，2~12 组数据）；只给数据，渲染由应用完成。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        pageIndex: pageIndexSchema,
+        chartType: { type: 'string', enum: ['bar', 'line'] },
+        title: { type: 'string' },
+        labels: { type: 'array', items: { type: 'string' } },
+        values: { type: 'array', items: { type: 'number' } },
+      },
+      required: ['sessionId', 'pageIndex', 'labels', 'values'],
+    },
+    handler(store, args) {
+      const s = store.get(args.sessionId);
+      const page = snapshot(s).pages[args.pageIndex];
+      if (!page) throw new DeckError('not_found', `页不存在: ${args.pageIndex}`);
+      const labels = Array.isArray(args.labels) ? args.labels : [];
+      const values = Array.isArray(args.values) ? args.values : [];
+      applyAs(s, {
+        type: 'add_block',
+        pageIndex: args.pageIndex,
+        block: {
+          kind: 'chart',
+          chartType: args.chartType === 'line' ? 'line' : 'bar',
+          title: args.title || '',
+          labels,
+          values,
+          color: 'accent',
+          x: 2,
+          y: 2,
+          w: 7.2,
+          h: 4,
+        },
+      });
+      store.persist(s);
+      return { ok: true, pageIndex: args.pageIndex, points: labels.length };
+    },
+  },
+
+  {
     name: 'deck_export_pptx',
     description: '把当前内容导出成 .pptx 写到磁盘（默认 ./exports/<标题>.pptx）。',
     inputSchema: {

@@ -242,6 +242,24 @@ export const TOOL_DEFS = [
   {
     type: 'function',
     function: {
+      name: 'add_chart',
+      description: '给某页加一个数据图表（柱状/折线）；只给数据，渲染由应用完成',
+      parameters: {
+        type: 'object',
+        properties: {
+          page: { type: 'integer' },
+          chartType: { type: 'string', enum: ['bar', 'line'] },
+          title: { type: 'string' },
+          labels: { type: 'array', items: { type: 'string' } },
+          values: { type: 'array', items: { type: 'number' } },
+        },
+        required: ['page', 'labels', 'values'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'done',
       description: '任务完成，给出总结',
       parameters: { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'] },
@@ -441,6 +459,28 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
       applyAll: Boolean(args.applyAll),
     }, { actor: 'agent' });
     return `已设置第 ${page} 页背景`;
+  }
+
+  if (name === 'add_chart') {
+    const labels = Array.isArray(args.labels) ? args.labels : [];
+    const values = Array.isArray(args.values) ? args.values.map(Number) : [];
+    applyOp(session, {
+      type: 'add_block',
+      pageIndex: page - 1,
+      block: {
+        kind: 'chart',
+        chartType: args.chartType === 'line' ? 'line' : 'bar',
+        title: String(args.title || ''),
+        labels,
+        values,
+        color: 'accent',
+        x: 2,
+        y: 2,
+        w: 7.2,
+        h: 4,
+      },
+    }, { actor: 'agent' });
+    return `已给第 ${page} 页插入${args.chartType === 'line' ? '折线图' : '柱状图'}（${labels.length} 组数据）`;
   }
 
   if (name === 'done') {
