@@ -77,6 +77,12 @@ check('"做一份关于 AI 的 PPT"也能建稿', () => {
   assert.match(out.actions[0].topic, /AI/);
 });
 
+check('页面/块操作不误判成新主题', () => {
+  assert.equal(r('把第 3 页的要点块整体往下移 0.4 英寸'), null);
+  assert.equal(r('第 3 页加个图表'), null);
+  assert.equal(r('把第 1 页标题颜色改成红色'), null);
+});
+
 check('闲聊 / 提问不接管', () => {
   assert.equal(r('这页讲什么'), null);
   assert.equal(r('帮我想想整体结构'), null);

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.0.57 — 2026-11-29
+
+### 修 `opts is not defined` 与"不能挪框"
+- **图表/块操作崩溃**：`materialize()` 被误改成 `deriveBlocks(page, theme, opts)`，但它没有 `opts` 参数 → 一冻结布局就报 `opts is not defined`，图表加不上。已修复并补 `getBlocks` 的 placeholder 透传。
+- **新增 `move_block`**：模型现在可以移动/缩放任意块（`page` + 块 id/role + `x/y/w/h`），自动布局会先冻结成 blocks。
+- `get_page` 现在返回每个块的 **id / role / kind / x / y / w / h**，模型能先看清再挪。
+- **路由防误判**：含"第 N 页 / 页 / 块 / 框 / 图 / 表 / 背景 / 主题 / 标题 / 要点 / 备注 / 位置 / 移 / 缩放"的指令不再被当成新主题建稿。
+- 实测：`把第 3 页的要点块整体往下移 0.4 英寸` → 两栏块 y 3.49 → 3.89，其余页不动；图表 e2e 7/7。
+
 ## v0.0.56 — 2026-11-29
 
 ### 收尾不再只写「做完了」

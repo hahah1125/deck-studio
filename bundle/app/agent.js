@@ -13,6 +13,7 @@ export function buildAgentPrompt({ goal, deck, maxSteps = 12 }) {
         '- 一次只做一件事；能 write_page 就别调 rewrite_page（更省）。',
         '- 不要改与目标无关的页；不要凭空编造用户没给的内容。',
         '- 需要删页时直接调 delete_page，系统会让用户确认。',
+        '- 要挪动/缩放块用 move_block（先 get_page 看 block id/role）。',
         '- 改完可以调 validate 自检，然后调 done 收尾。',
         '- 需要查资料用 web_search；需要图片用 search_images / fetch_image。',
         '',

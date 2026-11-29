@@ -2,7 +2,7 @@
 // 模型用原生 function calling 调它们；执行器只通过 session ops 改稿，actor=agent。
 import { applyOp, snapshot } from '../core/session.js';
 import { revisePage } from './pipeline.js';
-import { blockText } from '../core/blocks.js';
+import { blockText, getBlocks, materialize } from '../core/blocks.js';
 import { compressDataUrl } from './canvas-render.js';
 
 const clampPage = (n, total) => Math.min(Math.max(1, Number(n) || 1), Math.max(1, total));
@@ -243,6 +243,25 @@ export const TOOL_DEFS = [
   {
     type: 'function',
     function: {
+      name: 'move_block',
+      description: '移动/缩放某页的某个块（块 id 或 role；自动布局会先冻结成 blocks）',
+      parameters: {
+        type: 'object',
+        properties: {
+          page: { type: 'integer' },
+          block: { type: 'string', description: '块 id（如 auto_1）或 role（title/lead/bullets/media）' },
+          x: { type: 'number' },
+          y: { type: 'number' },
+          w: { type: 'number' },
+          h: { type: 'number' },
+        },
+        required: ['page', 'block'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'add_chart',
       description: '给某页加一个数据图表（柱状/折线）；只给数据，渲染由应用完成',
       parameters: {
@@ -311,7 +330,16 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
       bullets: p.bullets,
       notes: p.notes,
       layout: p.layoutHint,
-      blocks: (p.blocks || []).map((b) => ({ kind: b.kind, text: blockText(p, b) })),
+      blocks: getBlocks(p, deck.theme).map((b) => ({
+        id: b.id,
+        kind: b.kind,
+        role: b.role,
+        x: b.x,
+        y: b.y,
+        w: b.w,
+        h: b.h,
+        text: blockText(p, b),
+      })),
     });
   }
 
@@ -365,6 +393,20 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
     if (!src) throw new Error(`第 ${page} 页不存在`);
     applyOp(session, { type: 'insert_page', at: page, page: JSON.parse(JSON.stringify(src)) }, { actor: 'agent' });
     return `已复制第 ${page} 页`;
+  }
+
+  if (name === 'move_block') {
+    const p = session.pages[page - 1];
+    if (!p) throw new Error(`第 ${page} 页不存在（共 ${total} 页）`);
+    const blocks = p.blocks ? JSON.parse(JSON.stringify(p.blocks)) : materialize(p, session.theme);
+    const target =
+      blocks.find((b) => b.id === args.block) ||
+      blocks.find((b) => b.role === args.block) ||
+      blocks.find((b) => String(b.id) === String(args.block));
+    if (!target) throw new Error(`第 ${page} 页没有块「${args.block}」；先 get_page 看块列表`);
+    for (const k of ['x', 'y', 'w', 'h']) if (args[k] != null) target[k] = Number(args[k]);
+    applyOp(session, { type: 'set_blocks', pageIndex: page - 1, blocks }, { actor: 'agent' });
+    return `已调整第 ${page} 页「${target.role || target.kind}」的位置/大小`;
   }
 
   if (name === 'set_layout') {
