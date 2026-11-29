@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.0.16 — 2026-11-29
+
+### 新增（工作 agent 循环）
+- `bundle/app/agent.js`：app 内的"计划 → 调工具 → 观察 → 继续"循环，最多 8 步
+- 11 个工具（都直接作用于当前稿、可撤销）：
+  `get_state` / `get_page` / `set_outline` / `write_page` / `rewrite_page` /
+  `update_field` / `add_page` / `delete_page` / `set_theme` / `validate` / `done`
+- 触发：对话里出现「整份 / 每页 / 逐页 / 整体 / 批量 / 从头」，或用 `window.__dsAgent(goal)` 直接调
+- 每一步都在聊天里留痕（第 N 步 + 工具返回摘要），结束给总结与步数
+
+### 实测
+- 真模型（flash）：4 步 / 3.5 秒完成"把第 1 页写成封面"——get_state → write_page → validate → done
+- 截图：[docs/screenshots/agent-loop.png](docs/screenshots/agent-loop.png)
+
+### 测试
+- 单元 95（新增 agent 10）、端到端 105（新增 e2e-agent 7）
+
 ## v0.0.15 — 2026-11-29
 
 ### 新增（仿 DSH 的信息架构）
