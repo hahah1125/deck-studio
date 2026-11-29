@@ -1,5 +1,6 @@
 // 导出 .pptx：几何与 DOM 预览共用 layouts.js；落盘/下载交给平台适配层。
 import { deriveBlocks, themeOf, roleText } from '../core/layouts.js';
+import { getBlocks } from '../core/blocks.js';
 import { getPlatform } from './platform.js';
 
 const hex = (c) => String(c || '000000').replace('#', '').toUpperCase();
@@ -26,8 +27,8 @@ export function buildPresentation(deck, PptxGenJS) {
     const slide = pptx.addSlide();
     slide.background = { color: hex(theme.bg) };
 
-    const geo = deriveBlocks(page, deck.theme);
-    for (const b of geo.blocks) {
+    const blocks = getBlocks(page, deck.theme);
+    for (const b of blocks) {
       if (b.kind === 'rule') {
         slide.addShape(pptx.ShapeType.rect, {
           x: b.x,

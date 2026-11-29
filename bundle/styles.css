@@ -151,7 +151,20 @@ main {
 .card-preview > .slide { position: absolute; top: 0; left: 0; }
 .card-notes { margin-top: 8px; font-size: 11.5px; line-height: 1.5; color: var(--muted); opacity: 0.75; }
 
-/* 幻灯片视图：可编辑字段的鼠标形态 */
+/* 排版模式：块可拖动 / 缩放 */
+.slide.layout-mode [data-block-id] {
+  outline: 1px dashed rgba(255, 158, 108, 0.55);
+  cursor: move;
+  user-select: none;
+}
+.slide.layout-mode [data-block-id]:hover { outline: 2px solid var(--accent); }
+.slide.layout-mode [data-field] { pointer-events: none; }
+.block-handle {
+  position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px;
+  background: var(--accent); border-radius: 2px; cursor: nwse-resize;
+  pointer-events: auto;
+}
+
 .slide [data-field="media"] { cursor: pointer; }
 .slide [data-field="title"],
 .slide [data-field="lead"],

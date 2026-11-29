@@ -1,6 +1,7 @@
 // Canvas 截图：在浏览器里把一页画成 PNG dataURL（给用户下载、给 agent 看）。
 // 与 SVG / DOM / pptx 共用 layouts.js 的几何；有真实图片时按 cover 铺满图位。
 import { deriveBlocks, themeOf, roleText, blockRectPx, SLIDE } from '../core/layouts.js';
+import { getBlocks } from '../core/blocks.js';
 import { wrapText } from '../core/render-svg.js';
 
 function loadImage(src) {
@@ -22,7 +23,7 @@ export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, hei
   ctx.fillRect(0, 0, width, height);
   ctx.scale(sx, sy);
 
-  for (const b of deriveBlocks(page, themeName).blocks) {
+  for (const b of getBlocks(page, themeName)) {
     const r = blockRectPx(b);
 
     if (b.kind === 'rule') {

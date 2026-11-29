@@ -18,6 +18,7 @@ import { runAgentLoop } from './agent.js';
 import { esc } from './util.js';
 import { LIMITS } from '../core/schema.js';
 import { filesFromSession, fileTree, projectSize } from '../core/project.js';
+import { materialize } from '../core/blocks.js';
 
 /* ---------- 演示数据（首次启动用） ---------- */
 const DEMO = [
@@ -97,6 +98,7 @@ const state = {
   files: {},
   chatOpen: false,
   chatUnread: false,
+  layoutMode: false,
   client: createClient(platform),
 };
 
@@ -191,7 +193,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.32</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.33</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -596,6 +598,7 @@ function renderSlides(deck) {
             .join('')}
         </div>
         <button class="ghost" id="notesBtn" title="编辑演讲备注">备注</button>
+        <button class="ghost${state.layoutMode ? ' is-on' : ''}" id="layoutModeBtn" title="排版模式：拖动 / 缩放块">排版</button>
         ${page.media?.[0]?.src ? '<button class="ghost" id="clearImgBtn" title="移除这一页的图片">移除图片</button>' : ''}
         <span class="pt-spacer"></span>
         <button class="ghost" id="dupPageBtn" title="复制这一页">复制</button>
@@ -619,10 +622,16 @@ function renderSlides(deck) {
     fit.innerHTML = `<div class="slide-holder" style="width:${1280 * k}px;height:${720 * k}px">${renderSlideHTML(
       page,
       deck.theme,
-      { scale: k, interactive: true }
+      { scale: k, interactive: !state.layoutMode }
     )}</div>`;
     holder = fit.firstElementChild;
-    wireSlideEditing(holder, state.active);
+    const slideEl = holder.querySelector('.slide');
+    if (state.layoutMode && slideEl) {
+      slideEl.classList.add('layout-mode');
+      wireBlockDrag(slideEl, state.active, k);
+    } else {
+      wireSlideEditing(holder, state.active);
+    }
   };
   requestAnimationFrame(draw);
   new ResizeObserver(draw).observe(fit);
@@ -656,6 +665,112 @@ function renderSlides(deck) {
   if (delBtn) delBtn.onclick = () => twoStep(delBtn, () => actions.remove(state.active));
   const clearImg = boardWrap.querySelector('#clearImgBtn');
   if (clearImg) clearImg.onclick = () => actions.updateBlock(state.active, 'media', []);
+
+  const layoutBtn = boardWrap.querySelector('#layoutModeBtn');
+  if (layoutBtn) layoutBtn.onclick = () => toggleLayoutMode();
+}
+
+/** 排版模式开关：第一次进入把自动布局"冻结"成 blocks */
+function toggleLayoutMode() {
+  if (!state.layoutMode) {
+    const page = state.session.pages[state.active];
+    if (page && !Array.isArray(page.blocks)) {
+      applyOp(
+        state.session,
+        { type: 'set_blocks', pageIndex: state.active, blocks: materialize(page, state.session.theme) },
+        { actor: 'user' }
+      );
+      persist();
+    }
+    state.layoutMode = true;
+    chatNote('排版模式：拖动块移动，右下角小方块缩放；Esc 退出。', { persist: false });
+  } else {
+    state.layoutMode = false;
+  }
+  render();
+}
+
+/** 拖动块 / 右下角缩放（排版模式） */
+function wireBlockDrag(slideEl, pageIndex, k) {
+  const page = state.session.pages[pageIndex];
+  if (!page || !Array.isArray(page.blocks)) return;
+  const blocks = page.blocks;
+  const PX = 96;
+
+  for (const el of slideEl.querySelectorAll('[data-block-id]')) {
+    const block = blocks.find((b) => b.id === el.dataset.blockId);
+    if (!block) continue;
+
+    if (!el.querySelector('.block-handle')) {
+      const handle = document.createElement('div');
+      handle.className = 'block-handle';
+      handle.title = '拖动缩放';
+      el.append(handle);
+    }
+
+    let mode = null;
+    let start = null;
+    let rect0 = null;
+
+    const begin = (e, m) => {
+      e.preventDefault();
+      e.stopPropagation();
+      mode = m;
+      start = { x: e.clientX, y: e.clientY };
+      rect0 = { x: block.x, y: block.y, w: block.w, h: block.h };
+      el.dataset.x = String(block.x);
+      el.dataset.y = String(block.y);
+      el.dataset.w = String(block.w);
+      el.dataset.h = String(block.h);
+      el.setPointerCapture?.(e.pointerId);
+    };
+
+    el.addEventListener('pointerdown', (e) => {
+      if (e.target.classList.contains('block-handle')) return;
+      begin(e, 'move');
+    });
+    el.querySelector('.block-handle').addEventListener('pointerdown', (e) => begin(e, 'resize'));
+
+    el.addEventListener('pointermove', (e) => {
+      if (!mode) return;
+      const dx = (e.clientX - start.x) / (PX * k);
+      const dy = (e.clientY - start.y) / (PX * k);
+      let { x, y, w, h } = rect0;
+      if (mode === 'move') {
+        x = rect0.x + dx;
+        y = rect0.y + dy;
+      } else {
+        w = Math.max(0.8, rect0.w + dx);
+        h = Math.max(0.4, rect0.h + dy);
+      }
+      el.style.left = `${Math.round(x * PX)}px`;
+      el.style.top = `${Math.round(y * PX)}px`;
+      el.style.width = `${Math.round(w * PX)}px`;
+      el.style.height = `${Math.round(h * PX)}px`;
+      Object.assign(el.dataset, { x: String(x), y: String(y), w: String(w), h: String(h) });
+    });
+
+    const finish = () => {
+      if (!mode) return;
+      mode = null;
+      const x = Number(el.dataset.x);
+      const y = Number(el.dataset.y);
+      const w = Number(el.dataset.w);
+      const h = Number(el.dataset.h);
+      if (![x, y, w, h].every(Number.isFinite)) return;
+      const next = blocks.map((b) => (b.id === block.id ? { ...b, x, y, w, h } : b));
+      try {
+        applyOp(state.session, { type: 'set_blocks', pageIndex, blocks: next }, { actor: 'user' });
+        persist();
+        render();
+        chatNote(`已调整「${block.role || block.kind}」的位置/大小（Ctrl+Z 可撤销）。`, { persist: false });
+      } catch (err) {
+        chatNote(`调整失败：${err.message}`, { persist: false });
+      }
+    };
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', finish);
+  }
 }
 
 /** 幻灯片视图里的就地编辑 + 点图换图 */
@@ -1176,10 +1291,25 @@ window.addEventListener('keydown', (e) => {
     toggleChat();
     return;
   }
-  if (e.key === 'Escape' && state.chatOpen) {
-    e.preventDefault();
-    closeChat();
-    return;
+  if (e.key === 'Escape') {
+    if (state.chatOpen) {
+      e.preventDefault();
+      closeChat();
+      return;
+    }
+    if (state.view === 'slides') {
+      e.preventDefault();
+      state.layoutMode = false;
+      state.view = 'board';
+      savePrefs();
+      render();
+      return;
+    }
+    if (state.layoutMode) {
+      e.preventDefault();
+      toggleLayoutMode();
+      return;
+    }
   }
   if (mod && e.key.toLowerCase() === 'z') {
     e.preventDefault();

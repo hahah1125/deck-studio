@@ -1,6 +1,7 @@
 // 矢量渲染：页面 → SVG。纯字符串，浏览器和 Node 都能跑。
 // 用途：给 agent/测试核对"文字落在哪、有没有溢出"，也是 Canvas 截图的参照物。
 import { deriveBlocks, themeOf, roleText, blockRectPx, SLIDE } from './layouts.js';
+import { getBlocks } from './blocks.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
@@ -78,7 +79,8 @@ function textSvg(block, page, theme) {
 
 /** 页面 → SVG 字符串 */
 export function renderPageSVG(page, themeName = 'biz') {
-  const { bg, blocks } = deriveBlocks(page, themeName);
+  const { bg } = deriveBlocks(page, themeName);
+  const blocks = getBlocks(page, themeName);
   const theme = themeOf(themeName);
   const w = SLIDE.widthIn * SLIDE.pxPerIn;
   const h = SLIDE.heightIn * SLIDE.pxPerIn;

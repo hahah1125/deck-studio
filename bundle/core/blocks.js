@@ -1,0 +1,89 @@
+// Block 模型：一页 = 一组块（文本/图片/分隔线），每块带绝对坐标（英寸）。
+// 页面没有 blocks 时，仍然用 layouts.js 自动排版（向后兼容）。
+import { deriveBlocks } from './layouts.js';
+
+const BLOCK_KINDS = ['text', 'image', 'rule'];
+const MAX_BLOCKS = 30;
+
+const num = (v) => Number.isFinite(Number(v));
+
+export function blockId(seed = '') {
+  return `b_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}${seed}`;
+}
+
+function pickGeometry(b) {
+  return {
+    x: Number(b.x) || 0,
+    y: Number(b.y) || 0,
+    w: Math.max(0.5, Number(b.w) || 1),
+    h: Math.max(0.3, Number(b.h) || 0.5),
+  };
+}
+
+/** 把自动布局"冻结"成 block 列表（移动/缩放前调用一次） */
+export function materialize(page, theme) {
+  return deriveBlocks(page, theme).blocks.map((b) => ({
+    id: blockId(),
+    kind: b.kind,
+    role: b.role,
+    ...pickGeometry(b),
+    ...(b.kind === 'text'
+      ? {
+          sizePt: b.sizePt,
+          weight: b.weight,
+          color: b.color,
+          align: b.align,
+          lineHeight: b.lineHeight,
+          letterSpacing: b.letterSpacing,
+          bullet: b.bullet,
+          ...(b.items ? { items: [...b.items] } : {}),
+        }
+      : {}),
+    ...(b.kind === 'image' ? { caption: b.caption } : {}),
+    ...(b.kind === 'rule' ? { color: b.color } : {}),
+  }));
+}
+
+/** 页面当前生效的 blocks：有就用，没有就现算 */
+export function getBlocks(page, theme) {
+  if (Array.isArray(page.blocks) && page.blocks.length) return page.blocks;
+  return deriveBlocks(page, theme).blocks.map((b, i) => ({ id: `auto_${i}`, ...b }));
+}
+
+/** 校验并归一化（写操作前调用） */
+export function validateBlocks(blocks) {
+  if (!Array.isArray(blocks)) throw new Error('blocks 必须是数组');
+  if (blocks.length > MAX_BLOCKS) throw new Error(`一页最多 ${MAX_BLOCKS} 个块`);
+  return blocks.map((b, i) => {
+    if (!b || typeof b !== 'object') throw new Error(`第 ${i + 1} 个块不合法`);
+    if (!BLOCK_KINDS.includes(b.kind)) throw new Error(`不支持的块类型: ${b.kind}`);
+    const g = pickGeometry(b);
+    if (g.x < -1 || g.y < -1 || g.x > 14 || g.y > 8) throw new Error('块位置超出画布');
+    if (g.w > 14 || g.h > 8) throw new Error('块尺寸超出画布');
+    return {
+      id: String(b.id || blockId()),
+      kind: b.kind,
+      role: b.role,
+      ...g,
+      ...(b.kind === 'text'
+        ? {
+            sizePt: num(b.sizePt) ? Number(b.sizePt) : 18,
+            weight: num(b.weight) ? Number(b.weight) : 400,
+            color: b.color || 'fg',
+            align: b.align || 'left',
+            lineHeight: num(b.lineHeight) ? Number(b.lineHeight) : 1.35,
+            letterSpacing: num(b.letterSpacing) ? Number(b.letterSpacing) : 0,
+            bullet: Boolean(b.bullet),
+            ...(Array.isArray(b.items) ? { items: b.items.map((s) => String(s)) } : {}),
+          }
+        : {}),
+      ...(b.kind === 'image' ? { caption: String(b.caption || '图片占位') } : {}),
+      ...(b.kind === 'rule' ? { color: b.color || 'rule' } : {}),
+    };
+  });
+}
+
+/** 从自动布局的索引定位块（给"选中某个块"用） */
+export function blockAt(page, theme, index) {
+  return getBlocks(page, theme)[index] || null;
+}

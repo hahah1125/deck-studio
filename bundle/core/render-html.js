@@ -1,6 +1,7 @@
 // 把页面渲染成 HTML（绝对定位，几何来自 layouts.js）。
 // 看板卡片、幻灯片视图、预览页都用它，保证"看到的就是导出前的那一份"。
 import { deriveBlocks, blockRectPx, SLIDE } from './layouts.js';
+import { getBlocks } from './blocks.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ESC[c]);
@@ -22,7 +23,8 @@ function roleText(page, role) {
  */
 export function renderSlideHTML(page, theme = 'biz', opts = {}) {
   const { scale = 1, interactive = false } = opts;
-  const { bg, fg, muted, accent, blocks } = deriveBlocks(page, theme);
+  const { bg, fg, muted, accent } = deriveBlocks(page, theme);
+  const blocks = getBlocks(page, theme);
   const color = (k) => (k === 'accent' ? accent : k === 'muted' ? muted : fg);
   const mediaSrc = page.media && page.media[0] && page.media[0].src;
 
@@ -32,7 +34,7 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
       const box = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
 
       if (b.kind === 'rule') {
-        return `<div class="blk-rule" style="${box}background:${color(b.color)};border-radius:3px"></div>`;
+        return `<div class="blk-rule" data-block-id="${b.id}" style="${box}background:${color(b.color)};border-radius:3px"></div>`;
       }
 
       if (b.kind === 'image') {
@@ -40,11 +42,11 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
         if (mediaSrc) {
           const src = (page.media && page.media[0] && page.media[0].source) || '';
           const tip = src ? ` title="来源：${esc(src)}（网络图片，请确认版权）"` : '';
-          return `<div class="blk-image has-src"${f} style="${box}border-radius:12px;overflow:hidden">
+          return `<div class="blk-image has-src" data-block-id="${b.id}"${f} style="${box}border-radius:12px;overflow:hidden">
             <img src="${esc(mediaSrc)}" alt="${esc(b.caption)}"${tip} style="width:100%;height:100%;object-fit:cover;display:block" />
           </div>`;
         }
-        return `<div class="blk-image"${f} style="${box}background:rgba(128,128,128,.10);border:2px dashed rgba(128,128,128,.45);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:${muted};font-size:14px;line-height:1.5">🖼 ${esc(b.caption)}</div>`;
+        return `<div class="blk-image" data-block-id="${b.id}"${f} style="${box}background:rgba(128,128,128,.10);border:2px dashed rgba(128,128,128,.45);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:${muted};font-size:14px;line-height:1.5">🖼 ${esc(b.caption)}</div>`;
       }
 
       const items = b.items || (b.role === 'bullets' ? page.bullets || [] : []);
@@ -58,12 +60,12 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
               `<li${interactive ? ` data-field="bullet" data-bi="${i}"` : ''} style="margin:0 0 ${Math.round(r.fontSize * 0.5)}px">${esc(it)}</li>`
           )
           .join('');
-        return `<div class="blk-text" style="${box}${common}"><ul style="margin:0;padding-left:${b.bullet ? Math.round(r.fontSize * 1.1) : 0}px;list-style:${b.bullet ? 'disc' : 'none'}">${lis}</ul></div>`;
+        return `<div class="blk-text" data-block-id="${b.id}" style="${box}${common}"><ul style="margin:0;padding-left:${b.bullet ? Math.round(r.fontSize * 1.1) : 0}px;list-style:${b.bullet ? 'disc' : 'none'}">${lis}</ul></div>`;
       }
 
       const txt = roleText(page, b.role);
       if (!txt) return '';
-      return `<div class="blk-text"${field} style="${box}${common}">${esc(txt)}</div>`;
+      return `<div class="blk-text" data-block-id="${b.id}"${field} style="${box}${common}">${esc(txt)}</div>`;
     })
     .join('');
 

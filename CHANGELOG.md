@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.0.33 — 2026-11-29
+
+### 新增：Block 模型（页面 = 可移动的块）
+- 新增 `bundle/core/blocks.js`：
+  - `materialize(page, theme)`：把自动布局"冻结"成带坐标的块（英寸）
+  - `getBlocks(page, theme)`：有 `page.blocks` 用冻结的，没有就回退自动布局（**向后兼容**）
+  - `validateBlocks`：类型/数量/边界校验（≤30 块，不能出画布）
+- 新操作 `set_blocks`（可撤销；`blocks:null` 表示恢复自动布局）
+- 渲染链路统一走 `getBlocks`：**DOM / SVG / Canvas / pptx 导出**都吃同一份几何
+- 工程文件往返保留 blocks（`pages/*.page.json` 里带 `blocks`）
+
+### 新增：排版模式（移动 / 缩放块）
+- 单页工具栏「排版」开关：进入时冻结布局，显示虚线框 + 右下角缩放手柄
+- 拖动块改变位置、拖右下角改尺寸；松手写回 `set_blocks`（Ctrl+Z 可撤销）
+- 排版模式下文字不可编辑（避免拖动时误触发输入）；退出后恢复双击编辑
+
+### 新增：Esc 从单页回看板
+- 单页里按 `Esc` → 回看板（并退出排版模式）；对话打开时 `Esc` 仍先关对话
+
+### 测试
+- 新增 `test/blocks.test.js`（7 项）：冻结、回退、校验、撤销、持久化、HTML/SVG 坐标
+- 新增 `tools/e2e-blocks.mjs`（9 项）：排版模式、拖动改坐标、撤销、**导出 pptx 采用新坐标**、Esc 回看板
+- 全量：17 组单测 + 22 套 e2e，0 失败
+
 ## v0.0.32 — 2026-11-29
 
 ### 新增：版权提示与来源追踪

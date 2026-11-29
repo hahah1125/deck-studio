@@ -12,6 +12,7 @@ import {
   isFilled,
 } from './schema.js';
 import { deriveBlocks, estimateTextHeightIn, estimateBulletsHeightIn, roleText } from './layouts.js';
+import { validateBlocks } from './blocks.js';
 
 let seqCounter = 0;
 export function newId(prefix = 'p') {
@@ -100,6 +101,20 @@ function applyInternal(session, op) {
       const before = session.title;
       session.title = validateTitle(op.title);
       return { inverse: { type: 'set_title', title: before }, diff: { type: 'set_title', before, after: session.title } };
+    }
+
+    case 'set_blocks': {
+      const page = pageAt(session, op.pageIndex);
+      const before = page.blocks ? JSON.parse(JSON.stringify(page.blocks)) : null;
+      if (op.blocks == null) {
+        delete page.blocks;
+      } else {
+        page.blocks = validateBlocks(op.blocks);
+      }
+      return {
+        inverse: { type: 'set_blocks', pageIndex: op.pageIndex, blocks: before },
+        diff: { type: 'set_blocks', pageIndex: op.pageIndex, count: page.blocks ? page.blocks.length : 0 },
+      };
     }
 
     case 'set_theme': {
@@ -348,6 +363,7 @@ export function snapshot(session) {
       media: p.media,
       notes: p.notes,
       layoutHint: p.layoutHint,
+      blocks: p.blocks ? JSON.parse(JSON.stringify(p.blocks)) : null,
       filled: isFilled(p),
       written: p.written === true,
     })),

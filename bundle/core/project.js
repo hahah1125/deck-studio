@@ -65,6 +65,7 @@ export function filesFromSession(session, { exports = [] } = {}) {
         media,
         notes: p.notes || '',
         layout: p.layoutHint,
+        ...(p.blocks ? { blocks: p.blocks } : {}),
       },
     };
     pageOrder.push(p.id);
@@ -132,6 +133,7 @@ export function sessionFromFiles(files, { id, title } = {}) {
       media,
       notes: c.notes || '',
       layoutHint: c.layout || 'text-only',
+      blocks: Array.isArray(c.blocks) ? c.blocks : null,
       written: Boolean((c.bullets || []).length || c.lead || c.notes),
     });
   }
