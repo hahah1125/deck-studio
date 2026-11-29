@@ -80,7 +80,7 @@ try {
   check('左栏有文件树', Boolean(L.projList) && (await evalIn('document.querySelectorAll("#projList .projrow").length')) >= 1);
   check('左栏有工程文件（deck.json / outline.md / pages）', (await evalIn('document.querySelectorAll("#fileList .filerow").length')) >= 3);
   check('右栏有页面缩略图', Boolean(L.thumbs) && L.thumbs.w > 100, JSON.stringify(L.thumbs));
-  check('右栏有对话', Boolean(L.chat) && L.chat.h > 60, JSON.stringify({ h: L.chat?.h }));
+  check('右栏只放页面（对话已改为覆盖层）', !L.chat || L.chat.h === 0, JSON.stringify({ h: L.chat?.h }));
 
   // 输入框在中间正下方
   const stageCenter = L.stage.x + L.stage.w / 2;

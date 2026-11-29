@@ -284,14 +284,14 @@ main {
   display: flex; flex-direction: column; min-height: 0;
 }
 .pages-wrap {
-  flex: 0 0 44%; min-height: 0; display: flex; flex-direction: column;
-  padding: 10px 10px 8px; border-bottom: 1px solid var(--line);
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  padding: 10px 10px 8px; border-bottom: none;
 }
 .pages-wrap .thumbs {
   flex: 1; min-height: 0; overflow-y: auto;
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start;
 }
-.side .chat { flex: 1; min-height: 0; border-left: none; border-top: none; background: transparent; }
+.side .chat-log[hidden] { display: none !important; }
 
 /* 对话层：盖住画布 88%，点外部收起成右侧竖条 */
 .stage { position: relative; }

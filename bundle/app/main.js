@@ -193,7 +193,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.33</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.34</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -271,9 +271,8 @@ app.innerHTML = `
         <h2><span class="label">页面</span> <span class="count pages-count">${state.session.pages.length} 页</span></h2>
         <div id="thumbs" class="thumbs"></div>
       </section>
-      <section class="chat">
-        <div class="chat-log" id="chatLog"></div>
-      </section>
+      <!-- 对话只保留在覆盖层；这里只是隐藏镜像，供旧逻辑/测试读写，不占版面 -->
+      <div class="chat-log" id="chatLog" hidden aria-hidden="true"></div>
     </aside>
   </main>
 `;
@@ -393,7 +392,8 @@ function closeChat() {
   const base = document.getElementById('input');
   const over = document.getElementById('inputOverlay');
   base.value = over.value;
-  base.focus();
+  // 不把焦点交回底部输入框：否则会立刻再次触发"点输入框打开对话"
+  base.blur();
 }
 
 function toggleChat() {
@@ -1444,8 +1444,27 @@ async function runAgentGoal(goal) {
         }
       },
     });
+    const usedTools = result.steps.filter((s) => s.tool).length;
+    // 模型不会工具格式（回了散文/坏 JSON）且一步没执行：退回普通对话，不把原始错误丢给用户
+    if (usedTools === 0 && (result.stopReason === 'bad_json' || result.stopReason === 'model_error')) {
+      const { reply } = await chatWithTools({
+        client: state.client,
+        session: state.session,
+        activeIndex: state.active,
+        history: state.messages.slice(0, -1),
+        userText: goal,
+        onEvent: (e) => {
+          if (e.type === 'tool_done') chatNote(`　→ ${e.result}`, { persist: false });
+          if (e.type === 'tool_error') chatNote(`　× ${e.message}`, { persist: false });
+        },
+      });
+      pushMsg('assistant', reply);
+      commitTransaction(state.session);
+      return;
+    }
+
     pushMsg('assistant', result.summary);
-    const toolSteps = result.steps.filter((s) => s.tool).length;
+    const toolSteps = usedTools;
     const txn = commitTransaction(state.session);
     chatNote(
       txn.count > 1
@@ -1490,6 +1509,17 @@ function wireComposer() {
 
   bind(document.getElementById('input'), document.querySelector('.composer-wrap'));
   bind(document.getElementById('inputOverlay'), document.querySelector('.chat-panel'));
+
+  // 点底部输入框 = 打开对话（带历史），而不是在窄条里打字
+  const baseInput = document.getElementById('input');
+  baseInput.addEventListener('pointerdown', (e) => {
+    if (state.chatOpen) return;
+    e.preventDefault();
+    openChat();
+  });
+  baseInput.addEventListener('focus', () => {
+    if (!state.chatOpen) openChat();
+  });
 
   document.getElementById('chatDock').onclick = openChat;
   document.getElementById('chatClose').onclick = closeChat;
@@ -1636,6 +1666,28 @@ async function runActions(actions, opts = {}) {
         }
         applyOp(state.session, { type: 'delete_page', pageIndex: a.page - 1 }, { actor: 'agent' });
         out.push(`已删除第 ${a.page} 页`);
+      } else if (a.type === 'pick_image') {
+        document.getElementById('assetsBtn').click();
+        out.push('已打开图片选择器（可多选）');
+      } else if (a.type === 'fetch_image') {
+        const res = await fetch('/api/fetch-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: a.url }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(j.message || `下载失败（HTTP ${res.status}）`);
+        applyOp(
+          state.session,
+          {
+            type: 'update_block',
+            pageIndex: Math.min(Math.max(1, a.page), state.session.pages.length) - 1,
+            block: 'media',
+            value: [{ caption: a.caption || '网络图片', ratio: '16:9', src: j.dataUrl, source: a.url }],
+          },
+          { actor: 'agent' }
+        );
+        out.push(`已把网络图片放到第 ${a.page} 页（请确认版权）`);
       } else if (a.type === 'set_theme') {
         applyOp(state.session, { type: 'set_theme', theme: a.theme }, { actor: 'agent' });
         out.push(`主题已切到 ${a.theme}`);

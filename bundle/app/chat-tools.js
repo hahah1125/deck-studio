@@ -77,6 +77,22 @@ export const CHAT_TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'fetch_image',
+      description: '用户给了图片链接时，下载这张图并放到某一页（服务端抓取，只支持公网 http/https）',
+      parameters: {
+        type: 'object',
+        properties: {
+          page: { type: 'integer', description: '页号，从 1 开始' },
+          url: { type: 'string' },
+          caption: { type: 'string' },
+        },
+        required: ['page', 'url'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'create_deck',
       description: '按一个新主题新建一份演示稿（用户明确要新做时才用）',
       parameters: {
@@ -130,6 +146,24 @@ export async function runChatTool({ name, args, session, client, allowDelete = f
     return `主题已切到 ${args.theme}`;
   }
 
+  if (name === 'fetch_image') {
+    if (!args.url) throw new Error('缺少 url');
+    const res = await fetch('/api/fetch-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: String(args.url) }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.message || `下载失败（HTTP ${res.status}）`);
+    applyOp(session, {
+      type: 'update_block',
+      pageIndex: page - 1,
+      block: 'media',
+      value: [{ caption: args.caption || '网络图片', ratio: '16:9', src: j.dataUrl, source: String(args.url) }],
+    }, { actor: 'agent' });
+    return `已把网络图片放到第 ${page} 页（请确认版权）`;
+  }
+
   if (name === 'create_deck') {
     if (!args.topic) throw new Error('缺少 topic');
     onCreateDeck?.(String(args.topic), Number(args.pages) || 8);
@@ -150,6 +184,7 @@ export function buildToolSystemPrompt(deck, activeIndex) {
     '- 改内容用 rewrite_page；只改标题/结论/备注用 update_field；不要凭空编造用户没提供的新内容。',
     '- 删除页、整份重写这类破坏性操作，先用普通文字问用户是否确认，得到确认后再调用工具。',
     '- 只是提问（这页讲什么、有几页）就直接回答，不要调工具。',
+    '- 用户给图片链接时用 fetch_image；没有链接就不要声称能搜索图片，提示用户点「图片」导入。',
     '- 一次只做必要的改动，不要顺手改别的页。',
     '',
     `当前稿：《${deck.title}》，共 ${deck.pages.length} 页，当前第 ${activeIndex + 1} 页。`,

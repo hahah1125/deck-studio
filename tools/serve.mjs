@@ -49,6 +49,46 @@ function readBody(req) {
   });
 }
 
+/** 服务端抓图：公网 http/https、≤90KB、只收图片；挡内网（SSRF） */
+async function fetchImage(raw) {
+  const bad = (status, message) => Object.assign(new Error(message), { status });
+  let u;
+  try {
+    u = new URL(String(raw || ''));
+  } catch {
+    throw bad(400, 'URL 不合法');
+  }
+  if (!['http:', 'https:'].includes(u.protocol)) throw bad(400, '只支持 http/https');
+  const host = u.hostname.toLowerCase();
+  if (
+    process.env.DECK_ALLOW_PRIVATE !== '1' &&
+    (/^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) ||
+      host.endsWith('.local') ||
+      host === '[::1]' ||
+      host === '::1')
+  ) {
+    throw bad(400, '不允许访问内网地址');
+  }
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  let res;
+  try {
+    res = await fetch(u, { signal: ctrl.signal, redirect: 'follow' });
+  } catch (e) {
+    throw bad(400, `下载失败：${e.message}`);
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) throw bad(400, `下载失败：HTTP ${res.status}`);
+  const type = (res.headers.get('content-type') || '').split(';')[0].trim();
+  if (!/^image\//.test(type)) throw bad(400, `不是图片（content-type: ${type || 'unknown'}）`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  const dataUrl = `data:${type};base64,${buf.toString('base64')}`;
+  if (dataUrl.length > 90000) throw bad(400, `图片 ${Math.round(buf.length / 1024)}KB，超过 90KB 上限，请先压缩`);
+  return { ok: true, dataUrl, bytes: buf.length, type, source: u.href };
+}
+
 async function complete(body) {
   const payload = {
     model: body.model || MODEL,
@@ -113,10 +153,17 @@ http
         return;
       }
 
+      if (url.pathname === '/api/fetch-image' && req.method === 'POST') {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        const out = await fetchImage(body.url);
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(out));
+        return;
+      }
+
       if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res);
       res.writeHead(405).end('method not allowed');
     } catch (e) {
-      res.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: String(e.message || e) }));
+      res.writeHead(e.status || 500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: String(e.message || e), message: String(e.message || e) }));
     }
   })
   .listen(port, '127.0.0.1', () => {
