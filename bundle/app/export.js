@@ -50,6 +50,30 @@ export async function buildPresentation(deck, PptxGenJS) {
     const slide = pptx.addSlide();
     slide.background = { color: hex(theme.bg) };
 
+    if (page.background && page.background.src) {
+      const bg = page.background;
+      const W = 13.333;
+      const H = 7.5;
+      if (bg.fit === 'fill') {
+        slide.addImage({ data: bg.src, x: 0, y: 0, w: W, h: H });
+      } else if (bg.fit === 'contain') {
+        slide.addImage({ data: bg.src, x: 0, y: 0, w: W, h: H, sizing: { type: 'contain', w: W, h: H } });
+      } else {
+        const cropped = (await coverDataURL(bg.src, W / H)) || bg.src;
+        slide.addImage({ data: cropped, x: 0, y: 0, w: W, h: H });
+      }
+      if (bg.dim > 0) {
+        slide.addShape(pptx.ShapeType.rect, {
+          x: 0,
+          y: 0,
+          w: W,
+          h: H,
+          fill: { color: '000000', transparency: Math.round(bg.dim * 100) },
+          line: { width: 0 },
+        });
+      }
+    }
+
     const blocks = getBlocks(page, deck.theme);
     for (const b of blocks) {
       if (b.kind === 'rule') {

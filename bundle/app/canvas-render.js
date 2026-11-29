@@ -14,7 +14,7 @@ function loadImage(src) {
   });
 }
 
-export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, height = 720, mediaImg = null) {
+export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, height = 720, mediaImg = null, bgImg = null) {
   const theme = themeOf(themeName);
   const sx = width / (SLIDE.widthIn * SLIDE.pxPerIn);
   const sy = height / (SLIDE.heightIn * SLIDE.pxPerIn);
@@ -22,6 +22,24 @@ export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, hei
   ctx.save();
   ctx.fillStyle = theme.bg;
   ctx.fillRect(0, 0, width, height);
+
+  if (page.background && bgImg) {
+    const b = page.background;
+    if (b.fit === 'fill') {
+      ctx.drawImage(bgImg, 0, 0, width, height);
+    } else if (b.fit === 'contain') {
+      const sc = Math.min(width / bgImg.width, height / bgImg.height);
+      ctx.drawImage(bgImg, (width - bgImg.width * sc) / 2, (height - bgImg.height * sc) / 2, bgImg.width * sc, bgImg.height * sc);
+    } else {
+      const sc = Math.max(width / bgImg.width, height / bgImg.height);
+      ctx.drawImage(bgImg, (width - bgImg.width * sc) / 2, (height - bgImg.height * sc) / 2, bgImg.width * sc, bgImg.height * sc);
+    }
+    if (b.dim > 0) {
+      ctx.fillStyle = `rgba(0,0,0,${b.dim})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+  }
+
   ctx.scale(sx, sy);
 
   for (const b of getBlocks(page, themeName)) {
@@ -117,7 +135,8 @@ export async function pageToDataURL(page, themeName, { width = 1280, height = 72
   const ctx = canvas.getContext('2d');
   const src = page.media && page.media[0] && page.media[0].src;
   const img = src ? await loadImage(src) : null;
-  drawPageToCanvas(ctx, page, themeName, width, height, img);
+  const bgImg = page.background && page.background.src ? await loadImage(page.background.src) : null;
+  drawPageToCanvas(ctx, page, themeName, width, height, img, bgImg);
   return canvas.toDataURL('image/png');
 }
 

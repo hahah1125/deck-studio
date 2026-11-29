@@ -7,6 +7,7 @@ import {
   validateLead,
   validateBullets,
   validateMedia,
+  validateBackground,
   validateNotes,
   validateLayoutHint,
   isFilled,
@@ -140,6 +141,32 @@ function applyInternal(session, op) {
         inverse: { type: 'insert_block', pageIndex: op.pageIndex, index: idx, block: removed },
         diff: { type: 'delete_block', pageIndex: op.pageIndex, blockId: op.blockId, kind: removed.kind },
       };
+    }
+
+    case 'set_background': {
+      const pages = op.applyAll ? session.pages : [pageAt(session, op.pageIndex)];
+      const before = pages.map((p) => (p.background ? JSON.parse(JSON.stringify(p.background)) : null));
+      const bg = validateBackground(op.background);
+      pages.forEach((p) => {
+        if (bg) p.background = JSON.parse(JSON.stringify(bg));
+        else delete p.background;
+      });
+      return {
+        inverse: { type: '_restore_backgrounds', items: pages.map((p, i) => ({ id: p.id, background: before[i] })) },
+        diff: { type: 'set_background', pageIndex: op.pageIndex, applyAll: Boolean(op.applyAll), hasBackground: Boolean(bg) },
+      };
+    }
+
+    case '_restore_backgrounds': {
+      const before = [];
+      for (const it of op.items) {
+        const p = session.pages.find((x) => x.id === it.id);
+        if (!p) continue;
+        before.push({ id: p.id, background: p.background ? JSON.parse(JSON.stringify(p.background)) : null });
+        if (it.background) p.background = JSON.parse(JSON.stringify(it.background));
+        else delete p.background;
+      }
+      return { inverse: { type: '_restore_backgrounds', items: before }, diff: { type: 'restore_backgrounds' } };
     }
 
     case 'restore_version': {
@@ -481,6 +508,7 @@ export function snapshot(session) {
       media: p.media,
       notes: p.notes,
       layoutHint: p.layoutHint,
+      background: p.background ? JSON.parse(JSON.stringify(p.background)) : null,
       blocks: p.blocks ? JSON.parse(JSON.stringify(p.blocks)) : null,
       filled: isFilled(p),
       written: p.written === true,

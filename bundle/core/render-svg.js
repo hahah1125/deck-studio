@@ -86,6 +86,14 @@ export function renderPageSVG(page, themeName = 'biz') {
   const w = SLIDE.widthIn * SLIDE.pxPerIn;
   const h = SLIDE.heightIn * SLIDE.pxPerIn;
 
+  let bgLayer = '';
+  if (page.background && page.background.src) {
+    const b = page.background;
+    const par = b.fit === 'fill' ? 'none' : b.fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice';
+    bgLayer = `<image href="${esc(b.src)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="${par}"/>`;
+    if (b.dim > 0) bgLayer += `<rect x="0" y="0" width="${w}" height="${h}" fill="#000" opacity="${b.dim}"/>`;
+  }
+
   const body = blocks
     .map((b) => {
       const r = blockRectPx(b);
@@ -117,6 +125,7 @@ export function renderPageSVG(page, themeName = 'biz') {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
     <rect width="${w}" height="${h}" fill="${bg}"/>
+    ${bgLayer}
     ${body}
   </svg>`;
 }

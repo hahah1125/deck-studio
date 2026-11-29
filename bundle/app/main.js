@@ -193,7 +193,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.42</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.43</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -287,6 +287,26 @@ app.innerHTML = `
     </aside>
   </main>
   <div id="ctxMenu" class="ctx-menu" hidden></div>
+  <div id="bgMenu" class="ctx-menu" hidden></div>
+
+  <div id="imgSearch" class="modal" hidden>
+    <div class="modal-panel">
+      <header class="modal-head">
+        <span>联网找图</span>
+        <select id="imgSearchMode">
+          <option value="image">插入本页</option>
+          <option value="background">设为背景</option>
+        </select>
+        <button class="ghost" id="imgSearchClose">关闭</button>
+      </header>
+      <div class="search-row">
+        <input id="imgSearchInput" placeholder="搜索图片，例如：珠海航展 战斗机" />
+        <button class="primary" id="imgSearchGo">搜索</button>
+      </div>
+      <div id="imgSearchResults" class="search-results"></div>
+      <p class="search-hint">图片来自 Openverse / Wikimedia Commons；使用前请确认授权（版权）。</p>
+    </div>
+  </div>
 `;
 
 const outlineEl = document.getElementById('outline');
@@ -611,6 +631,7 @@ function renderSlides(deck) {
         </div>
         <button class="ghost" id="notesBtn" title="编辑演讲备注">备注</button>
         <button class="ghost" id="visionBtn" title="让多模态模型看这一页有没有溢出/重叠">视觉检查</button>
+        <button class="ghost" id="bgBtn" title="页面背景：导入 / 联网找图 / 清除">背景</button>
         ${page.media?.[0]?.src
           ? `<span class="pt-label">图片</span>
         <select id="imgFitSel" class="fit-sel" title="图片如何填满图框">
@@ -619,11 +640,13 @@ function renderSlides(deck) {
           <option value="contain"${page.media[0].fit === 'contain' ? ' selected' : ''}>适应</option>
         </select>`
           : ''}
-        <span class="pt-label">块</span>
-        <button class="ghost" id="addTextBlockBtn" title="加一个文本框">＋文本</button>
-        <button class="ghost" id="addImageBlockBtn" title="加一个图片框">＋图片</button>
-        <button class="ghost" id="addRuleBlockBtn" title="加一条分隔线">＋线</button>
-        <button class="ghost" id="delBlockBtn" ${state.selectedBlock ? '' : 'disabled'} title="删除选中的块">删除块</button>
+        <span class="pt-group">
+          <span class="pt-label">块</span>
+          <button class="ghost" id="addTextBlockBtn" title="加一个文本框">＋文本</button>
+          <button class="ghost" id="addImageBlockBtn" title="加一个图片框">＋图片</button>
+          <button class="ghost" id="addRuleBlockBtn" title="加一条分隔线">＋线</button>
+          <button class="ghost" id="delBlockBtn" ${state.selectedBlock ? '' : 'disabled'} title="删除选中的块">删除块</button>
+        </span>
         ${page.blocks ? '<button class="ghost" id="resetLayoutBtn" title="恢复自动版式（可撤销）">重置版式</button>' : ''}
         ${page.media?.[0]?.src ? '<button class="ghost" id="clearImgBtn" title="移除这一页的图片">移除图片</button>' : ''}
         <span class="pt-spacer"></span>
@@ -692,6 +715,12 @@ function renderSlides(deck) {
 
   const fitSel = boardWrap.querySelector('#imgFitSel');
   if (fitSel) fitSel.onchange = () => setImageFit(fitSel.value);
+
+  const bgBtn = boardWrap.querySelector('#bgBtn');
+  if (bgBtn) bgBtn.onclick = (e) => {
+    e.stopPropagation();
+    showBgMenu(bgBtn);
+  };
 
   const resetBtn = boardWrap.querySelector('#resetLayoutBtn');
   if (resetBtn) resetBtn.onclick = () => resetBlocks();
@@ -864,6 +893,154 @@ function setImageFit(fit) {
     render();
   } catch (e) {
     chatNote(`切换填充方式失败：${e.message}`, { persist: false });
+  }
+}
+
+/* ---------- 背景：文件导入 / 联网找图 / 清除 ---------- */
+const bgInput = document.createElement('input');
+bgInput.type = 'file';
+bgInput.accept = 'image/*';
+bgInput.style.display = 'none';
+bgInput.id = 'bgInput';
+document.body.append(bgInput);
+
+function applyBackground(src, { source = '', applyAll = false } = {}) {
+  const bg = { src, fit: 'cover', dim: 0.25, ...(source ? { source } : {}) };
+  applyOp(state.session, { type: 'set_background', pageIndex: state.active, background: bg, applyAll }, { actor: 'user' });
+  persist();
+  render();
+}
+
+function clearBackground() {
+  applyOp(state.session, { type: 'set_background', pageIndex: state.active, background: null }, { actor: 'user' });
+  persist();
+  render();
+  chatNote('已清除本页背景（Ctrl+Z 可撤销）。', { persist: false });
+}
+
+bgInput.addEventListener('change', async () => {
+  const f = bgInput.files && bgInput.files[0];
+  if (!f) return;
+  try {
+    const src = await compressImage(f);
+    applyBackground(src);
+    chatNote('已把这张图设为本页背景（Ctrl+Z 可撤销）。');
+  } catch (e) {
+    chatNote(`背景设置失败：${e.message}`, { persist: false });
+  }
+});
+
+function showBgMenu(anchor) {
+  const menu = document.getElementById('bgMenu');
+  if (!menu) return;
+  const items = [
+    ['import', '从文件导入…'],
+    ['search', '联网找图…'],
+    ['clear', '清除背景'],
+    ['all', '应用到所有页'],
+  ];
+  menu.innerHTML = items.map(([k, label]) => `<button data-bg="${k}">${label}</button>`).join('');
+  const r = anchor.getBoundingClientRect();
+  menu.style.left = `${Math.min(r.left, window.innerWidth - 200)}px`;
+  menu.style.top = `${r.bottom + 6}px`;
+  menu.hidden = false;
+  menu.onclick = (e) => {
+    const b = e.target.closest('[data-bg]');
+    if (!b) return;
+    menu.hidden = true;
+    const kind = b.dataset.bg;
+    if (kind === 'import') {
+      bgInput.value = '';
+      bgInput.click();
+    } else if (kind === 'search') openImageSearch('background');
+    else if (kind === 'clear') clearBackground();
+    else if (kind === 'all') {
+      const bg = state.session.pages[state.active] && state.session.pages[state.active].background;
+      if (!bg) return chatNote('这一页还没有背景。', { persist: false });
+      applyBackground(bg.src, { source: bg.source, applyAll: true });
+      chatNote('已把背景应用到所有页。');
+    }
+  };
+}
+
+/* ---------- 联网找图 ---------- */
+function openImageSearch(mode = 'image') {
+  const modal = document.getElementById('imgSearch');
+  if (!modal) return;
+  document.getElementById('imgSearchMode').value = mode;
+  modal.hidden = false;
+  document.getElementById('imgSearchInput').focus();
+}
+
+async function runImageSearch() {
+  const q = document.getElementById('imgSearchInput').value.trim();
+  const box = document.getElementById('imgSearchResults');
+  if (!q) {
+    box.innerHTML = '<p class="search-empty">先输入关键词。</p>';
+    return;
+  }
+  box.innerHTML = '<p class="search-empty">搜索中…</p>';
+  try {
+    const r = await fetch(`/api/image-search?q=${encodeURIComponent(q)}`);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || `搜索失败（${r.status}）`);
+    const items = j.items || [];
+    if (!items.length) {
+      box.innerHTML = '<p class="search-empty">没搜到，换个词试试。</p>';
+      return;
+    }
+    box.innerHTML = items
+      .map(
+        (it, i) => `<div class="res-card">
+          <img src="${esc(it.thumb)}" alt="" loading="lazy" />
+          <div class="res-meta">
+            <span class="res-title">${esc(it.title || '图片')}</span>
+            <span class="res-lic">${esc(it.license || '')}</span>
+          </div>
+          <button class="ghost" data-use="${i}">用这张</button>
+        </div>`
+      )
+      .join('');
+    box.querySelectorAll('[data-use]').forEach((btn) => {
+      btn.onclick = () => useImageResult(items[Number(btn.dataset.use)]);
+    });
+  } catch (e) {
+    box.innerHTML = `<p class="search-empty">${esc(e.message)}</p>`;
+  }
+}
+
+async function useImageResult(item) {
+  const mode = document.getElementById('imgSearchMode').value;
+  try {
+    const r = await fetch('/api/fetch-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: item.url }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || `下载失败（${r.status}）`);
+    const source = item.source || item.url;
+    if (mode === 'background') {
+      applyBackground(j.dataUrl, { source });
+      chatNote('已设为背景（请确认版权）。');
+    } else {
+      applyOp(
+        state.session,
+        {
+          type: 'update_block',
+          pageIndex: state.active,
+          block: 'media',
+          value: [{ caption: String(item.title || '网络图片').slice(0, 40), ratio: '16:9', fit: 'cover', src: j.dataUrl, source }],
+        },
+        { actor: 'user' }
+      );
+      persist();
+      render();
+      chatNote('已插入本页（请确认版权）。');
+    }
+    document.getElementById('imgSearch').hidden = true;
+  } catch (e) {
+    chatNote(`使用图片失败：${e.message}`, { persist: false });
   }
 }
 
@@ -1142,10 +1319,29 @@ document.getElementById('versionList').addEventListener('click', (e) => {
 
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#ctxMenu')) closeCtxMenu();
+  if (!e.target.closest('#bgMenu') && !e.target.closest('#bgBtn')) {
+    const bgm = document.getElementById('bgMenu');
+    if (bgm) bgm.hidden = true;
+  }
   const pop = document.getElementById('versionsPop');
   if (!pop || pop.hidden) return;
   if (pop.contains(e.target) || e.target.closest('#versionsBtn')) return;
   pop.hidden = true;
+});
+
+/* 联网找图弹层 */
+document.getElementById('imgSearchClose').addEventListener('click', () => {
+  document.getElementById('imgSearch').hidden = true;
+});
+document.getElementById('imgSearchGo').addEventListener('click', () => runImageSearch());
+document.getElementById('imgSearchInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    runImageSearch();
+  }
+});
+document.getElementById('imgSearch').addEventListener('click', (e) => {
+  if (e.target.id === 'imgSearch') document.getElementById('imgSearch').hidden = true;
 });
 document.getElementById('railBtn').addEventListener('click', () => {
   state.railCollapsed = !state.railCollapsed;

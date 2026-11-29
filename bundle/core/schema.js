@@ -52,6 +52,17 @@ export function validateBullets(v, max = LIMITS.bullets) {
   });
 }
 
+export function validateBackground(v) {
+  if (v == null) return null;
+  if (typeof v !== 'object') throw new DeckError('invalid_arg', 'background 不合法');
+  const src = String(v.src || '');
+  if (!/^data:image\/(png|jpeg|webp);base64,/.test(src)) throw new DeckError('invalid_arg', '背景必须是 data:image base64');
+  if (src.length > LIMITS.mediaSrc) throw new DeckError('too_long', '背景图太大，请压到 90KB 以内');
+  const fit = ['cover', 'fill', 'contain'].includes(v.fit) ? v.fit : 'cover';
+  const dim = Math.min(0.8, Math.max(0, Number(v.dim) || 0));
+  return { src, fit, dim, ...(v.source ? { source: String(v.source).slice(0, 300) } : {}) };
+}
+
 export function validateMedia(v) {
   need(Array.isArray(v), 'invalid_arg', 'media 必须是数组');
   need(v.length <= 1, 'too_many', 'v1 每页最多一个图位');

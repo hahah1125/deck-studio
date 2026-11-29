@@ -216,6 +216,32 @@ export const TOOL_DEFS = [
   {
     type: 'function',
     function: {
+      name: 'search_images',
+      description: '联网搜索图片（Openverse / Wikimedia），返回标题、URL、授权信息',
+      parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'set_background',
+      description: '把一张图设为某页背景（本地 src 或网络 url），可指定变暗程度',
+      parameters: {
+        type: 'object',
+        properties: {
+          page: { type: 'integer' },
+          src: { type: 'string' },
+          url: { type: 'string' },
+          dim: { type: 'number' },
+          applyAll: { type: 'boolean' },
+        },
+        required: ['page'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'done',
       description: '任务完成，给出总结',
       parameters: { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'] },
@@ -382,6 +408,39 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
     const { reviewPage } = await import('./vision.js');
     const r = await reviewPage({ client, page: p, theme: session.theme });
     return JSON.stringify({ page, ok: r.ok, issues: r.issues });
+  }
+
+  if (name === 'search_images') {
+    const q = String(args.query || '').trim();
+    if (!q) throw new Error('缺少 query');
+    const r = await fetch(`/api/image-search?q=${encodeURIComponent(q)}`);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || `搜索失败（${r.status}）`);
+    return JSON.stringify((j.items || []).slice(0, 6).map((x) => ({ title: x.title, url: x.url, license: x.license, source: x.source })));
+  }
+
+  if (name === 'set_background') {
+    let src = args.src;
+    let source = '';
+    if (!src && args.url) {
+      const r = await fetch('/api/fetch-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: String(args.url) }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || `下载失败（${r.status}）`);
+      src = j.dataUrl;
+      source = String(args.url);
+    }
+    if (!src) throw new Error('需要 src 或 url');
+    applyOp(session, {
+      type: 'set_background',
+      pageIndex: page - 1,
+      background: { src, fit: 'cover', dim: Math.min(0.8, Math.max(0, Number(args.dim) || 0.25)), ...(source ? { source } : {}) },
+      applyAll: Boolean(args.applyAll),
+    }, { actor: 'agent' });
+    return `已设置第 ${page} 页背景`;
   }
 
   if (name === 'done') {

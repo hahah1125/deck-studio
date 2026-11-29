@@ -72,7 +72,15 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
     })
     .join('');
 
-  return `<div class="slide" style="width:${SLIDE.widthIn * SLIDE.pxPerIn}px;height:${SLIDE.heightIn * SLIDE.pxPerIn}px;background:${bg};color:${fg};position:relative;overflow:hidden;transform:scale(${scale});transform-origin:top left">${inner}</div>`;
+  const bgLayer = page.background
+    ? `<div class="slide-bg" style="position:absolute;inset:0;z-index:0;background-image:url(${page.background.src});background-size:${page.background.fit === 'fill' ? '100% 100%' : page.background.fit === 'contain' ? 'contain' : 'cover'};background-position:center;background-repeat:no-repeat"></div>${
+        page.background.dim > 0
+          ? `<div class="slide-dim" style="position:absolute;inset:0;z-index:0;background:rgba(0,0,0,${page.background.dim})"></div>`
+          : ''
+      }`
+    : '';
+
+  return `<div class="slide" style="width:${SLIDE.widthIn * SLIDE.pxPerIn}px;height:${SLIDE.heightIn * SLIDE.pxPerIn}px;background:${bg};color:${fg};position:relative;overflow:hidden;transform:scale(${scale});transform-origin:top left">${bgLayer}${inner}</div>`;
 }
 
 /** 多页预览：一屏看全（用于截图验收） */

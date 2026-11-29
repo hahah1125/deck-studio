@@ -89,6 +89,76 @@ async function fetchImage(raw) {
   return { ok: true, dataUrl, bytes: buf.length, type, source: u.href };
 }
 
+/** 图片搜索：Openverse（CC 聚合）→ Wikimedia Commons 兜底；都不通就报错 */
+async function imageSearch(q) {
+  if (!q) {
+    const e = new Error('缺少搜索词');
+    e.status = 400;
+    throw e;
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=8`, {
+      headers: { 'User-Agent': 'DeckStudio/1.0' },
+      signal: ctrl.signal,
+    });
+    if (r.ok) {
+      const j = await r.json();
+      const items = (j.results || []).map((x) => ({
+        title: x.title || '',
+        thumb: x.thumbnail || x.url,
+        url: x.url,
+        license: `${x.license || '?'} ${x.license_version || ''}`.trim(),
+        creator: x.creator || '',
+        source: x.foreign_landing_url || x.url,
+      }));
+      if (items.length) return { ok: true, source: 'openverse', items };
+    }
+  } catch {
+    /* 继续兜底 */
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const ctrl2 = new AbortController();
+  const timer2 = setTimeout(() => ctrl2.abort(), 15000);
+  try {
+    const u =
+      'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
+      encodeURIComponent(`filetype:bitmap ${q}`) +
+      '&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*';
+    const r = await fetch(u, { headers: { 'User-Agent': 'DeckStudio/1.0' }, signal: ctrl2.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    const pages = j.query && j.query.pages ? Object.values(j.query.pages) : [];
+    const items = pages
+      .map((p) => {
+        const info = p.imageinfo && p.imageinfo[0];
+        return info
+          ? {
+              title: p.title || '',
+              thumb: info.thumburl || info.url,
+              url: info.url,
+              license: 'Wikimedia Commons（请核对授权）',
+              creator: '',
+              source: info.descriptionurl || info.url,
+            }
+          : null;
+      })
+      .filter(Boolean);
+    if (items.length) return { ok: true, source: 'commons', items };
+  } catch {
+    /* fallthrough */
+  } finally {
+    clearTimeout(timer2);
+  }
+
+  const e = new Error('搜图服务不可用：当前网络连不上 Openverse / Wikimedia Commons');
+  e.status = 502;
+  throw e;
+}
+
 async function complete(body) {
   const payload = {
     model: body.model || MODEL,
@@ -149,6 +219,12 @@ http
         }
         const body = JSON.parse((await readBody(req)) || '{}');
         const out = await complete(body);
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(out));
+        return;
+      }
+
+      if (url.pathname === '/api/image-search' && req.method === 'GET') {
+        const out = await imageSearch(url.searchParams.get('q') || '');
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(out));
         return;
       }
