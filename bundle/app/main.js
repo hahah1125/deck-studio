@@ -1,6 +1,6 @@
 // Deck Studio bundle：看板 / 幻灯片两种视图；所有写操作走 core 的 applyOp。
 // 平台差异收敛在 platform.js（llm / storage / files / window）。
-import { createSession, applyOp, undo, redo, snapshot } from '../core/session.js';
+import { createSession, applyOp, undo, redo, snapshot, beginTransaction, commitTransaction } from '../core/session.js';
 import { renderSlideHTML } from '../core/render-html.js';
 import { readPptxBuffer, toPages } from '../core/pptx.js';
 import { paintBoard, beginEdit } from './board.js';
@@ -190,7 +190,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.25</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.26</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -1097,6 +1097,7 @@ function cancelActiveEdit() {
 async function runAgentGoal(goal) {
   pushMsg('assistant', `收到：「${goal}」。我一步一步做，每步都报给你。`);
   state.busy = true;
+  beginTransaction(state.session, 'agent 多步任务');
   try {
     const result = await runAgentLoop({
       client: state.client,
@@ -1115,7 +1116,12 @@ async function runAgentGoal(goal) {
     });
     pushMsg('assistant', result.summary);
     const toolSteps = result.steps.filter((s) => s.tool).length;
-    chatNote(`共执行 ${toolSteps} 步；每一步都可 Ctrl+Z 撤销。`);
+    const txn = commitTransaction(state.session);
+    chatNote(
+      txn.count > 1
+        ? `共执行 ${toolSteps} 步（${txn.count} 处改动），Ctrl+Z 一次全部撤销。`
+        : `共执行 ${toolSteps} 步；可 Ctrl+Z 撤销。`
+    );
   } catch (e) {
     pushMsg('assistant', `执行失败：${e.message}`);
   } finally {
@@ -1223,6 +1229,8 @@ async function handleUserText(text) {
 async function runActions(actions) {
   const out = [];
   const target = state.session;
+  // 多步动作合成一次撤销
+  beginTransaction(target, '对话批量改动');
   for (const a of actions) {
     // 期间用户切了项目：停止执行，避免把动作落到别的稿上
     if (state.session !== target) {
@@ -1271,6 +1279,8 @@ async function runActions(actions) {
       out.push(`「${a.type}」失败：${e.message}`);
     }
   }
+  const txn = commitTransaction(target);
+  if (txn.count > 1) out.push(`本次 ${txn.count} 处改动，Ctrl+Z 可一次撤销`);
   persist();
   render();
   return out;

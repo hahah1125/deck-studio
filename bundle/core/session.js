@@ -175,6 +175,8 @@ function applyInternal(session, op) {
     case 'insert_page': {
       const at = Math.max(0, Math.min(op.at ?? session.pages.length, session.pages.length));
       const page = newPage(op.page || {});
+      // 撤销删除时保留原 id（普通插入/复制仍然生成新 id）
+      if (op.keepId && op.page && op.page.id) page.id = op.page.id;
       session.pages.splice(at, 0, page);
       return {
         inverse: { type: 'delete_page', pageIndex: at },
@@ -187,7 +189,8 @@ function applyInternal(session, op) {
       const snapshot = clonePage(page);
       session.pages.splice(op.pageIndex, 1);
       return {
-        inverse: { type: 'insert_page', at: op.pageIndex, page: snapshot },
+        // keepId：撤销删除要恢复同一个页 id，否则文件/图片引用会断
+        inverse: { type: 'insert_page', at: op.pageIndex, page: snapshot, keepId: true },
         diff: { type: 'delete_page', pageIndex: op.pageIndex, pageId: page.id, pageTitle: page.title },
       };
     }
@@ -204,6 +207,18 @@ function applyInternal(session, op) {
       return {
         inverse: { type: 'reorder', from: to, to: from },
         diff: { type: 'reorder', from, to, pageTitle: page.title },
+      };
+    }
+
+    case '_txn': {
+      const forwards = [];
+      for (const inv of [...op.inverses].reverse()) {
+        const { inverse: fwd } = applyInternal(session, inv);
+        forwards.push(fwd);
+      }
+      return {
+        inverse: { type: '_txn', inverses: forwards.reverse(), label: op.label, count: op.count },
+        diff: { type: 'txn', label: op.label, count: op.count },
       };
     }
 
@@ -226,11 +241,17 @@ function applyInternal(session, op) {
 
 /** 作用一个操作；成功返回 diff，失败抛 DeckError 且状态不变。 */
 /** 作用一个操作；成功返回 diff，失败抛 DeckError 且状态不变。
- *  meta.actor 记录"谁改的"（user / agent），用于像 git 一样追溯。 */
+ *  meta.actor 记录"谁改的"（user / agent），用于像 git 一样追溯。
+ *  在事务里（beginTransaction 之后）不直接进 undoStack，而是攒到事务里合并成一条。 */
 export function applyOp(session, op, meta = {}) {
   const { inverse, diff } = applyInternal(session, op);
-  session.undoStack.push(inverse);
-  if (session.undoStack.length > 200) session.undoStack.shift();
+  if (session._txn) {
+    session._txn.inverses.push(inverse);
+    session._txn.diffs.push(diff);
+  } else {
+    session.undoStack.push(inverse);
+    if (session.undoStack.length > 200) session.undoStack.shift();
+  }
   session.redoStack = [];
   session.seq += 1;
   session.updatedAt = Date.now();
@@ -243,6 +264,36 @@ export function applyOp(session, op, meta = {}) {
   });
   if (session.history.length > 500) session.history.shift();
   return { diff, seq: session.seq };
+}
+
+/* ---------- 事务：多步操作合成一次撤销 ---------- */
+export function beginTransaction(session, label = '批量操作') {
+  if (session._txn) return session._txn; // 不支持嵌套，外层继续用
+  session._txn = { label, inverses: [], diffs: [] };
+  return session._txn;
+}
+
+export function commitTransaction(session) {
+  const t = session._txn;
+  session._txn = null;
+  if (!t || !t.inverses.length) return { count: 0 };
+  const entry =
+    t.inverses.length === 1 ? t.inverses[0] : { type: '_txn', inverses: t.inverses, label: t.label, count: t.inverses.length };
+  session.undoStack.push(entry);
+  if (session.undoStack.length > 200) session.undoStack.shift();
+  return { count: t.inverses.length, label: t.label };
+}
+
+/** 取消事务并回滚已经执行的操作（按相反顺序） */
+export function rollbackTransaction(session, meta = {}) {
+  const t = session._txn;
+  session._txn = null;
+  if (!t) return { count: 0 };
+  for (const inverse of [...t.inverses].reverse()) applyInternal(session, inverse);
+  session.seq += 1;
+  session.updatedAt = Date.now();
+  session.history.push({ seq: session.seq, actor: meta.actor || 'user', type: 'rollback', diff: { type: 'rollback', count: t.inverses.length }, ts: Date.now() });
+  return { count: t.inverses.length };
 }
 
 export function undo(session, meta = {}) {

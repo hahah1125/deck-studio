@@ -67,7 +67,12 @@ const server = http.createServer((req, res) => {
             notes: 'MOCK agent 备注',
           },
         },
-        { thought: '收尾', tool: 'done', args: { summary: '已给第 1 页补上内容。' } },
+        {
+          thought: '给第 2 页也补上内容',
+          tool: 'write_page',
+          args: { page: 2, lead: 'MOCK agent 结论2', bullets: ['MOCK 第二页'], notes: '' },
+        },
+        { thought: '收尾', tool: 'done', args: { summary: '已给第 1、2 页补上内容。' } },
       ];
       content = JSON.stringify(script[Math.min(step, script.length - 1)]);
     } else if (isChat) {

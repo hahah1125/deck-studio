@@ -66,6 +66,7 @@ try {
 
   check('agent 入口存在', (await evalIn('typeof window.__dsAgent')) === 'function');
   const libBefore = await evalIn('JSON.parse(localStorage.getItem("ds.library.v1")||"[]").length');
+  const leadsBefore = await evalIn('JSON.stringify([__dsState.session.pages[0].lead, __dsState.session.pages[1].lead])');
 
   // 用对话输入触发（"整份"关键词）
   await evalIn(`(() => { const i = document.getElementById('input'); i.value = '帮我把整份稿补上备注'; document.querySelector('.composer .primary').click(); })()`);
@@ -87,10 +88,16 @@ try {
   const libAfter = await evalIn('JSON.parse(localStorage.getItem("ds.library.v1")||"[]").length');
 
   check('有逐字回执（第 1 步 / 工具调用）', notes.some((n) => /第 1 步/.test(n)) && notes.some((n) => /write_page/.test(n)), JSON.stringify(notes.slice(0, 3)));
-  check('模型给了总结', /已给第 1 页补上内容/.test(summary), summary);
+  check('模型给了总结', /已给第 1、2 页补上内容/.test(summary), summary);
   check('工具真的改了页面', p1.lead === 'MOCK agent 结论' && /MOCK agent 备注/.test(p1.notes), page1);
   check('没有新建 session', libAfter === libBefore && cards === 6, `${libAfter} 份 / ${cards} 页`);
   check('步数回执', notes.some((n) => /共执行 \d+ 步/.test(n)), notes.slice(-1)[0]);
+
+  // 事务：一次撤销应把 agent 的多步改动全部退回（回到动手前）
+  await evalIn('document.getElementById("undoBtn").click()');
+  await sleep(600);
+  const afterUndo = await evalIn('JSON.stringify([__dsState.session.pages[0].lead, __dsState.session.pages[1].lead])');
+  check('一次撤销退回 agent 的全部改动', afterUndo === leadsBefore, `${afterUndo} vs 动手前 ${leadsBefore}`);
 
   check('无 JS 异常', errors.length === 0, errors.slice(-1).join('').slice(0, 160));
 } finally {
