@@ -98,5 +98,10 @@ export function normalizeChatReply(data) {
 export async function chatOnce({ client, deck, activeIndex, history, userText }) {
   const prompt = buildChatPrompt({ deck, activeIndex, history, userText });
   const res = await client.complete({ messages: prompt.messages, maxTokens: prompt.maxTokens });
-  return normalizeChatReply(parseJSON(res.text));
+  try {
+    return normalizeChatReply(parseJSON(res.text));
+  } catch {
+    // 模型没按 JSON 回：就把这段文字当成它的回复，不报错
+    return { reply: String(res.text || '').trim() || '（模型没有回话）', actions: [] };
+  }
 }

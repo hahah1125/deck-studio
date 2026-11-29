@@ -113,12 +113,13 @@ try {
   check('提问只回答不动稿', beforePages === afterPages && !/MOCK 结论/.test(lastMsg), lastMsg);
 
   // 5) 刷新后历史还在
-  const msgCount = await evalIn('document.querySelectorAll(".chat-log .msg").length');
-  const reloadUrl = URL_.replace(/[?&]fresh=1/, ''); // fresh 会清空本地存储，刷新时要去掉
+  const deckId = await evalIn('__dsState.session.id');
+  const msgCount = await evalIn('document.querySelectorAll("#chatLog .msg").length');
+  const reloadUrl = URL_.replace(/[?&]fresh=1/, '') + `&d=${deckId}`; // 指定同一份稿，避免重载到别的工程
   await send('Page.navigate', { url: reloadUrl }, sessionId);
   await sleep(1800);
-  const afterReload = await evalIn('document.querySelectorAll(".chat-log .msg").length');
-  const hasUserText = await evalIn(`[...document.querySelectorAll('.chat-log .msg')].some(n => /把第 2 页改成左右对比/.test(n.textContent))`);
+  const afterReload = await evalIn('document.querySelectorAll("#chatLog .msg").length');
+  const hasUserText = await evalIn(`[...document.querySelectorAll('#chatLog .msg')].some(n => /把第 2 页改成左右对比/.test(n.textContent))`);
   check('刷新后对话历史还在', afterReload >= msgCount - 2 && hasUserText, `${afterReload} 条`);
 
   check('无 JS 异常', errors.length === 0, errors.slice(-1).join('').slice(0, 160));

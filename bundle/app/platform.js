@@ -17,7 +17,7 @@ function localAdapter() {
       }
     },
     llm: {
-      async complete({ messages, maxTokens = 800, temperature }) {
+      async complete({ messages, maxTokens = 800, temperature, tools, toolChoice }) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 60000);
         try {
@@ -25,11 +25,17 @@ function localAdapter() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: ctrl.signal,
-            body: JSON.stringify({ messages, maxTokens, ...(temperature ? { temperature } : {}) }),
+            body: JSON.stringify({
+              messages,
+              maxTokens,
+              ...(temperature ? { temperature } : {}),
+              ...(tools ? { tools } : {}),
+              ...(toolChoice ? { toolChoice } : {}),
+            }),
           });
           const json = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(json.message || json.error || `模型调用失败 (${res.status})`);
-          return { text: json.text ?? '', usage: json.usage ?? null, model: json.model };
+          return { text: json.text ?? '', toolCalls: json.toolCalls || [], usage: json.usage ?? null, model: json.model };
         } catch (e) {
           if (e.name === 'AbortError') throw new Error('模型响应超时（60 秒），请重试');
           throw e;

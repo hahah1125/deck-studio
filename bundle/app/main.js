@@ -12,6 +12,7 @@ import { pageToDataURL, compressImage } from './canvas-render.js';
 import { detectPlatform } from './platform.js';
 import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat, loadWorkspaces, saveWorkspaces, removeDeck, loadExports, addExport } from './storage.js';
 import { chatOnce } from './chat.js';
+import { chatWithTools } from './chat-tools.js';
 import { localRoute } from './router.js';
 import { runAgentLoop } from './agent.js';
 import { esc } from './util.js';
@@ -190,7 +191,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.29</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.30</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -1350,12 +1351,22 @@ async function handleUserText(text) {
   const pending = chatNote('正在想…', { persist: false });
   pending.classList.add('pending');
   try {
-    const { reply, actions } = await chatOnce({
+    let createdTopic = null;
+    const before = state.session.pages.length;
+    const { reply } = await chatWithTools({
       client: state.client,
-      deck,
+      session: state.session,
       activeIndex: state.active,
       history: state.messages.slice(0, -1),
       userText: text,
+      allowDelete: false,
+      onCreateDeck: (topic) => {
+        createdTopic = topic;
+      },
+      onEvent: (e) => {
+        if (e.type === 'tool_done') chatNote(`　→ ${e.result}`, { persist: false });
+        if (e.type === 'tool_error') chatNote(`　× ${e.message}`, { persist: false });
+      },
     });
     pending.remove();
     state.busy = false;
@@ -1364,9 +1375,14 @@ async function handleUserText(text) {
       return;
     }
     pushMsg('assistant', reply || '（模型没有回话）');
-    if (actions.length) {
-      const results = await runActions(actions);
-      results.forEach((r) => chatNote(r));
+    if (createdTopic) {
+      await startGeneration(createdTopic);
+      return;
+    }
+    if (state.session.pages.length !== before) {
+      state.active = Math.min(state.active, Math.max(0, state.session.pages.length - 1));
+      persist();
+      render();
     }
   } catch (e) {
     pending.remove();

@@ -56,6 +56,10 @@ async function complete(body) {
     temperature: body.temperature ?? 0.7,
     max_tokens: body.maxTokens || 800,
   };
+  if (Array.isArray(body.tools) && body.tools.length) {
+    payload.tools = body.tools;
+    payload.tool_choice = body.toolChoice || 'auto';
+  }
   if (THINKING === 'off') payload.thinking = { type: 'disabled' };
   const r = await fetch(`${BASE_URL}/chat/completions`, {
     method: 'POST',
@@ -66,8 +70,15 @@ async function complete(body) {
   if (!r.ok) throw new Error(`upstream ${r.status}: ${text.slice(0, 200)}`);
   const j = JSON.parse(text);
   const choice = j.choices && j.choices[0];
+  const msg = choice?.message || {};
+  const toolCalls = (msg.tool_calls || []).map((tc) => ({
+    id: tc.id,
+    name: tc.function?.name,
+    arguments: tc.function?.arguments || '{}',
+  }));
   return {
-    text: choice?.message?.content ?? '',
+    text: msg.content ?? '',
+    toolCalls,
     model: j.model,
     usage: j.usage
       ? {

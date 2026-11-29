@@ -45,13 +45,50 @@ const server = http.createServer((req, res) => {
     }
     const system = payload.messages?.[0]?.content || '';
     const userText = [...(payload.messages || [])].reverse().find((m) => m.role === 'user')?.content || '';
+    const lastMsg = (payload.messages || [])[payload.messages.length - 1] || {};
+    const hasTools = Array.isArray(payload.tools) && payload.tools.length > 0;
     const isChat = system.includes('对话层');
     const isOutline = system.includes('结构大纲');
     let content;
+    let toolCalls = [];
 
     if (badJson > 0) {
       badJson -= 1;
       content = '这不是 JSON';
+    } else if (hasTools && isChat) {
+      // 原生工具调用：先调工具，工具结果回来后再给自然语言回复
+      if (lastMsg.role === 'tool') {
+        content = '好，改好了。';
+      } else {
+        const pageMatch = /第\s*(\d+)\s*页/.exec(userText);
+        const page = pageMatch ? Number(pageMatch[1]) : 1;
+        if (/对比|两栏|重写|改写/.test(userText)) {
+          toolCalls = [
+            { id: 'call_rewrite', name: 'rewrite_page', arguments: JSON.stringify({ page, instruction: userText }) },
+          ];
+        } else if (/(标题|结论)/.test(userText) && /改/.test(userText)) {
+          toolCalls = [
+            {
+              id: 'call_field',
+              name: 'update_field',
+              arguments: JSON.stringify({ page, field: /标题/.test(userText) ? 'title' : 'lead', value: 'MOCK 短标题' }),
+            },
+          ];
+        } else if (/主题|配色/.test(userText)) {
+          toolCalls = [{ id: 'call_theme', name: 'set_theme', arguments: JSON.stringify({ theme: 'warm' }) }];
+        } else if (/加一页|插入/.test(userText)) {
+          toolCalls = [
+            { id: 'call_add', name: 'add_page', arguments: JSON.stringify({ after: page, title: 'MOCK 新页' }) },
+          ];
+        } else if (userText.length <= 30 && !/页|改|主题|删|加|讲/.test(userText)) {
+          // 裸主题：当作"新做一份"
+          toolCalls = [
+            { id: 'call_new', name: 'create_deck', arguments: JSON.stringify({ topic: userText, pages: PAGES }) },
+          ];
+        } else {
+          content = '这份稿子一共 4 页，当前页讲的是要点。';
+        }
+      }
     } else if (system.includes('工作 agent')) {
       // 工作 agent：按已执行的步数返回脚本化步骤
       const step = (payload.messages || []).filter((m) => m.role === 'assistant').length;
@@ -110,7 +147,23 @@ const server = http.createServer((req, res) => {
       res.end(
         JSON.stringify({
           model: 'mock-model',
-          choices: [{ message: { role: 'assistant', content } }],
+          choices: [
+            {
+              message: {
+                role: 'assistant',
+                content,
+                ...(toolCalls.length
+                  ? {
+                      tool_calls: toolCalls.map((tc) => ({
+                        id: tc.id,
+                        type: 'function',
+                        function: { name: tc.name, arguments: tc.arguments },
+                      })),
+                    }
+                  : {}),
+              },
+            },
+          ],
           usage: { prompt_tokens: 100, completion_tokens: 200, total_tokens: 300 },
         })
       );
