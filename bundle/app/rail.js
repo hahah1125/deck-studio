@@ -119,10 +119,14 @@ export function paintFiles(el, tree, activePid) {
     const icon = n.kind === 'binary' ? '🖼' : n.kind === 'export' ? '⇩' : '▤';
     const label = n.label || n.path.split('/').pop();
     const count = isPage ? (n.file?.content?.bullets || []).length : '';
+    const acts = isPage
+      ? `<span class="frow-acts"><button data-file-act="rename" title="重命名">✎</button><button data-file-act="delete" title="删除这一页">✕</button></span>`
+      : '';
     return `<li class="filerow${active ? ' is-active' : ''}" data-path="${esc(n.path)}" title="${esc(n.path)}">
       <span class="picon">${icon}</span>
       <span class="pname">${esc(label)}</span>
       ${count !== '' ? `<span class="pcount">${count}</span>` : ''}
+      ${acts}
     </li>`;
   };
 

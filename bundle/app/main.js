@@ -171,16 +171,29 @@ function persist() {
       persist: false,
     });
   }
-  saveDeck(s, { exports: state.exports }).catch(() => {});
+  const saveEl = document.getElementById('saveState');
+  if (saveEl) {
+    saveEl.textContent = '保存中…';
+    saveEl.classList.remove('is-saved');
+  }
+  saveDeck(s, { exports: state.exports })
+    .then(() => {
+      const el = document.getElementById('saveState');
+      if (!el) return;
+      el.textContent = `已保存 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
+      el.classList.add('is-saved');
+    })
+    .catch(() => {});
 }
 
 /* ---------- 外壳 ---------- */
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.24</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.25</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
+    <span id="saveState" class="save-state"></span>
     <div class="actions">
       <div class="themes" id="themeSeg" title="主题">
         <button class="sw biz" data-theme="biz" title="商务深蓝"></button>
@@ -212,7 +225,7 @@ app.innerHTML = `
         <ul id="projList" class="proj-list tree"></ul>
       </section>
       <section class="proj-wrap files-wrap">
-        <h2><span class="label">文件</span></h2>
+        <h2><span class="label">文件</span><button id="addPageBtn" class="rail-add" title="新建一页">＋</button></h2>
         <ul id="fileList" class="file-list tree"></ul>
       </section>
       <section class="outline-wrap">
@@ -545,6 +558,29 @@ function renderSlides(deck) {
   }
   boardWrap.innerHTML = `
     <div class="slides">
+      <div class="page-tools">
+        <span class="pt-label">版式</span>
+        <div class="seg" id="layoutSeg">
+          ${[
+            ['hero', '封面'],
+            ['text-only', '要点'],
+            ['left-image', '左图'],
+            ['right-image', '右图'],
+            ['two-col', '两栏'],
+          ]
+            .map(
+              ([v, label]) =>
+                `<button data-layout="${v}" class="${page.layoutHint === v ? 'is-on' : ''}">${label}</button>`
+            )
+            .join('')}
+        </div>
+        <button class="ghost" id="notesBtn" title="编辑演讲备注">备注</button>
+        ${page.media?.[0]?.src ? '<button class="ghost" id="clearImgBtn" title="移除这一页的图片">移除图片</button>' : ''}
+        <span class="pt-spacer"></span>
+        <button class="ghost" id="dupPageBtn" title="复制这一页">复制</button>
+        <button class="ghost" id="delPageBtn" title="删除这一页">删除</button>
+      </div>
+      <textarea id="notesEditor" class="notes-editor" placeholder="演讲备注：这一页打算怎么讲…" hidden></textarea>
       <div class="slide-fit"></div>
       <div class="slides-nav">
         <button class="ghost" data-nav="-1" ${state.active === 0 ? 'disabled' : ''}>←</button>
@@ -552,6 +588,7 @@ function renderSlides(deck) {
         <button class="ghost" data-nav="1" ${state.active === deck.pages.length - 1 ? 'disabled' : ''}>→</button>
       </div>
     </div>`;
+
   const fit = boardWrap.querySelector('.slide-fit');
   let holder = null;
   const draw = () => {
@@ -571,6 +608,33 @@ function renderSlides(deck) {
   boardWrap.querySelectorAll('[data-nav]').forEach((b) => {
     b.onclick = () => actions.select(state.active + Number(b.dataset.nav));
   });
+
+  // 页面工具栏：版式 / 备注 / 复制 / 删除 / 移除图片
+  boardWrap.querySelectorAll('#layoutSeg [data-layout]').forEach((b) => {
+    b.onclick = () => actions.updateBlock(state.active, 'layoutHint', b.dataset.layout);
+  });
+  const notesEditor = boardWrap.querySelector('#notesEditor');
+  const notesBtn = boardWrap.querySelector('#notesBtn');
+  if (notesBtn) {
+    notesBtn.onclick = () => {
+      notesEditor.hidden = !notesEditor.hidden;
+      if (!notesEditor.hidden) {
+        notesEditor.value = page.notes || '';
+        notesEditor.focus();
+      }
+    };
+    notesEditor.onblur = () => {
+      if (notesEditor.hidden) return;
+      const value = notesEditor.value.trim();
+      if (value !== (page.notes || '')) actions.updateBlock(state.active, 'notes', value);
+    };
+  }
+  const dupBtn = boardWrap.querySelector('#dupPageBtn');
+  if (dupBtn) dupBtn.onclick = () => actions.duplicate(state.active);
+  const delBtn = boardWrap.querySelector('#delPageBtn');
+  if (delBtn) delBtn.onclick = () => actions.remove(state.active);
+  const clearImg = boardWrap.querySelector('#clearImgBtn');
+  if (clearImg) clearImg.onclick = () => actions.updateBlock(state.active, 'media', []);
 }
 
 /** 幻灯片视图里的就地编辑 + 点图换图 */
@@ -660,22 +724,70 @@ document.getElementById('projList').addEventListener('click', (e) => {
   if (row) switchDeck(row.dataset.id);
 });
 
+document.getElementById('addPageBtn').addEventListener('click', () => {
+  const at = state.active + 1;
+  applyOp(state.session, { type: 'insert_page', at, page: { title: '新的一页', layoutHint: 'text-only' } }, { actor: 'user' });
+  state.active = at;
+  persist();
+  render();
+  chatNote(`已在第 ${at} 页后插入新页。`, { persist: false });
+});
+
 document.getElementById('fileList').addEventListener('click', (e) => {
+  const act = e.target.closest('[data-file-act]');
   const row = e.target.closest('.filerow');
   if (!row) return;
   const path = row.dataset.path;
+  const pid = state.files[path]?.content?.id;
+  const idx = state.session.pages.findIndex((p) => p.id === pid);
+
+  if (act) {
+    e.stopPropagation();
+    if (idx < 0) return;
+    if (act.dataset.fileAct === 'delete') {
+      actions.select(idx);
+      actions.remove(idx);
+      return;
+    }
+    if (act.dataset.fileAct === 'rename') {
+      const nameEl = row.querySelector('.pname');
+      const input = document.createElement('input');
+      input.className = 'file-rename';
+      input.value = state.session.pages[idx].title;
+      input.maxLength = 24;
+      nameEl.replaceWith(input);
+      input.focus();
+      input.select();
+      const commit = () => {
+        const v = input.value.trim();
+        if (v) actions.updateBlock(idx, 'title', v);
+        else render();
+      };
+      input.onkeydown = (ev) => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          commit();
+        }
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          render();
+        }
+      };
+      input.onblur = commit;
+      return;
+    }
+  }
+
   if (path.startsWith('pages/')) {
-    const pid = state.files[path]?.content?.id;
-    const idx = state.session.pages.findIndex((p) => p.id === pid);
     if (idx >= 0) actions.select(idx);
     return;
   }
   if (path.startsWith('assets/')) {
-    const pid = state.files[path]?.page;
-    const idx = state.session.pages.findIndex((p) => p.id === pid);
-    if (idx >= 0) {
-      actions.select(idx);
-      chatNote(`这张图挂在第 ${idx + 1} 页。`, { persist: false });
+    const mediaPid = state.files[path]?.page;
+    const mIdx = state.session.pages.findIndex((p) => p.id === mediaPid);
+    if (mIdx >= 0) {
+      actions.select(mIdx);
+      chatNote(`这张图挂在第 ${mIdx + 1} 页。`, { persist: false });
     }
     return;
   }
