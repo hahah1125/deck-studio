@@ -95,6 +95,12 @@ function applyInternal(session, op) {
       return { inverse: { type: 'set_title', title: before }, diff: { type: 'set_title', before, after: session.title } };
     }
 
+    case 'set_title': {
+      const before = session.title;
+      session.title = validateTitle(op.title);
+      return { inverse: { type: 'set_title', title: before }, diff: { type: 'set_title', before, after: session.title } };
+    }
+
     case 'set_theme': {
       const before = session.theme;
       session.theme = validateTheme(op.theme);

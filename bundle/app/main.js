@@ -10,7 +10,7 @@ import { generateOutline, fillPages, createToken, revisePage } from './pipeline.
 import { downloadPresentation } from './export.js';
 import { pageToDataURL } from './canvas-render.js';
 import { detectPlatform } from './platform.js';
-import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat, loadWorkspaces, saveWorkspaces } from './storage.js';
+import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat, loadWorkspaces, saveWorkspaces, removeDeck } from './storage.js';
 import { chatOnce } from './chat.js';
 import { localRoute } from './router.js';
 import { runAgentLoop } from './agent.js';
@@ -100,6 +100,10 @@ async function boot() {
     } catch {
       /* 忽略 */
     }
+    // prefs 是在清空前读的，这里把 UI 状态也重置回默认（但保留显式 URL 参数）
+    state.view = params.get('view') || 'board';
+    state.mode = params.get('mode') || 'one-shot';
+    state.railCollapsed = params.get('rail') === 'min';
   }
   state.library = await loadLibrary();
   const wantId = params.get('d') || state.library[0]?.id;
@@ -158,7 +162,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.16</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.17</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -182,9 +186,9 @@ app.innerHTML = `
   </header>
   <main>
     <aside class="rail">
+      <div class="rail-head"><button id="railBtn" class="rail-toggle" title="收起 / 展开左栏">⟨</button></div>
       <section class="ws-wrap">
-        <h2><span class="label">工作区</span><button id="addWsBtn" class="rail-add" title="新建工作区">＋</button>
-          <button id="railBtn" class="rail-toggle" title="收起 / 展开左栏">⟨</button></h2>
+        <h2><span class="label">工作区</span><button id="addWsBtn" class="rail-add" title="新建工作区">＋</button></h2>
         <ul id="wsList" class="ws-list"></ul>
       </section>
       <section class="proj-wrap">
@@ -479,10 +483,18 @@ document.getElementById('deckSel').addEventListener('change', async (e) => switc
 async function switchDeck(id) {
   const loaded = await loadDeck(id);
   if (!loaded || !loaded.pages) return;
+  if (state.token) {
+    state.token.cancelled = true; // 切稿时中止还在跑的生成
+    // 还没生成出任何页的新稿：一并清掉，别留下空项目
+    if (state.session.id !== id && state.session.pages.length === 0) {
+      await removeDeck(state.session.id);
+      state.library = state.library.filter((d) => d.id !== state.session.id);
+    }
+  }
+  state.token = null;
   state.session = loaded;
   state.active = 0;
   state.busy = false;
-  state.token = null;
   state.messages = await loadChat(loaded.id);
   renderChat();
   render();
@@ -504,16 +516,47 @@ document.getElementById('projList').addEventListener('click', (e) => {
   if (row) switchDeck(row.dataset.id);
 });
 
-document.getElementById('addWsBtn').addEventListener('click', async () => {
-  const name = window.prompt('新工作区名字', '新工作区');
-  if (!name) return;
-  const ws = { id: `ws_${Date.now().toString(36)}`, name: name.trim().slice(0, 20), decks: [] };
-  state.workspaces.push(ws);
-  state.activeWs = ws.id;
-  await saveWorkspaces(state.workspaces);
-  savePrefs();
-  render();
-  chatNote(`已新建工作区「${ws.name}」，点「＋」在里面建项目。`, { persist: false });
+document.getElementById('addWsBtn').addEventListener('click', () => {
+  // 不用原生 prompt：在某些沙箱/无头环境里它会卡住页面
+  const list = document.getElementById('wsList');
+  if (list.querySelector('.ws-new')) {
+    list.querySelector('.ws-new input').focus();
+    return;
+  }
+  const row = document.createElement('li');
+  row.className = 'wsrow ws-new';
+  row.innerHTML = '<input class="ws-new-input" maxlength="20" placeholder="工作区名字，回车创建" />';
+  list.prepend(row);
+  const input = row.querySelector('input');
+  input.focus();
+
+  const close = () => row.remove();
+  let done = false;
+  const commit = async () => {
+    if (done) return;
+    done = true;
+    const name = input.value.trim() || '新工作区';
+    const ws = { id: `ws_${Date.now().toString(36)}`, name: name.slice(0, 20), decks: [] };
+    state.workspaces.push(ws);
+    state.activeWs = ws.id;
+    await saveWorkspaces(state.workspaces);
+    savePrefs();
+    render();
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commit();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    }
+  });
+  input.addEventListener('blur', () => {
+    // 失焦时若没输入内容就收起，有内容则创建
+    if (!input.value.trim()) close();
+    else commit();
+  });
 });
 
 document.getElementById('addProjBtn').addEventListener('click', () => {
@@ -606,7 +649,14 @@ window.addEventListener('keydown', (e) => {
 async function startGeneration(topic) {
   state.busy = true;
   state.token = createToken();
-  state.session = createSession({ title: topic, brief: { topic } });
+  const title = [...String(topic)].slice(0, 24).join('');
+  if (state.session.pages.length === 0) {
+    // 空项目：就地开工，不再新建一份（否则会留下一堆空项目）
+    applyOp(state.session, { type: 'set_title', title }, { actor: 'user' });
+    state.session.brief = { topic };
+  } else {
+    state.session = createSession({ title, brief: { topic } });
+  }
   state.active = 0;
   state.messages = [];
   renderChat();
@@ -778,6 +828,7 @@ async function handleUserText(text) {
   }
 
   state.busy = true;
+  const sessionAtStart = state.session.id;
   const pending = chatNote('正在想…', { persist: false });
   pending.classList.add('pending');
   try {
@@ -790,6 +841,10 @@ async function handleUserText(text) {
     });
     pending.remove();
     state.busy = false;
+    if (state.session.id !== sessionAtStart) {
+      pushMsg('assistant', '（你切换了项目，这条指令没有执行；需要的话在新项目里再说一次。）');
+      return;
+    }
     pushMsg('assistant', reply || '（模型没有回话）');
     if (actions.length) {
       const results = await runActions(actions);
@@ -805,7 +860,13 @@ async function handleUserText(text) {
 /** 执行对话层给出的动作（都作用在当前稿上，actor=agent，可撤销） */
 async function runActions(actions) {
   const out = [];
+  const target = state.session;
   for (const a of actions) {
+    // 期间用户切了项目：停止执行，避免把动作落到别的稿上
+    if (state.session !== target) {
+      out.push('你切换了项目，剩余动作已取消');
+      break;
+    }
     try {
       if (a.type === 'create_deck') {
         await startGeneration(a.topic);
