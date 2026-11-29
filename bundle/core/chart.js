@@ -1,7 +1,7 @@
 // 简单图表：柱状 / 折线。数据由 LLM 或用户给（labels + values），我们原生画。
 // 同一份几何给 DOM / SVG / Canvas / pptx 用。
 export function chartModel(block, w, h) {
-  const pad = { l: 12, r: 12, t: block.title ? 28 : 12, b: 24 };
+  const pad = { l: 34, r: 12, t: block.title ? 28 : 12, b: 24 };
   const cw = Math.max(10, w - pad.l - pad.r);
   const ch = Math.max(10, h - pad.t - pad.b);
   const values = (block.values || []).map((v) => Number(v) || 0);
@@ -51,6 +51,10 @@ export function chartInnerSVG(block, theme, w, h) {
   for (let i = 0; i <= 3; i += 1) {
     const y = m.pad.t + (m.ch * i) / 3;
     s += `<line x1="${m.pad.l}" y1="${y}" x2="${m.pad.l + m.cw}" y2="${y}" stroke="${grid}" stroke-opacity="0.35" stroke-width="1"/>`;
+    const v = m.max - (m.span * i) / 3;
+    if (!(block.title && i === 0)) {
+      s += `<text x="${m.pad.l - 6}" y="${y + 3}" text-anchor="end" font-family="'Microsoft YaHei', sans-serif" font-size="${fontSize - 1}" fill="${muted}">${Math.round(v)}</text>`;
+    }
   }
 
   if (block.chartType === 'line') {
@@ -60,6 +64,16 @@ export function chartInnerSVG(block, theme, w, h) {
   } else {
     for (const b of m.bars) {
       s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="2" fill="${color}" fill-opacity="0.9"/>`;
+    }
+  }
+
+  if (block.chartType === 'line') {
+    for (const p of m.points) {
+      s += `<text x="${p.x}" y="${p.y - 6}" text-anchor="middle" font-family="'Microsoft YaHei', sans-serif" font-size="${fontSize - 1}" fill="${muted}">${p.value}</text>`;
+    }
+  } else {
+    for (const b of m.bars) {
+      s += `<text x="${b.x + b.w / 2}" y="${b.y - 4}" text-anchor="middle" font-family="'Microsoft YaHei', sans-serif" font-size="${fontSize - 1}" fill="${muted}">${b.value}</text>`;
     }
   }
 
@@ -87,12 +101,17 @@ export function drawChartCanvas(ctx, block, theme, r) {
   }
   ctx.strokeStyle = grid;
   ctx.globalAlpha = 0.35;
+  ctx.fillStyle = muted;
+  ctx.font = `${fontSize - 1}px 'Microsoft YaHei', sans-serif`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
   for (let i = 0; i <= 3; i += 1) {
     const y = m.pad.t + (m.ch * i) / 3;
     ctx.beginPath();
     ctx.moveTo(m.pad.l, y);
     ctx.lineTo(m.pad.l + m.cw, y);
     ctx.stroke();
+    ctx.fillText(String(Math.round(m.max - (m.span * i) / 3)), m.pad.l - 6, y);
   }
   ctx.globalAlpha = 1;
 
@@ -111,6 +130,16 @@ export function drawChartCanvas(ctx, block, theme, r) {
   } else {
     ctx.fillStyle = color;
     for (const b of m.bars) ctx.fillRect(b.x, b.y, b.w, b.h);
+  }
+
+  ctx.fillStyle = muted;
+  ctx.font = `${fontSize - 1}px 'Microsoft YaHei', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  if (block.chartType === 'line') {
+    for (const p of m.points) ctx.fillText(String(p.value), p.x, p.y - 5);
+  } else {
+    for (const b of m.bars) ctx.fillText(String(b.value), b.x + b.w / 2, b.y - 3);
   }
 
   ctx.fillStyle = muted;

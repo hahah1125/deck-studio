@@ -61,6 +61,37 @@ export function materialize(page, theme) {
   }));
 }
 
+/** 往页面底部放图表：先把正文压到上方，图表占底部，避免压字 */
+export function withChartBottom(page, theme, chart) {
+  const blocks =
+    Array.isArray(page.blocks) && page.blocks.length
+      ? JSON.parse(JSON.stringify(page.blocks))
+      : materialize(page, theme);
+  const chartY = 4.95;
+  const chartH = 2.0;
+  for (const b of blocks) {
+    if (b.kind !== 'text' || b.role === 'title') continue;
+    if (b.y + b.h <= chartY - 0.1) continue;
+    const nextH = Math.max(0.5, chartY - 0.1 - b.y);
+    if (b.sizePt) b.sizePt = Math.max(10, Math.floor(b.sizePt * Math.min(1, nextH / b.h)));
+    b.h = nextH;
+  }
+  blocks.push({
+    id: 'chart_' + Math.random().toString(36).slice(2, 8),
+    kind: 'chart',
+    chartType: chart.chartType === 'line' ? 'line' : 'bar',
+    title: String(chart.title || ''),
+    labels: Array.isArray(chart.labels) ? chart.labels : [],
+    values: Array.isArray(chart.values) ? chart.values.map(Number) : [],
+    color: 'accent',
+    x: 0.9,
+    y: chartY,
+    w: 11.533,
+    h: chartH,
+  });
+  return blocks;
+}
+
 /** 页面当前生效的 blocks：有就用，没有就现算 */
 export function getBlocks(page, theme, opts = {}) {
   if (Array.isArray(page.blocks) && page.blocks.length) return page.blocks;

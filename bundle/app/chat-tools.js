@@ -20,6 +20,7 @@ export function buildToolSystemPrompt(deck, activeIndex) {
     '- 用户给图片链接时用 fetch_image；没有链接不要声称能搜索图片，提示用户点「图片」导入。',
     '- 需要查资料/找数据时用 web_search；需要图片时先 search_images 拿候选，再 fetch_image(url) 下载，最后 set_image(src) 放到页面。',
     '- 删除页先用文字问用户，得到确认后再调 delete_page。',
+    '- 插图表/图片/文本前先 get_page 看块位置；新块不能压字，放不下先压缩或移动正文，插完复查。',
     '- 只是提问就直接回答，不要调工具。',
     '- 一次只做必要的改动，不要顺手改别的页。',
     '',

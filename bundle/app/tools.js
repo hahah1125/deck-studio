@@ -2,7 +2,7 @@
 // 模型用原生 function calling 调它们；执行器只通过 session ops 改稿，actor=agent。
 import { applyOp, snapshot } from '../core/session.js';
 import { revisePage } from './pipeline.js';
-import { blockText, getBlocks, materialize } from '../core/blocks.js';
+import { blockText, getBlocks, materialize, withChartBottom } from '../core/blocks.js';
 import { compressDataUrl } from './canvas-render.js';
 
 const clampPage = (n, total) => Math.min(Math.max(1, Number(n) || 1), Math.max(1, total));
@@ -404,9 +404,15 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
       blocks.find((b) => b.role === args.block) ||
       blocks.find((b) => String(b.id) === String(args.block));
     if (!target) throw new Error(`第 ${page} 页没有块「${args.block}」；先 get_page 看块列表`);
-    for (const k of ['x', 'y', 'w', 'h']) if (args[k] != null) target[k] = Number(args[k]);
+    const clamp = (v, lo, hi) => Math.min(Math.max(Number(v) || 0, lo), hi);
+    const W = 13.333;
+    const H = 7.5;
+    if (args.w != null) target.w = clamp(args.w, 0.5, W - (Number(target.x) || 0));
+    if (args.h != null) target.h = clamp(args.h, 0.3, H - (Number(target.y) || 0));
+    if (args.x != null) target.x = clamp(args.x, 0, W - (Number(target.w) || 0.5));
+    if (args.y != null) target.y = clamp(args.y, 0, H - (Number(target.h) || 0.3));
     applyOp(session, { type: 'set_blocks', pageIndex: page - 1, blocks }, { actor: 'agent' });
-    return `已调整第 ${page} 页「${target.role || target.kind}」的位置/大小`;
+    return `已调整第 ${page} 页「${target.role || target.kind}」到 x=${target.x.toFixed(2)}, y=${target.y.toFixed(2)}, w=${target.w.toFixed(2)}, h=${target.h.toFixed(2)}`;
   }
 
   if (name === 'set_layout') {
@@ -524,23 +530,15 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
   if (name === 'add_chart') {
     const labels = Array.isArray(args.labels) ? args.labels : [];
     const values = Array.isArray(args.values) ? args.values.map(Number) : [];
-    applyOp(session, {
-      type: 'add_block',
-      pageIndex: page - 1,
-      block: {
-        kind: 'chart',
-        chartType: args.chartType === 'line' ? 'line' : 'bar',
-        title: String(args.title || ''),
-        labels,
-        values,
-        color: 'accent',
-        x: 2,
-        y: 2,
-        w: 7.2,
-        h: 4,
-      },
-    }, { actor: 'agent' });
-    return `已给第 ${page} 页插入${args.chartType === 'line' ? '折线图' : '柱状图'}（${labels.length} 组数据）`;
+    const p = session.pages[page - 1];
+    const blocks = withChartBottom(p, session.theme, {
+      chartType: args.chartType,
+      title: args.title,
+      labels,
+      values,
+    });
+    applyOp(session, { type: 'set_blocks', pageIndex: page - 1, blocks }, { actor: 'agent' });
+    return `已给第 ${page} 页加${args.chartType === 'line' ? '折线图' : '柱状图'}（${labels.length} 组）；正文已压到上方，图表占底部`;
   }
 
   if (name === 'web_search') {

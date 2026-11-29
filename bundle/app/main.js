@@ -19,7 +19,7 @@ import { reviewPage } from './vision.js';
 import { esc } from './util.js';
 import { LIMITS } from '../core/schema.js';
 import { filesFromSession, fileTree, projectSize } from '../core/project.js';
-import { materialize, blockId } from '../core/blocks.js';
+import { materialize, blockId, withChartBottom } from '../core/blocks.js';
 
 /* ---------- 演示数据（首次启动用） ---------- */
 const DEMO = [
@@ -230,7 +230,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.57</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.58</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -1424,31 +1424,22 @@ document.getElementById('chartAdd').addEventListener('click', () => {
     return;
   }
   try {
+    const blocks = withChartBottom(state.session.pages[state.active], state.session.theme, {
+      chartType: document.getElementById('chartType').value,
+      title: document.getElementById('chartTitle').value.trim(),
+      labels,
+      values,
+    });
     applyOp(
       state.session,
-      {
-        type: 'add_block',
-        pageIndex: state.active,
-        block: {
-          kind: 'chart',
-          chartType: document.getElementById('chartType').value,
-          title: document.getElementById('chartTitle').value.trim(),
-          labels,
-          values,
-          color: 'accent',
-          x: 2,
-          y: 2,
-          w: 7.2,
-          h: 4,
-        },
-      },
+      { type: 'set_blocks', pageIndex: state.active, blocks },
       { actor: 'user' }
     );
     state.selectedBlock = null;
     persist();
     render();
     document.getElementById('chartModal').hidden = true;
-    chatNote('已插入图表：可拖动、缩放，导出会把数据原样带到 pptx。');
+    chatNote('已插入图表：正文自动压到上方，图表占底部；可拖动、缩放，导出会带进 pptx。');
   } catch (e) {
     chatNote(`插入图表失败：${e.message}`, { persist: false });
   }
@@ -2116,7 +2107,7 @@ async function runAgentGoal(goal) {
       return;
     }
 
-    const genericSummary = /^(做完了|完成了|好了|done|完成|ok)[。.!！]?$/i.test(String(result.summary || '').trim());
+    const genericSummary = /^[（(【\[]?(做完了|完成了|好了|done|完成|ok)[)）】\]]?[。.!！]?$/i.test(String(result.summary || '').trim());
     if (genericSummary) {
       const changedNow = state.session.pages.filter((p, i) => before[i] !== compact(p)).length;
       const errs = (result.issues || []).filter((x) => x.level === 'error').length;
@@ -2299,9 +2290,10 @@ async function handleUserText(text) {
     }
     if (state.session.pages.length !== before) {
       state.active = Math.min(state.active, Math.max(0, state.session.pages.length - 1));
-      persist();
-      render();
     }
+    // 对话工具只要动过稿就要落盘（不能只在页数变化时保存）
+    persist();
+    render();
   } catch (e) {
     pending.remove();
     state.busy = false;
