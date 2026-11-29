@@ -57,6 +57,27 @@ function normalizeSearch(r) {
   })).filter((x) => x.url);
 }
 
+/** MCP image block → OpenAI image_url（本地 /api/complete 用） */
+function openAIMessages(messages) {
+  return (messages || []).map((m) => {
+    if (!Array.isArray(m.content)) return m;
+    return {
+      ...m,
+      content: m.content.map((b) =>
+        b && b.type === 'image'
+          ? {
+              type: 'image_url',
+              image_url: {
+                url: String(b.data || '').startsWith('data:')
+                  ? b.data
+                  : `data:${b.mimeType || 'image/png'};base64,${b.data || ''}`,
+              },
+            }
+          : b
+      ),
+    };
+  });
+}
 function normalizeImages(r) {
   const arr = r?.results || r?.images || r?.items || r?.data || [];
   return arr.map((x) => ({
@@ -96,7 +117,7 @@ function localAdapter() {
             headers: { 'Content-Type': 'application/json' },
             signal: ctrl.signal,
             body: JSON.stringify({
-              messages,
+              messages: openAIMessages(messages),
               maxTokens,
               ...(temperature ? { temperature } : {}),
               ...(tools ? { tools } : {}),

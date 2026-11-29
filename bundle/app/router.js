@@ -16,18 +16,16 @@ export function localRoute(text, { pageCount = 0, activeIndex = 0 } = {}) {
   const pageMatch = /第\s*(\d+)\s*页/.exec(t);
   const page = pageMatch ? Math.min(Math.max(1, Number(pageMatch[1])), Math.max(1, pageCount)) : activeIndex + 1;
 
-  // 图片：给链接就抓，没链接就打开图片选择器（不让模型回"我没能力"）
+  // 图片：给直链就抓；明确"导入/上传"才打开本地选择器；"找图/搜图/配图"交给工具（search_images）
   const urlMatch = /(https?:\/\/[^\s"'）)]+)/.exec(t);
-  const imgIntent =
-    /(找|搜|配|插|加|放).{0,6}(图|图片|照片|配图)|(图|图片|照片).{0,4}(插|放|配)/.test(t) ||
-    (Boolean(urlMatch) && /图|照片|png|jpe?g|webp/i.test(t));
-  if (imgIntent) {
-    if (urlMatch) {
-      return {
-        actions: [{ type: 'fetch_image', page, url: urlMatch[1] }],
-        reply: `好，我去下载这张图放到第 ${page} 页。`,
-      };
-    }
+  const imgWord = /(图|图片|照片|配图)/.test(t);
+  if (urlMatch && imgWord) {
+    return {
+      actions: [{ type: 'fetch_image', page, url: urlMatch[1] }],
+      reply: `好，我去下载这张图放到第 ${page} 页。`,
+    };
+  }
+  if (imgWord && /(导入|上传|选一张|选图|打开图片|从电脑|本地相册|本地文件)/.test(t)) {
     return {
       actions: [{ type: 'pick_image' }],
       reply: '点「图片」可以多选导入；导入后点左栏 assets/ 里的素材就能放到当前页。也可以直接给我一个图片链接，我下载后放进去。',

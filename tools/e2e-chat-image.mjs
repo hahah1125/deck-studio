@@ -89,10 +89,10 @@ try {
   check('焦点落在对话输入框', o.focused === 'inputOverlay', String(o.focused));
 
   // "找几张图"：本地路由直接回可执行方案，不问模型
-  await evalIn(`(() => { const i = document.getElementById('inputOverlay'); i.value = '找几张相关的图片插进去'; document.querySelector('.chat-panel .primary').click(); })()`);
+  await evalIn(`(() => { const i = document.getElementById('inputOverlay'); i.value = '从本地导入几张图片'; document.querySelector('.chat-panel .primary').click(); })()`);
   await sleep(1200);
   const reply = await evalIn(`(() => { const msgs = [...document.querySelectorAll('#chatLogOverlay .msg.assistant')]; return msgs.length ? msgs[msgs.length - 1].textContent : ''; })()`);
-  check('找图回复给出可操作方案', /图片/.test(reply) && /链接|素材|导入/.test(reply), reply.slice(0, 90));
+  check('导入图片回复给出可操作方案', /图片/.test(reply) && /链接|素材|导入/.test(reply), reply.slice(0, 90));
   check('不再出现"没有图片能力"', !/没有图片搜索|没能力|无法帮你找图/.test(reply));
 
   // 给链接 → 服务端抓图并放到指定页

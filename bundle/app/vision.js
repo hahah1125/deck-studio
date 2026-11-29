@@ -11,6 +11,7 @@ const SYSTEM = [
 export async function reviewPage({ client, page, theme }) {
   const dataUrl = await pageToDataURL(page, theme);
   if (!dataUrl) throw new Error('截图失败');
+  const b64 = String(dataUrl).split(',')[1] || '';
   const res = await client.complete({
     messages: [
       { role: 'system', content: SYSTEM },
@@ -18,7 +19,8 @@ export async function reviewPage({ client, page, theme }) {
         role: 'user',
         content: [
           { type: 'text', text: '审查这一页。' },
-          { type: 'image_url', image_url: { url: dataUrl } },
+          // MCP 形状：Anna 宿主只认 {type:'image'}；本地适配层会转成 OpenAI image_url
+          { type: 'image', data: b64, mimeType: 'image/png' },
         ],
       },
     ],

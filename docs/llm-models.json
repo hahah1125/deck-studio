@@ -1,0 +1,6523 @@
+[
+  {
+    "model_name": "qwen-audio-3.1-asr-flash-streaming",
+    "display_name": "Qwen Audio 3.1 ASR Flash (Streaming)",
+    "description": {
+      "zh": "Qwen Audio 3.1 ASR Flash 实时流式识别(DashScope WebSocket run-task 协议)- 低延迟高精度,多语种+中文方言,中英自由切换,热词/上下文增强,标点预测;返回句级时间戳,语音通话 STT 默认模型",
+      "en": "Qwen Audio 3.1 ASR Flash realtime streaming recognition (DashScope WebSocket run-task protocol) - low latency, high accuracy, multilingual + Chinese dialects, seamless zh/en switching, hotword/context boost, punctuation; sentence-level timestamps; default STT for voice calls"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "speech-to-text"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "dashscope_asr_realtime"
+  },
+  {
+    "model_name": "qwen-audio-3.0-asr-flash-streaming",
+    "display_name": "Qwen Audio 3.0 ASR Flash (Streaming)",
+    "description": {
+      "zh": "Qwen Audio 3.0 ASR Flash 实时流式识别(DashScope WebSocket run-task 协议)- 低延迟,普通话+粤语/四川话等方言,自动语种检测,噪声鲁棒,支持热词",
+      "en": "Qwen Audio 3.0 ASR Flash realtime streaming recognition (DashScope WebSocket run-task protocol) - low latency, Mandarin + Cantonese/Sichuanese dialects, auto language detection, noise robust, hotword support"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "speech-to-text"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "dashscope_asr_realtime"
+  },
+  {
+    "model_name": "anthropic/claude-opus-4.5",
+    "display_name": "Claude Opus 4.5",
+    "description": {
+      "zh": "Anthropic 前沿推理模型 - 针对复杂软件工程、代理工作流和长期计算机使用进行优化，支持多模态能力、prompt注入防护增强，可在不同努力程度间权衡速度、深度和token使用",
+      "en": "Anthropic's frontier reasoning model - Optimized for complex software engineering, agentic workflows and extended computer use, supports multimodal capabilities, enhanced prompt injection protection, balancing speed, depth and token usage across effort levels"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 50,
+    "allowed_plans": [
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "extended_thinking",
+      "batch_api"
+    ],
+    "speed_tier": "fast",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": false,
+      "supportsBudget": true
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "qwen3-tts-flash-realtime",
+    "display_name": "Qwen3 TTS Flash (Realtime)",
+    "description": {
+      "zh": "Qwen3 TTS Flash 实时档(DashScope WebSocket /api-ws/v1/realtime)- voice_gateway 持续语音通道现役模型,最低价档。注意:国际站模型名为 qwen3-tts-flash-realtime(qwen3-tts-instruct-flash-realtime 在 dashscope-intl 返回 Model not exist)",
+      "en": "Qwen3 TTS Flash realtime tier (DashScope WebSocket) - the voice_gateway continuous-speech model, lowest price tier; registered in catalog for display and routing"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-speech"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": {
+      "voices": [
+        {
+          "id": "Cherry",
+          "label": {
+            "zh": "Cherry",
+            "en": "Cherry"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "warm",
+            "conversational"
+          ]
+        },
+        {
+          "id": "Serena",
+          "label": {
+            "zh": "Serena",
+            "en": "Serena"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "gentle",
+            "narration"
+          ]
+        },
+        {
+          "id": "Ethan",
+          "label": {
+            "zh": "Ethan",
+            "en": "Ethan"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "bright",
+            "conversational"
+          ]
+        },
+        {
+          "id": "Chelsie",
+          "label": {
+            "zh": "Chelsie",
+            "en": "Chelsie"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "anime",
+            "energetic"
+          ]
+        },
+        {
+          "id": "Momo",
+          "label": {
+            "zh": "Momo",
+            "en": "Momo"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "cute"
+          ]
+        },
+        {
+          "id": "Vivian",
+          "label": {
+            "zh": "Vivian",
+            "en": "Vivian"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "mature",
+            "narration"
+          ]
+        },
+        {
+          "id": "Moon",
+          "label": {
+            "zh": "Moon",
+            "en": "Moon"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "calm"
+          ]
+        },
+        {
+          "id": "Maia",
+          "label": {
+            "zh": "Maia",
+            "en": "Maia"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "soft"
+          ]
+        },
+        {
+          "id": "Kai",
+          "label": {
+            "zh": "Kai",
+            "en": "Kai"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "youthful"
+          ]
+        },
+        {
+          "id": "Nofish",
+          "label": {
+            "zh": "Nofish",
+            "en": "Nofish"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "casual"
+          ]
+        },
+        {
+          "id": "Bella",
+          "label": {
+            "zh": "Bella",
+            "en": "Bella"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "lively"
+          ]
+        },
+        {
+          "id": "Eldric Sage",
+          "label": {
+            "zh": "Eldric Sage",
+            "en": "Eldric Sage"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "elderly",
+            "storytelling"
+          ]
+        },
+        {
+          "id": "Mia",
+          "label": {
+            "zh": "Mia",
+            "en": "Mia"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "sweet"
+          ]
+        },
+        {
+          "id": "Mochi",
+          "label": {
+            "zh": "Mochi",
+            "en": "Mochi"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "cute"
+          ]
+        },
+        {
+          "id": "Bellona",
+          "label": {
+            "zh": "Bellona",
+            "en": "Bellona"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "confident"
+          ]
+        },
+        {
+          "id": "Vincent",
+          "label": {
+            "zh": "Vincent",
+            "en": "Vincent"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "deep",
+            "narration"
+          ]
+        },
+        {
+          "id": "Bunny",
+          "label": {
+            "zh": "Bunny",
+            "en": "Bunny"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "cute"
+          ]
+        },
+        {
+          "id": "Neil",
+          "label": {
+            "zh": "Neil",
+            "en": "Neil"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "news"
+          ]
+        },
+        {
+          "id": "Elias",
+          "label": {
+            "zh": "Elias",
+            "en": "Elias"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "calm"
+          ]
+        },
+        {
+          "id": "Arthur",
+          "label": {
+            "zh": "Arthur",
+            "en": "Arthur"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "mature"
+          ]
+        },
+        {
+          "id": "Nini",
+          "label": {
+            "zh": "Nini",
+            "en": "Nini"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "childlike"
+          ]
+        },
+        {
+          "id": "Ebona",
+          "label": {
+            "zh": "Ebona",
+            "en": "Ebona"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "warm"
+          ]
+        },
+        {
+          "id": "Seren",
+          "label": {
+            "zh": "Seren",
+            "en": "Seren"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "gentle"
+          ]
+        },
+        {
+          "id": "Pip",
+          "label": {
+            "zh": "Pip",
+            "en": "Pip"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "childlike"
+          ]
+        },
+        {
+          "id": "Stella",
+          "label": {
+            "zh": "Stella",
+            "en": "Stella"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "news"
+          ]
+        },
+        {
+          "id": "Jennifer",
+          "label": {
+            "zh": "Jennifer",
+            "en": "Jennifer"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh"
+          ],
+          "gender": "female",
+          "tags": [
+            "american",
+            "narration"
+          ]
+        },
+        {
+          "id": "Ryan",
+          "label": {
+            "zh": "Ryan",
+            "en": "Ryan"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh"
+          ],
+          "gender": "male",
+          "tags": [
+            "american",
+            "conversational"
+          ]
+        },
+        {
+          "id": "Katerina",
+          "label": {
+            "zh": "Katerina",
+            "en": "Katerina"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh"
+          ],
+          "gender": "female",
+          "tags": [
+            "elegant"
+          ]
+        },
+        {
+          "id": "Aiden",
+          "label": {
+            "zh": "Aiden",
+            "en": "Aiden"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh"
+          ],
+          "gender": "male",
+          "tags": [
+            "youthful"
+          ]
+        },
+        {
+          "id": "Andre",
+          "label": {
+            "zh": "Andre",
+            "en": "Andre"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh"
+          ],
+          "gender": "male",
+          "tags": [
+            "deep"
+          ]
+        },
+        {
+          "id": "Radio Gol",
+          "label": {
+            "zh": "Radio Gol",
+            "en": "Radio Gol"
+          },
+          "category": "standard",
+          "languages": [
+            "es",
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "sports",
+            "energetic"
+          ]
+        },
+        {
+          "id": "Bodega",
+          "label": {
+            "zh": "Bodega",
+            "en": "Bodega"
+          },
+          "category": "multilingual",
+          "languages": [
+            "es",
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "spanish"
+          ]
+        },
+        {
+          "id": "Sonrisa",
+          "label": {
+            "zh": "Sonrisa",
+            "en": "Sonrisa"
+          },
+          "category": "multilingual",
+          "languages": [
+            "es",
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "spanish"
+          ]
+        },
+        {
+          "id": "Alek",
+          "label": {
+            "zh": "Alek",
+            "en": "Alek"
+          },
+          "category": "multilingual",
+          "languages": [
+            "ru",
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "russian"
+          ]
+        },
+        {
+          "id": "Dolce",
+          "label": {
+            "zh": "Dolce",
+            "en": "Dolce"
+          },
+          "category": "multilingual",
+          "languages": [
+            "it",
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "italian"
+          ]
+        },
+        {
+          "id": "Sohee",
+          "label": {
+            "zh": "Sohee",
+            "en": "Sohee"
+          },
+          "category": "multilingual",
+          "languages": [
+            "ko",
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "korean"
+          ]
+        },
+        {
+          "id": "Ono Anna",
+          "label": {
+            "zh": "Ono Anna",
+            "en": "Ono Anna"
+          },
+          "category": "multilingual",
+          "languages": [
+            "ja",
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "japanese"
+          ]
+        },
+        {
+          "id": "Lenn",
+          "label": {
+            "zh": "Lenn",
+            "en": "Lenn"
+          },
+          "category": "multilingual",
+          "languages": [
+            "de",
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "german"
+          ]
+        },
+        {
+          "id": "Emilien",
+          "label": {
+            "zh": "Emilien",
+            "en": "Emilien"
+          },
+          "category": "multilingual",
+          "languages": [
+            "fr",
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "french"
+          ]
+        },
+        {
+          "id": "Jada",
+          "label": {
+            "zh": "Jada",
+            "en": "Jada"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "female",
+          "tags": [
+            "dialect",
+            "shanghai"
+          ]
+        },
+        {
+          "id": "Dylan",
+          "label": {
+            "zh": "Dylan",
+            "en": "Dylan"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "male",
+          "tags": [
+            "dialect",
+            "beijing"
+          ]
+        },
+        {
+          "id": "Li",
+          "label": {
+            "zh": "Li",
+            "en": "Li"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "female",
+          "tags": [
+            "dialect",
+            "sichuan"
+          ]
+        },
+        {
+          "id": "Marcus",
+          "label": {
+            "zh": "Marcus",
+            "en": "Marcus"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "male",
+          "tags": [
+            "dialect",
+            "shaanxi"
+          ]
+        },
+        {
+          "id": "Roy",
+          "label": {
+            "zh": "Roy",
+            "en": "Roy"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "male",
+          "tags": [
+            "dialect",
+            "min"
+          ]
+        },
+        {
+          "id": "Peter",
+          "label": {
+            "zh": "Peter",
+            "en": "Peter"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "male",
+          "tags": [
+            "dialect",
+            "tianjin"
+          ]
+        },
+        {
+          "id": "Sunny",
+          "label": {
+            "zh": "Sunny",
+            "en": "Sunny"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "female",
+          "tags": [
+            "dialect",
+            "sichuan"
+          ]
+        },
+        {
+          "id": "Eric",
+          "label": {
+            "zh": "Eric",
+            "en": "Eric"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "male",
+          "tags": [
+            "dialect",
+            "sichuan"
+          ]
+        },
+        {
+          "id": "Rocky",
+          "label": {
+            "zh": "Rocky",
+            "en": "Rocky"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "male",
+          "tags": [
+            "dialect",
+            "cantonese"
+          ]
+        },
+        {
+          "id": "Kiki",
+          "label": {
+            "zh": "Kiki",
+            "en": "Kiki"
+          },
+          "category": "dialect",
+          "languages": [
+            "zh"
+          ],
+          "gender": "female",
+          "tags": [
+            "dialect",
+            "cantonese"
+          ]
+        }
+      ],
+      "default_voice": "Cherry",
+      "max_chars_per_call": 2000,
+      "api_type": "dashscope_tts_realtime",
+      "options": {
+        "speed": {
+          "type": "range",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "x",
+          "scope": "both"
+        },
+        "pitch": {
+          "type": "range",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "x",
+          "scope": "both"
+        },
+        "volume": {
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "default": 50,
+          "scope": "both"
+        },
+        "instruction": {
+          "type": "text",
+          "maxLength": 500,
+          "default": "",
+          "scope": "both"
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3",
+            "wav",
+            "pcm",
+            "opus"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        }
+      },
+      "cu_per_1k_chars": 1
+    },
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "dashscope_tts_realtime"
+  },
+  {
+    "model_name": "openai/gpt-5-mini",
+    "display_name": "GPT-5 Mini",
+    "description": {
+      "zh": "OpenAI GPT-5 紧凑版 - 专为轻量级推理任务设计，提供与 GPT-5 相同的指令遵循和安全调优优势，但延迟更低、成本更省，是 o4-mini 的继任者",
+      "en": "OpenAI GPT-5 Compact Edition - Designed for lightweight reasoning tasks, offering the same instruction following and safety tuning benefits as GPT-5, but with lower latency and cost, successor to o4-mini"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 128000,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 4,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "web_search"
+    ],
+    "speed_tier": "fast",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "xiaomi/mimo-v2.5",
+    "display_name": "MiMo-V2.5",
+    "description": {
+      "zh": "小米原生全模态模型 - 以约一半推理成本实现 Pro 级代理性能，图像与视频理解的多模态感知能力超越 MiMo-V2-Omni，1M 上下文窗口可单次处理完整文档、长对话和复杂任务上下文，适合需要强推理、丰富感知与成本效率兼顾的代理框架集成",
+      "en": "Xiaomi's native omnimodal model - Delivers Pro-level agentic performance at roughly half the inference cost, surpassing MiMo-V2-Omni in multimodal perception across image and video understanding, 1M context window supports complete documents, extended conversations and complex task contexts in a single pass"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 131072,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 0.56,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "video-to-text"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "reasoning"
+    ],
+    "speed_tier": "balanced",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "qwen3.7-plus",
+    "display_name": "Qwen3.7 Plus",
+    "description": {
+      "zh": "Qwen3.7系列高性价比Plus模型 - 在强大文本能力基础上全面升级视觉-语言能力，保持编码、工具使用和生产力工作流的完整智能体能力，支持感知真实世界场景、读取屏幕并操作GUI、基于视觉参考生成代码，支持1M上下文",
+      "en": "Qwen3.7 Plus Model - Cost-effective model with fully upgraded vision-language capabilities on top of strong text performance, retains full agentic capabilities for coding, tool use and productivity workflows, perceives real-world scenes, reads screens and operates GUIs, generates code from visual references, supports 1M context"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 3.31,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "video-to-text"
+    ],
+    "features": [
+      "implicit_cache",
+      "explicit_cache",
+      "vision",
+      "function_calling",
+      "deep_thinking",
+      "web_search",
+      "batch_inference",
+      "structured_output"
+    ],
+    "speed_tier": "balanced",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": true
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "qwen-audio-3.0-tts-plus",
+    "display_name": "Qwen Audio 3.0 TTS Plus",
+    "description": {
+      "zh": "Qwen Audio 3.0 TTS Plus 质量档语音合成 - 配音/有声书场景,16 语种+20+ 中文方言,细粒度标签控制(情绪/语气/角色/语速/音量/风格);平台 TTS 目录默认模型",
+      "en": "Qwen Audio 3.0 TTS Plus quality-tier speech synthesis - voiceover/audiobook scenarios, 16 languages + 20+ Chinese dialects, fine-grained tag control (emotion/tone/role/speed/volume/style); platform default TTS model"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-speech"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": {
+      "voices": [
+        {
+          "id": "longanlingxin",
+          "label": {
+            "zh": "龙安灵心 · 知心温暖女声",
+            "en": "Longan Lingxin · warm, caring (F)"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "warm",
+            "narration"
+          ]
+        },
+        {
+          "id": "longanlufeng",
+          "label": {
+            "zh": "龙安鲁风 · 明亮开朗男声",
+            "en": "Longan Lufeng · bright, upbeat (M)"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "bright",
+            "conversational"
+          ]
+        }
+      ],
+      "default_voice": "longanlingxin",
+      "max_chars_per_call": 1000,
+      "api_type": "dashscope_speech_synthesizer",
+      "options": {
+        "speed": {
+          "type": "range",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "x",
+          "scope": "both"
+        },
+        "volume": {
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "default": 50,
+          "scope": "both"
+        },
+        "pitch": {
+          "type": "range",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "x",
+          "scope": "both"
+        },
+        "instruction": {
+          "type": "text",
+          "maxLength": 200,
+          "default": "",
+          "scope": "both",
+          "label": {
+            "zh": "风格指令",
+            "en": "Style instruction"
+          },
+          "placeholder": {
+            "zh": "例如:用温柔、缓慢的语气朗读",
+            "en": "e.g. read gently and slowly"
+          }
+        },
+        "language": {
+          "type": "select",
+          "values": [
+            "auto",
+            "zh",
+            "en",
+            "ja",
+            "ko",
+            "fr",
+            "de",
+            "es",
+            "pt",
+            "it",
+            "ru"
+          ],
+          "default": "auto",
+          "scope": "request"
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3",
+            "wav",
+            "pcm"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        }
+      },
+      "cu_per_1k_chars": 17
+    },
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": true,
+    "api_type": "dashscope_speech_synthesizer"
+  },
+  {
+    "model_name": "google/gemini-3.1-flash-lite-preview",
+    "display_name": "Gemini 3.1 Flash Lite Preview",
+    "description": {
+      "zh": "Google 高效率轻量模型 - 针对高吞吐场景优化，整体质量超过 Gemini 2.5 Flash Lite 并接近 Gemini 2.5 Flash 水平，在音频输入/ASR、RAG 排序、翻译、数据提取和代码补全方面显著提升，支持全思考级别（minimal/low/medium/high），价格仅为 Gemini 3 Flash 的一半",
+      "en": "Google's high-efficiency model optimized for high-volume use cases, outperforms Gemini 2.5 Flash Lite and approaches Gemini 2.5 Flash across key capabilities, improvements in audio input/ASR, RAG ranking, translation, data extraction and code completion, supports full thinking levels (minimal/low/medium/high), priced at half the cost of Gemini 3 Flash"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 3,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "speech-to-text"
+    ],
+    "features": [
+      "context_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "structured_output"
+    ],
+    "speed_tier": "fast",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false,
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "openai/gpt-5.6-luna",
+    "display_name": "GPT-5.6 Luna",
+    "description": {
+      "zh": "OpenAI GPT-5.6 系列高速高性价比模型 - 专为高并发、低延迟场景设计，适合对话、分类和轻量级代理工作流，以极低成本提供可靠的推理能力，支持 1M+ 上下文与可配置推理级别（none 至 max）",
+      "en": "OpenAI's fast, cost-efficient model in the GPT-5.6 series - Suited for high-volume, latency-sensitive tasks such as chat, classification and lightweight agentic workflows, providing capable reasoning at very low cost, supports 1M+ context and configurable reasoning efforts (none to max)"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 128000,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 2.4,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "structured_output"
+    ],
+    "speed_tier": null,
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false,
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultLevel": "medium"
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "google/gemini-3-flash-preview",
+    "display_name": "Gemini 3 Flash Preview",
+    "description": {
+      "zh": "Google 高速高价值思考模型 - 专为代理工作流、多轮对话和编码辅助设计，以接近 Pro 级别的推理和工具使用性能实现更低延迟，相比 Gemini 2.5 Flash 在推理、多模态理解和可靠性方面全面提升，支持可配置推理级别（minimal/low/medium/high）",
+      "en": "Google's high-speed, high-value thinking model - Designed for agentic workflows, multi-turn conversations and coding assistance, achieving lower latency with near-Pro level reasoning and tool use performance, broad quality improvements over Gemini 2.5 Flash in reasoning, multimodal understanding and reliability, supports configurable reasoning levels (minimal/low/medium/high)"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 6,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "speech-to-text",
+      "video-to-text"
+    ],
+    "features": [
+      "context_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "structured_output"
+    ],
+    "speed_tier": "fast",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false,
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": true,
+    "api_type": null
+  },
+  {
+    "model_name": "minimax/minimax-m3",
+    "display_name": "MiniMax M3",
+    "description": {
+      "zh": "MiniMax 多模态基础模型 - 支持文本、图像和视频输入，1M 上下文窗口，适合长程代理工作、编码和工具调用；基于 MiniMax 稀疏注意力（MSA）架构，以 KV 块选择替代全注意力，1M token 长上下文下成本约为上一代的 1/20，预填充和解码大幅加速；通过交互式用户模拟器框架训练，面向多轮、持续性任务而非单轮执行",
+      "en": "MiniMax multimodal foundation model - Supports text, image and video inputs with 1M-token context window, suited for long-horizon agentic work, coding and tool use; built on MiniMax Sparse Attention (MSA) replacing full attention with KV-block selection, roughly 1/20 the cost of previous generation at 1M tokens with substantially faster prefill and decode; tuned for multi-turn production-like collaboration"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 131072,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 2.4,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "video-to-text"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "structured_output"
+    ],
+    "speed_tier": "balanced",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "google/gemini-3.5-flash",
+    "display_name": "Gemini 3.5 Flash",
+    "description": {
+      "zh": "Google 高效多模态模型 - 以 Flash 级成本和速度提供接近 Pro 级的编码与推理能力，针对编码能力和并行代理执行循环深度优化，支持文本、图像、视频、音频和 PDF 输入；默认 medium 思考级别以实现更快、更具成本效益的响应，完整支持 minimal/low/medium/high 思考级别精细调节成本/性能",
+      "en": "Google's high-efficiency multimodal model - Brings near-Pro level coding and reasoning at Flash-tier cost and speed, highly optimized for coding proficiency and parallel agentic execution loops, supports text, image, video, audio and PDF inputs; defaults to medium thinking effort with full support for thinking levels (minimal/low/medium/high) for fine-grained cost/performance trade-offs"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 18,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "speech-to-text",
+      "video-to-text"
+    ],
+    "features": [
+      "context_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "structured_output"
+    ],
+    "speed_tier": "fast",
+    "thinking": {
+      "supported": true,
+      "canDisable": false,
+      "defaultEnabled": true,
+      "supportsBudget": false,
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultLevel": "medium"
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "openai/gpt-5.6-luna-pro",
+    "display_name": "GPT-5.6 Luna Pro",
+    "description": {
+      "zh": "OpenAI GPT-5.6 Luna 的 Pro 推理模式版本 - 与 GPT-5.6 Luna 同一底层模型，以 reasoning.mode=pro 提供服务，在复杂任务上产出更高质量的回答，token 单价不变但推理 token 消耗更高",
+      "en": "Pro reasoning-mode variant of GPT-5.6 Luna - Same underlying model as GPT-5.6 Luna, served with reasoning.mode set to pro for higher-quality responses on complex tasks; identical per-token pricing with higher reasoning token consumption"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 128000,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 2.4,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "structured_output"
+    ],
+    "speed_tier": null,
+    "thinking": {
+      "supported": true,
+      "canDisable": false,
+      "defaultEnabled": true,
+      "supportsBudget": false,
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultLevel": "medium"
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "openai/gpt-image-2",
+    "display_name": "GPT Image 2 (fal)",
+    "description": {
+      "zh": "OpenAI GPT Image 2（fal.ai 托管）- 极致指令遵循与文字渲染，支持中日韩等多语言图内文字近乎完美呈现，具备世界知识的照片级真实感，支持蒙版精确重绘/扩绘编辑，自定义分辨率最高 4K（边长 16 倍数，最长边 3840px）",
+      "en": "OpenAI GPT Image 2 (hosted on fal.ai) - Extreme prompt adherence and near-perfect text rendering across Latin and CJK scripts, world-aware photorealism, mask-based inpainting/outpainting editing, custom resolutions up to 4K (multiples of 16, max edge 3840px)"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 0.211,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-image",
+      "image-editing"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": {
+      "options": {
+        "size": {
+          "type": "size",
+          "values": [
+            "1024x1024",
+            "512x512",
+            "768x1024",
+            "576x1024",
+            "1024x768",
+            "1024x576"
+          ],
+          "scope": "request",
+          "default": "1024x1024",
+          "custom": {
+            "multipleOf": 16,
+            "minEdge": 256,
+            "maxEdge": 3840,
+            "minPixels": 655360,
+            "maxPixels": 8294400,
+            "maxAspectRatio": 3
+          }
+        },
+        "quality": {
+          "type": "select",
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "high",
+          "scope": "request",
+          "affectsPrice": true
+        },
+        "output_format": {
+          "type": "select",
+          "values": [
+            "png",
+            "jpeg",
+            "webp"
+          ],
+          "default": "png",
+          "scope": "request"
+        },
+        "n": {
+          "type": "range",
+          "min": 1,
+          "max": 1,
+          "step": 1,
+          "default": 1,
+          "scope": "request",
+          "affectsPrice": true
+        }
+      },
+      "size_input": "size",
+      "pricing": {
+        "unit": "per_image",
+        "cuPerImage": 182,
+        "cuBySizeQuality": {
+          "1024x768": {
+            "low": 4,
+            "medium": 32,
+            "high": 125
+          },
+          "1024x1024": {
+            "low": 5,
+            "medium": 46,
+            "high": 182
+          },
+          "1024x1536": {
+            "low": 4,
+            "medium": 36,
+            "high": 142
+          },
+          "1920x1080": {
+            "low": 4,
+            "medium": 34,
+            "high": 136
+          },
+          "2560x1440": {
+            "low": 6,
+            "medium": 48,
+            "high": 191
+          },
+          "3840x2160": {
+            "low": 10,
+            "medium": 87,
+            "high": 346
+          }
+        }
+      },
+      "supports_edit": true,
+      "supports_mask": true,
+      "max_n": 1,
+      "max_reference_images": 8
+    },
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_image_generation"
+  },
+  {
+    "model_name": "bytedance/seedream/v5/pro/text-to-image",
+    "display_name": "Seedream 5.0 Pro (fal)",
+    "description": {
+      "zh": "字节跳动 Seedream 5.0 Pro 旗舰文生图模型（fal.ai 托管）- 深度思考式提示词理解，原生支持 14 种语言图内文字，对密集排版与结构化设计具备精确控制能力",
+      "en": "ByteDance Seedream 5.0 Pro flagship text-to-image model (hosted on fal.ai) - Deep-thinking prompt understanding, native text rendering in 14 languages, precise control over dense layouts and structured designs"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 0.0675,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-image"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": {
+      "options": {
+        "size": {
+          "type": "size",
+          "values": [],
+          "scope": "request",
+          "custom": {
+            "multipleOf": 8,
+            "minEdge": 512,
+            "maxEdge": 2048,
+            "maxPixels": 4194304
+          }
+        },
+        "aspect_ratio": {
+          "type": "select",
+          "values": [
+            "1:1",
+            "16:9",
+            "9:16",
+            "4:3",
+            "3:4",
+            "3:2",
+            "2:3",
+            "21:9"
+          ],
+          "default": "1:1",
+          "scope": "request"
+        },
+        "n": {
+          "type": "range",
+          "min": 1,
+          "max": 1,
+          "step": 1,
+          "default": 1,
+          "scope": "request",
+          "affectsPrice": true
+        }
+      },
+      "size_input": "both",
+      "pricing": {
+        "unit": "per_image",
+        "cuPerImage": 58,
+        "cuByMaxPixels": [
+          {
+            "maxPixels": 2359296,
+            "cu": 58
+          },
+          {
+            "maxPixels": 4194304,
+            "cu": 116
+          }
+        ]
+      },
+      "supports_edit": false,
+      "supports_mask": false,
+      "max_n": 1
+    },
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_image_generation"
+  },
+  {
+    "model_name": "google/gemini-3.8-flash",
+    "display_name": "Gemini 3.8 Flash",
+    "description": {
+      "zh": "Google 最智能的 Flash 模型 - 相比 3.7 Flash 在软件工程、代理任务和多步推理方面显著提升，支持文本、图像、视频、音频和 PDF 输入，1M 上下文窗口，支持可配置推理级别（low/medium/high）",
+      "en": "Google's most intelligent Flash model - Significant gains over 3.7 Flash across software engineering, agentic tasks and multi-step reasoning, supports text, image, video, audio and PDF inputs with 1M context window and configurable reasoning levels (low/medium/high)"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 7.5,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "speech-to-text",
+      "video-to-text"
+    ],
+    "features": [
+      "context_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "web_search",
+      "structured_output"
+    ],
+    "speed_tier": null,
+    "thinking": {
+      "supported": true,
+      "canDisable": false,
+      "defaultEnabled": true,
+      "supportsBudget": false,
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultLevel": "medium"
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "anthropic/claude-opus-5",
+    "display_name": "Claude Opus 5",
+    "description": {
+      "zh": "Anthropic 旗舰模型 - 面向高要求的推理、编码和长程代理工作，尤其擅长端到端软件任务、代码审查与缺陷发现、视觉分析，支持 1M 上下文与可配置推理级别",
+      "en": "Anthropic's flagship model for demanding reasoning, coding and long-horizon agentic work - Particularly strong at end-to-end software tasks, code review and bug finding, and visual analysis, supports 1M context with configurable reasoning efforts"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 128000,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 50,
+    "allowed_plans": [
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "extended_thinking",
+      "web_search",
+      "structured_output"
+    ],
+    "speed_tier": null,
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": false,
+      "supportsBudget": true,
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultLevel": "high"
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "xiaomi/mimo-v2.5-pro",
+    "display_name": "MiMo-V2.5-Pro",
+    "description": {
+      "zh": "小米旗舰模型 - 在通用代理能力、复杂软件工程和长程任务上表现卓越，在 ClawEval、GDPVal 和 SWE-bench Pro 等基准测试中名列前茅，可独立自主完成人类专家需数天甚至数周的专业任务（涉及上千次工具调用），1M 上下文长度适配各类代理框架",
+      "en": "Xiaomi's flagship model - Strong performance in general agentic capabilities, complex software engineering and long-horizon tasks, with top rankings on benchmarks such as ClawEval, GDPVal and SWE-bench Pro, can independently complete professional tasks taking human experts days or weeks involving 1000+ tool calls, 1M context length well suited for agent frameworks"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 131072,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 1.74,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "function_calling",
+      "reasoning"
+    ],
+    "speed_tier": "balanced",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "fal-ai/stable-audio-25/text-to-audio",
+    "display_name": "Stable Audio 2.5 (fal)",
+    "description": {
+      "zh": "Stability AI Stable Audio 2.5(fal.ai queue)- 纯器乐 / 氛围 / 音效档,1–190 s 精确时长,WAV 输出,不支持歌词与人声,按首计费 $0.2",
+      "en": "Stability AI Stable Audio 2.5 (fal.ai queue) - instrumental / ambient / sound-design tier, 1–190 s precise duration, WAV output, no lyrics or vocals, $0.2 per clip"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-music"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": {
+      "options": {
+        "durationSec": {
+          "type": "range",
+          "min": 1,
+          "max": 190,
+          "step": 1,
+          "default": 190,
+          "scope": "request",
+          "unit": "s",
+          "affectsPrice": false
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "wav"
+          ],
+          "default": "wav",
+          "scope": "request"
+        },
+        "seed": {
+          "type": "range",
+          "min": 0,
+          "max": 2147483647,
+          "step": 1,
+          "scope": "request"
+        }
+      },
+      "pricing": {
+        "unit": "per_song",
+        "cuPerSong": 172
+      },
+      "lyrics": false,
+      "lyrics_mode": null,
+      "instrumental": true,
+      "instrumental_only": true,
+      "vocals": false,
+      "duration": {
+        "type": "range",
+        "min": 1,
+        "max": 190,
+        "default": 190
+      },
+      "formats": [
+        "wav"
+      ],
+      "default_format": "wav",
+      "reference_image": false,
+      "stems": false,
+      "continuation": false,
+      "lyrics_max_chars": null,
+      "lyrics_languages": null,
+      "prompt_max_chars": 10000,
+      "license_note": {
+        "zh": "fal 托管端点;产物授权以 fal 服务条款与 Stability AI 社区/企业许可为准;不含人声",
+        "en": "fal-hosted endpoint; output licensing per fal terms and Stability AI community / enterprise license; no vocals"
+      }
+    },
+    "is_platform_default": false,
+    "api_type": "fal_music_generation"
+  },
+  {
+    "model_name": "fal-ai/nano-banana-2",
+    "display_name": "Nano Banana 2 (fal)",
+    "description": {
+      "zh": "Google Nano Banana 2（Gemini 3.1 Flash Image 架构，fal.ai 托管）- 推理引导式图像生成，5-10 秒出图，文字渲染精准（逐字符校验），支持最多 5 人跨图角色一致性、最多 14 张参考图编辑，原生 1K/2K/4K 输出与联网搜索增强",
+      "en": "Google Nano Banana 2 (Gemini 3.1 Flash Image architecture, hosted on fal.ai) - Reasoning-guided image generation in 5-10s, accurate character-validated text rendering, character consistency for up to 5 people, editing with up to 14 reference images, native 1K/2K/4K output and optional web-search grounding"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 0.08,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-image",
+      "image-editing"
+    ],
+    "features": [
+      "web_search"
+    ],
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": {
+      "options": {
+        "aspect_ratio": {
+          "type": "select",
+          "values": [
+            "auto",
+            "21:9",
+            "16:9",
+            "3:2",
+            "4:3",
+            "5:4",
+            "1:1",
+            "4:5",
+            "3:4",
+            "2:3",
+            "9:16",
+            "4:1",
+            "1:4",
+            "8:1",
+            "1:8"
+          ],
+          "default": "auto",
+          "scope": "request"
+        },
+        "resolution": {
+          "type": "select",
+          "values": [
+            "0.5K",
+            "1K",
+            "2K",
+            "4K"
+          ],
+          "default": "1K",
+          "scope": "request",
+          "affectsPrice": true
+        },
+        "output_format": {
+          "type": "select",
+          "values": [
+            "png",
+            "jpeg",
+            "webp"
+          ],
+          "default": "png",
+          "scope": "request"
+        },
+        "n": {
+          "type": "range",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "default": 1,
+          "scope": "request",
+          "affectsPrice": true
+        },
+        "enable_web_search": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request",
+          "affectsPrice": true
+        },
+        "thinking_level": {
+          "type": "select",
+          "values": [
+            "minimal",
+            "high"
+          ],
+          "default": "minimal",
+          "scope": "request",
+          "affectsPrice": true
+        }
+      },
+      "size_input": "aspect_ratio",
+      "pricing": {
+        "unit": "per_image",
+        "cuPerImage": 69,
+        "cuByResolution": {
+          "0.5K": 52,
+          "1K": 69,
+          "2K": 103,
+          "4K": 138
+        },
+        "surcharges": {
+          "enable_web_search": 13,
+          "thinking_level=high": 2
+        }
+      },
+      "supports_edit": true,
+      "supports_mask": false,
+      "max_n": 4,
+      "max_reference_images": 14
+    },
+    "video": null,
+    "music": null,
+    "is_platform_default": true,
+    "api_type": "fal_image_generation"
+  },
+  {
+    "model_name": "minimax/h3-max-turbo",
+    "display_name": "MiniMax H3 Max Turbo (fal)",
+    "description": {
+      "zh": "MiniMax H3 Max Turbo 视频生成(fal.ai queue)- 默认走量档,5-10s 时长,480p/768p/1080p,支持文生视频与图生视频;5s 768p ≈ $0.20",
+      "en": "MiniMax H3 Max Turbo video generation (fal.ai queue) - default volume tier, 5-10s duration, 480p/768p/1080p, text-to-video and image-to-video; 5s 768p ≈ $0.20"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-video",
+      "image-to-video"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": {
+      "options": {
+        "durationSec": {
+          "type": "range",
+          "min": 5,
+          "max": 10,
+          "step": 1,
+          "default": 5,
+          "scope": "request",
+          "unit": "s",
+          "affectsPrice": true
+        },
+        "resolution": {
+          "type": "select",
+          "values": [
+            "480p",
+            "768p",
+            "1080p"
+          ],
+          "default": "768p",
+          "scope": "request",
+          "affectsPrice": true
+        },
+        "aspectRatio": {
+          "type": "select",
+          "values": [
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16"
+          ],
+          "default": "16:9",
+          "scope": "request"
+        }
+      },
+      "pricing": {
+        "unit": "per_second",
+        "minBilledSeconds": 5,
+        "cuByResolution": {
+          "480p": 22,
+          "768p": 34,
+          "1080p": 69
+        }
+      },
+      "image_to_video": true,
+      "audio": false,
+      "default_resolution": "768p"
+    },
+    "music": null,
+    "is_platform_default": true,
+    "api_type": "fal_video_generation"
+  },
+  {
+    "model_name": "google/gemini-2.5-flash-image",
+    "display_name": "Gemini 2.5 Flash Image",
+    "description": {
+      "zh": "Google Gemini 2.5 Flash 图片生成模型 - 原生多模态模型，支持文本到图片生成，具备高质量图像输出能力，同时支持图文理解和图片编辑，响应速度快成本低",
+      "en": "Google Gemini 2.5 Flash Image Model - Native multimodal model supporting text-to-image generation with high-quality output, also supports vision understanding and image editing, fast response with low cost"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 8192,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1.2,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "multimodal",
+      "image-text-to-text",
+      "conversational"
+    ],
+    "features": [
+      "context_caching",
+      "vision"
+    ],
+    "speed_tier": "fast",
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "anthropic/claude-sonnet-4.5",
+    "display_name": "Claude Sonnet 4.5",
+    "description": {
+      "zh": "Anthropic 最先进的 Sonnet 模型 - 优化用于真实代理和编码工作流，在 SWE-bench Verified 等编码基准测试中达到 SOTA 水平，支持扩展自主操作、工具编排和推测性并行执行",
+      "en": "Anthropic's most advanced Sonnet model - Optimized for real-world agentic and coding workflows, achieving SOTA on coding benchmarks like SWE-bench Verified, supports extended autonomous operations, tool orchestration and speculative parallel execution"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 30,
+    "allowed_plans": [
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "batch_api"
+    ],
+    "speed_tier": "fast",
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": true,
+    "api_type": null
+  },
+  {
+    "model_name": "minimax/minimax-m2.7",
+    "display_name": "MiniMax M2.7",
+    "description": {
+      "zh": "MiniMax 新一代大语言模型 - 专为自主、真实世界生产力和持续改进而设计，通过多代理协作集成先进的代理能力，实现计划、执行和优化复杂任务，在 SWE-Pro (56.2%)、Terminal Bench 2 (57.0%) 和 GDPval-AA (1495 ELO) 上设立新标准",
+      "en": "MiniMax next-gen LLM - Designed for autonomous real-world productivity with multi-agent collaboration, handles live debugging, root cause analysis, financial modeling and document generation across Word/Excel/PowerPoint, achieves 56.2% on SWE-Pro, 57.0% on Terminal Bench 2, and 1495 ELO on GDPval-AA"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 131072,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 2.4,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "function_calling",
+      "reasoning"
+    ],
+    "speed_tier": "fast",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "qwen-audio-3.0-tts-flash",
+    "display_name": "Qwen Audio 3.0 TTS Flash",
+    "description": {
+      "zh": "Qwen Audio 3.0 TTS Flash 低延迟走量档语音合成 - 语种/方言同 Plus,适合实时性要求高的批量合成场景",
+      "en": "Qwen Audio 3.0 TTS Flash low-latency tier speech synthesis - same languages/dialects as Plus, suited to latency-sensitive bulk synthesis"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-speech"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": {
+      "voices": [
+        {
+          "id": "longanfengyue",
+          "label": {
+            "zh": "龙安风悦 · 自然亲切女声",
+            "en": "Longan Fengyue · natural, friendly (F)"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "natural",
+            "conversational"
+          ]
+        },
+        {
+          "id": "longanyuanfei",
+          "label": {
+            "zh": "龙安元妃 · 高傲妃子音",
+            "en": "Longan Yuanfei · haughty consort (F)"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "character",
+            "drama"
+          ]
+        },
+        {
+          "id": "longanlingxi",
+          "label": {
+            "zh": "龙安灵希 · 可爱甜美女声",
+            "en": "Longan Lingxi · cute, sweet (F)"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "cute",
+            "sweet"
+          ]
+        },
+        {
+          "id": "longanxiaoxin",
+          "label": {
+            "zh": "龙安小昕 · 亲切活泼女声",
+            "en": "Longan Xiaoxin · lively, friendly (F)"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "lively"
+          ]
+        },
+        {
+          "id": "longanhuan_v3.6",
+          "label": {
+            "zh": "龙安欢 · 欢脱元气女声",
+            "en": "Longan Huan · cheerful, energetic (F)"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "energetic"
+          ]
+        },
+        {
+          "id": "longjielidou_v3.6",
+          "label": {
+            "zh": "龙杰力豆 · 天真男童",
+            "en": "Long Jielidou · innocent boy"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "childlike"
+          ]
+        },
+        {
+          "id": "longpaopao_v3.6",
+          "label": {
+            "zh": "龙泡泡 · 软糯可爱女童",
+            "en": "Long Paopao · soft, cute girl"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "childlike"
+          ]
+        },
+        {
+          "id": "longhuohuo_v3.6",
+          "label": {
+            "zh": "龙火火 · 顽皮少年音",
+            "en": "Long Huohuo · mischievous teen (M)"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "youthful"
+          ]
+        },
+        {
+          "id": "longchuanshu_v3.6",
+          "label": {
+            "zh": "龙川叔 · 川普大叔音",
+            "en": "Long Chuanshu · Sichuan-accented uncle (M)"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "dialect",
+            "sichuan"
+          ]
+        },
+        {
+          "id": "loongmary",
+          "label": {
+            "zh": "loongmary · 温暖英音",
+            "en": "loongmary · warm British English (F)"
+          },
+          "category": "standard",
+          "languages": [
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "british",
+            "warm"
+          ]
+        },
+        {
+          "id": "loongeva_v3.6",
+          "label": {
+            "zh": "loongeva · 高智美音",
+            "en": "loongeva · poised American English (F)"
+          },
+          "category": "standard",
+          "languages": [
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "american",
+            "poised"
+          ]
+        },
+        {
+          "id": "loongjohn",
+          "label": {
+            "zh": "loongJohn · 沉稳亲切美音",
+            "en": "loongJohn · calm American English (M)"
+          },
+          "category": "standard",
+          "languages": [
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "american",
+            "calm"
+          ]
+        }
+      ],
+      "default_voice": "longanfengyue",
+      "max_chars_per_call": 2000,
+      "api_type": "dashscope_speech_synthesizer",
+      "options": {
+        "speed": {
+          "type": "range",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "x",
+          "scope": "both"
+        },
+        "volume": {
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "default": 50,
+          "scope": "both"
+        },
+        "pitch": {
+          "type": "range",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "x",
+          "scope": "both"
+        },
+        "instruction": {
+          "type": "text",
+          "maxLength": 200,
+          "default": "",
+          "scope": "both",
+          "label": {
+            "zh": "风格指令",
+            "en": "Style instruction"
+          },
+          "placeholder": {
+            "zh": "例如:用温柔、缓慢的语气朗读",
+            "en": "e.g. read gently and slowly"
+          }
+        },
+        "language": {
+          "type": "select",
+          "values": [
+            "auto",
+            "zh",
+            "en",
+            "ja",
+            "ko",
+            "fr",
+            "de",
+            "es",
+            "pt",
+            "it",
+            "ru"
+          ],
+          "default": "auto",
+          "scope": "request"
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3",
+            "wav",
+            "pcm"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        }
+      },
+      "cu_per_1k_chars": 13
+    },
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "dashscope_speech_synthesizer"
+  },
+  {
+    "model_name": "minimax/h3-max",
+    "display_name": "MiniMax H3 Max (fal)",
+    "description": {
+      "zh": "MiniMax H3 Max 视频生成(fal.ai queue)- 质量升级档,与 Turbo 同参数空间(5-10s / 480p-1080p / t2v+i2v),画质更佳",
+      "en": "MiniMax H3 Max video generation (fal.ai queue) - quality upgrade tier, same parameter space as Turbo (5-10s / 480p-1080p / t2v+i2v) with better fidelity"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-video",
+      "image-to-video"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": {
+      "options": {
+        "durationSec": {
+          "type": "range",
+          "min": 5,
+          "max": 10,
+          "step": 1,
+          "default": 5,
+          "scope": "request",
+          "unit": "s",
+          "affectsPrice": true
+        },
+        "resolution": {
+          "type": "select",
+          "values": [
+            "480p",
+            "768p",
+            "1080p"
+          ],
+          "default": "768p",
+          "scope": "request",
+          "affectsPrice": true
+        },
+        "aspectRatio": {
+          "type": "select",
+          "values": [
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16"
+          ],
+          "default": "16:9",
+          "scope": "request"
+        }
+      },
+      "pricing": {
+        "unit": "per_second",
+        "minBilledSeconds": 5,
+        "cuByResolution": {
+          "480p": 43,
+          "768p": 69,
+          "1080p": 138
+        }
+      },
+      "image_to_video": true,
+      "audio": false,
+      "default_resolution": "768p"
+    },
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_video_generation"
+  },
+  {
+    "model_name": "fal-ai/kling-video/v3/pro",
+    "display_name": "Kling v3 Pro (fal)",
+    "description": {
+      "zh": "快手可灵 Kling v3 Pro 视频生成(fal.ai queue)- 原生中英配音(generateAudio 可关),3-15s 灵活时长,输出档位固定(无 resolution 参数)",
+      "en": "Kuaishou Kling v3 Pro video generation (fal.ai queue) - native Chinese/English audio (generateAudio toggleable), flexible 3-15s duration, fixed output tier (no resolution parameter)"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-video",
+      "image-to-video"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": {
+      "options": {
+        "durationSec": {
+          "type": "select",
+          "values": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "default": 5,
+          "scope": "request",
+          "unit": "s",
+          "affectsPrice": true
+        },
+        "aspectRatio": {
+          "type": "select",
+          "values": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ],
+          "default": "16:9",
+          "scope": "request"
+        },
+        "generateAudio": {
+          "type": "boolean",
+          "default": true,
+          "scope": "request",
+          "affectsPrice": true
+        }
+      },
+      "pricing": {
+        "unit": "per_second",
+        "cuPerSecond": 97,
+        "cuPerSecondAudioOn": 145
+      },
+      "image_to_video": true,
+      "audio": true,
+      "default_resolution": null
+    },
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_video_generation"
+  },
+  {
+    "model_name": "bytedance/seedance-2.5",
+    "display_name": "Seedance 2.5 (fal)",
+    "description": {
+      "zh": "字节跳动 Seedance 2.5 视频生成(fal.ai queue)- 旗舰档,同步音效+配音含在价内,4-15s(平台 clamp)/480p-1080p,t2v+i2v",
+      "en": "ByteDance Seedance 2.5 video generation (fal.ai queue) - flagship tier with synchronized sound effects and dubbing included, 4-15s (platform clamp) / 480p-1080p, t2v+i2v"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-video",
+      "image-to-video"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": {
+      "options": {
+        "durationSec": {
+          "type": "range",
+          "min": 4,
+          "max": 30,
+          "step": 1,
+          "default": 5,
+          "scope": "request",
+          "unit": "s",
+          "affectsPrice": true
+        },
+        "resolution": {
+          "type": "select",
+          "values": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "720p",
+          "scope": "request",
+          "affectsPrice": true
+        },
+        "aspectRatio": {
+          "type": "select",
+          "values": [
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16"
+          ],
+          "default": "16:9",
+          "scope": "request"
+        },
+        "generateAudio": {
+          "type": "boolean",
+          "default": true,
+          "scope": "request",
+          "affectsPrice": false
+        }
+      },
+      "pricing": {
+        "unit": "per_second",
+        "cuByResolution": {
+          "480p": 190,
+          "720p": 408,
+          "1080p": 1003
+        }
+      },
+      "image_to_video": true,
+      "audio": true,
+      "default_resolution": "720p"
+    },
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_video_generation"
+  },
+  {
+    "model_name": "fal-ai/minimax-music/v2.6",
+    "display_name": "MiniMax Music 2.6 (fal)",
+    "description": {
+      "zh": "MiniMax Music 2.6 音乐生成(fal.ai queue)- 默认档,用户歌词 + 人声演唱或纯器乐,支持 [Verse]/[Chorus] 等结构标签,时长由模型决定,按首计费 $0.15",
+      "en": "MiniMax Music 2.6 (fal.ai queue) - default tier; user lyrics with vocals or instrumental-only, [Verse]/[Chorus] structure tags, model-decided length, $0.15 per song"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-music"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": {
+      "options": {
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3",
+            "wav"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        },
+        "instrumental": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request"
+        },
+        "lyrics_optimizer": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request"
+        }
+      },
+      "pricing": {
+        "unit": "per_song",
+        "cuPerSong": 129
+      },
+      "lyrics": true,
+      "lyrics_mode": "field",
+      "instrumental": true,
+      "instrumental_only": false,
+      "vocals": true,
+      "duration": {
+        "type": "fixed",
+        "typicalMaxSec": 240
+      },
+      "formats": [
+        "mp3",
+        "wav"
+      ],
+      "default_format": "mp3",
+      "reference_image": false,
+      "stems": false,
+      "continuation": false,
+      "lyrics_max_chars": 3500,
+      "lyrics_languages": null,
+      "prompt_max_chars": 2000,
+      "license_note": {
+        "zh": "经 fal.ai 合作伙伴端点调用,产物授权以 fal 与 MiniMax 服务条款为准;禁止提交他人受版权保护的歌词",
+        "en": "Served via fal.ai partner endpoint; output licensing per fal and MiniMax terms of service; do not submit third-party copyrighted lyrics"
+      }
+    },
+    "is_platform_default": true,
+    "api_type": "fal_music_generation"
+  },
+  {
+    "model_name": "fal-ai/lyria3",
+    "display_name": "Lyria 3 (fal)",
+    "description": {
+      "zh": "Google Lyria 3 音乐生成(fal.ai queue)- 固定 30 秒片段,MP3 44.1 kHz / 192 kbps,参数与 Pro 相同,适合预览与短配乐,按首计费 $0.04",
+      "en": "Google Lyria 3 (fal.ai queue) - fixed 30-second clips, MP3 44.1 kHz / 192 kbps, same parameter space as Pro, good for previews and short cues, $0.04 per clip"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-music"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": {
+      "options": {
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        },
+        "instrumental": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request"
+        }
+      },
+      "pricing": {
+        "unit": "per_song",
+        "cuPerSong": 34
+      },
+      "lyrics": true,
+      "lyrics_mode": "prompt_embedded",
+      "instrumental": true,
+      "instrumental_only": false,
+      "vocals": true,
+      "duration": {
+        "type": "fixed",
+        "typicalMaxSec": 30
+      },
+      "formats": [
+        "mp3"
+      ],
+      "default_format": "mp3",
+      "reference_image": true,
+      "stems": false,
+      "continuation": false,
+      "lyrics_max_chars": 2000,
+      "lyrics_languages": [
+        "en",
+        "de",
+        "es",
+        "fr",
+        "hi",
+        "ja",
+        "ko",
+        "pt"
+      ],
+      "prompt_max_chars": 5000,
+      "license_note": {
+        "zh": "经 fal.ai 合作伙伴端点调用,产物授权以 fal 与 Google 生成式 AI 条款为准;自带 SynthID 音频水印;安全过滤禁止模仿真实艺人声线",
+        "en": "Served via fal.ai partner endpoint; output licensing per fal and Google Generative AI terms; SynthID audio watermark; safety filters block real-artist voice mimicry"
+      }
+    },
+    "is_platform_default": false,
+    "api_type": "fal_music_generation"
+  },
+  {
+    "model_name": "fal-ai/lyria3/pro",
+    "display_name": "Lyria 3 Pro (fal)",
+    "description": {
+      "zh": "Google Lyria 3 Pro 音乐生成(fal.ai queue)- 完整结构化歌曲最长 3 分钟,MP3 44.1 kHz / 192 kbps,可附参考图(分镜 → 配乐),歌词写入 prompt(模型可改写),输出附歌词文本,自带 SynthID 水印,按首计费 $0.08",
+      "en": "Google Lyria 3 Pro (fal.ai queue) - complete structured songs up to 3 minutes, MP3 44.1 kHz / 192 kbps, optional reference image (storyboard → score), lyrics via prompt (model may rewrite), returns lyrics text, SynthID watermark, $0.08 per song"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-music"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": {
+      "options": {
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        },
+        "instrumental": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request"
+        }
+      },
+      "pricing": {
+        "unit": "per_song",
+        "cuPerSong": 69
+      },
+      "lyrics": true,
+      "lyrics_mode": "prompt_embedded",
+      "instrumental": true,
+      "instrumental_only": false,
+      "vocals": true,
+      "duration": {
+        "type": "fixed",
+        "typicalMaxSec": 180
+      },
+      "formats": [
+        "mp3"
+      ],
+      "default_format": "mp3",
+      "reference_image": true,
+      "stems": false,
+      "continuation": false,
+      "lyrics_max_chars": 2000,
+      "lyrics_languages": [
+        "en",
+        "de",
+        "es",
+        "fr",
+        "hi",
+        "ja",
+        "ko",
+        "pt"
+      ],
+      "prompt_max_chars": 5000,
+      "license_note": {
+        "zh": "经 fal.ai 合作伙伴端点调用,产物授权以 fal 与 Google 生成式 AI 条款为准;自带 SynthID 音频水印;安全过滤禁止模仿真实艺人声线",
+        "en": "Served via fal.ai partner endpoint; output licensing per fal and Google Generative AI terms; SynthID audio watermark; safety filters block real-artist voice mimicry"
+      }
+    },
+    "is_platform_default": false,
+    "api_type": "fal_music_generation"
+  },
+  {
+    "model_name": "fal-ai/ace-step",
+    "display_name": "ACE-Step (fal)",
+    "description": {
+      "zh": "ACE-Step 开源音乐生成(fal.ai queue)- 走量档,5–240 s,支持歌词与纯器乐,WAV 输出,$0.0002/s;质量低于商业档,适合草稿与预览",
+      "en": "ACE-Step open-source music generation (fal.ai queue) - volume tier, 5–240 s, lyrics or instrumental, WAV output, $0.0002/s; below commercial tiers, good for drafts and previews"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-music"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": {
+      "options": {
+        "durationSec": {
+          "type": "range",
+          "min": 5,
+          "max": 240,
+          "step": 1,
+          "default": 60,
+          "scope": "request",
+          "unit": "s",
+          "affectsPrice": true
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "wav"
+          ],
+          "default": "wav",
+          "scope": "request"
+        },
+        "instrumental": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request"
+        },
+        "seed": {
+          "type": "range",
+          "min": 0,
+          "max": 2147483647,
+          "step": 1,
+          "scope": "request"
+        }
+      },
+      "pricing": {
+        "unit": "per_second",
+        "cuPerSecond": 1,
+        "cuExample": {
+          "durationSec": 60,
+          "cu": 10
+        }
+      },
+      "lyrics": true,
+      "lyrics_mode": "field",
+      "instrumental": true,
+      "instrumental_only": false,
+      "vocals": true,
+      "duration": {
+        "type": "range",
+        "min": 5,
+        "max": 240,
+        "default": 60
+      },
+      "formats": [
+        "wav"
+      ],
+      "default_format": "wav",
+      "reference_image": false,
+      "stems": false,
+      "continuation": false,
+      "lyrics_max_chars": 4000,
+      "lyrics_languages": [
+        "en",
+        "zh",
+        "ru",
+        "es",
+        "ja",
+        "de",
+        "fr",
+        "pt",
+        "it",
+        "ko"
+      ],
+      "prompt_max_chars": 1000,
+      "license_note": {
+        "zh": "fal 托管的 Apache-2.0 开源模型;产物可商用",
+        "en": "fal-hosted Apache-2.0 open-source model; output licensed for commercial use"
+      }
+    },
+    "is_platform_default": false,
+    "api_type": "fal_music_generation"
+  },
+  {
+    "model_name": "fal-ai/elevenlabs/tts/eleven-v3",
+    "display_name": "ElevenLabs Eleven v3 (fal)",
+    "description": {
+      "zh": "ElevenLabs Eleven v3 旗舰表现力档 TTS(fal.ai 聚合)- 多语种、word 级时间戳(字幕对齐)、stability 控制;fal 端点不开放 similarity/style/speed(上游限制,见 multilingual-v2 / turbo-v2.5)",
+      "en": "ElevenLabs Eleven v3 flagship expressive TTS (via fal.ai) - multilingual, word-level timestamps (subtitle alignment), stability control; the fal endpoint does not expose similarity/style/speed (upstream limitation — see multilingual-v2 / turbo-v2.5)"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-speech"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": {
+      "voices": [
+        {
+          "id": "Rachel",
+          "label": {
+            "zh": "Rachel",
+            "en": "Rachel"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "young",
+          "tags": [
+            "calm",
+            "narration"
+          ]
+        },
+        {
+          "id": "Aria",
+          "label": {
+            "zh": "Aria",
+            "en": "Aria"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "middle_aged",
+          "tags": [
+            "expressive",
+            "social"
+          ]
+        },
+        {
+          "id": "Sarah",
+          "label": {
+            "zh": "Sarah",
+            "en": "Sarah"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "young",
+          "tags": [
+            "soft",
+            "news"
+          ]
+        },
+        {
+          "id": "Charlie",
+          "label": {
+            "zh": "Charlie",
+            "en": "Charlie"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "australian",
+          "age": "middle_aged",
+          "tags": [
+            "casual",
+            "conversational"
+          ]
+        },
+        {
+          "id": "George",
+          "label": {
+            "zh": "George",
+            "en": "George"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "british",
+          "age": "middle_aged",
+          "tags": [
+            "warm",
+            "narration"
+          ]
+        },
+        {
+          "id": "Callum",
+          "label": {
+            "zh": "Callum",
+            "en": "Callum"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "transatlantic",
+          "age": "middle_aged",
+          "tags": [
+            "intense",
+            "characters"
+          ]
+        },
+        {
+          "id": "Liam",
+          "label": {
+            "zh": "Liam",
+            "en": "Liam"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "american",
+          "age": "young",
+          "tags": [
+            "articulate",
+            "narration"
+          ]
+        },
+        {
+          "id": "Charlotte",
+          "label": {
+            "zh": "Charlotte",
+            "en": "Charlotte"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "swedish",
+          "age": "young",
+          "tags": [
+            "seductive",
+            "characters"
+          ]
+        },
+        {
+          "id": "Alice",
+          "label": {
+            "zh": "Alice",
+            "en": "Alice"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "british",
+          "age": "middle_aged",
+          "tags": [
+            "confident",
+            "news"
+          ]
+        },
+        {
+          "id": "Matilda",
+          "label": {
+            "zh": "Matilda",
+            "en": "Matilda"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "middle_aged",
+          "tags": [
+            "friendly",
+            "narration"
+          ]
+        },
+        {
+          "id": "Brian",
+          "label": {
+            "zh": "Brian",
+            "en": "Brian"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "american",
+          "age": "middle_aged",
+          "tags": [
+            "deep",
+            "narration"
+          ]
+        },
+        {
+          "id": "Daniel",
+          "label": {
+            "zh": "Daniel",
+            "en": "Daniel"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "british",
+          "age": "middle_aged",
+          "tags": [
+            "authoritative",
+            "news"
+          ]
+        }
+      ],
+      "default_voice": "Rachel",
+      "max_chars_per_call": 1000,
+      "api_type": "fal_tts",
+      "options": {
+        "stability": {
+          "type": "range",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.5,
+          "scope": "both",
+          "help": {
+            "zh": "越低越有表现力,越高越稳定",
+            "en": "Lower = more expressive, higher = more stable"
+          }
+        },
+        "apply_text_normalization": {
+          "type": "select",
+          "values": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "default": "auto",
+          "scope": "request"
+        },
+        "language": {
+          "type": "select",
+          "values": [
+            "auto"
+          ],
+          "default": "auto",
+          "scope": "request",
+          "freeform": true,
+          "help": {
+            "zh": "ISO 639-1,如 en / zh / ja",
+            "en": "ISO 639-1 code, e.g. en / zh / ja"
+          }
+        },
+        "timestamps": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request"
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        }
+      },
+      "cu_per_1k_chars": 86
+    },
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_tts"
+  },
+  {
+    "model_name": "fal-ai/elevenlabs/tts/multilingual-v2",
+    "display_name": "ElevenLabs Multilingual v2 (fal)",
+    "description": {
+      "zh": "ElevenLabs Multilingual v2 质量优先档 TTS(fal.ai 聚合)- 29 语种,voice_settings 全量可调(stability / similarity_boost / style / speed),word 级时间戳",
+      "en": "ElevenLabs Multilingual v2 quality-first TTS (via fal.ai) - 29 languages, full voice_settings control (stability / similarity_boost / style / speed), word-level timestamps"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-speech"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": {
+      "voices": [
+        {
+          "id": "Rachel",
+          "label": {
+            "zh": "Rachel",
+            "en": "Rachel"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "young",
+          "tags": [
+            "calm",
+            "narration"
+          ]
+        },
+        {
+          "id": "Aria",
+          "label": {
+            "zh": "Aria",
+            "en": "Aria"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "middle_aged",
+          "tags": [
+            "expressive",
+            "social"
+          ]
+        },
+        {
+          "id": "Sarah",
+          "label": {
+            "zh": "Sarah",
+            "en": "Sarah"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "young",
+          "tags": [
+            "soft",
+            "news"
+          ]
+        },
+        {
+          "id": "Charlie",
+          "label": {
+            "zh": "Charlie",
+            "en": "Charlie"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "australian",
+          "age": "middle_aged",
+          "tags": [
+            "casual",
+            "conversational"
+          ]
+        },
+        {
+          "id": "George",
+          "label": {
+            "zh": "George",
+            "en": "George"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "british",
+          "age": "middle_aged",
+          "tags": [
+            "warm",
+            "narration"
+          ]
+        },
+        {
+          "id": "Callum",
+          "label": {
+            "zh": "Callum",
+            "en": "Callum"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "transatlantic",
+          "age": "middle_aged",
+          "tags": [
+            "intense",
+            "characters"
+          ]
+        },
+        {
+          "id": "Liam",
+          "label": {
+            "zh": "Liam",
+            "en": "Liam"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "american",
+          "age": "young",
+          "tags": [
+            "articulate",
+            "narration"
+          ]
+        },
+        {
+          "id": "Charlotte",
+          "label": {
+            "zh": "Charlotte",
+            "en": "Charlotte"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "swedish",
+          "age": "young",
+          "tags": [
+            "seductive",
+            "characters"
+          ]
+        },
+        {
+          "id": "Alice",
+          "label": {
+            "zh": "Alice",
+            "en": "Alice"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "british",
+          "age": "middle_aged",
+          "tags": [
+            "confident",
+            "news"
+          ]
+        },
+        {
+          "id": "Matilda",
+          "label": {
+            "zh": "Matilda",
+            "en": "Matilda"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "middle_aged",
+          "tags": [
+            "friendly",
+            "narration"
+          ]
+        },
+        {
+          "id": "Brian",
+          "label": {
+            "zh": "Brian",
+            "en": "Brian"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "american",
+          "age": "middle_aged",
+          "tags": [
+            "deep",
+            "narration"
+          ]
+        },
+        {
+          "id": "Daniel",
+          "label": {
+            "zh": "Daniel",
+            "en": "Daniel"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "british",
+          "age": "middle_aged",
+          "tags": [
+            "authoritative",
+            "news"
+          ]
+        }
+      ],
+      "default_voice": "Rachel",
+      "max_chars_per_call": 1000,
+      "api_type": "fal_tts",
+      "options": {
+        "stability": {
+          "type": "range",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.5,
+          "scope": "both",
+          "help": {
+            "zh": "越低越有表现力,越高越稳定",
+            "en": "Lower = more expressive, higher = more stable"
+          }
+        },
+        "similarity_boost": {
+          "type": "range",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.75,
+          "scope": "both",
+          "label": {
+            "zh": "相似度",
+            "en": "Similarity"
+          },
+          "help": {
+            "zh": "越高越贴近原音色,过高可能引入伪影",
+            "en": "Higher = closer to the original voice; too high may add artifacts"
+          }
+        },
+        "style": {
+          "type": "range",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0,
+          "scope": "both",
+          "label": {
+            "zh": "风格夸张度",
+            "en": "Style exaggeration"
+          }
+        },
+        "speed": {
+          "type": "range",
+          "min": 0.7,
+          "max": 1.2,
+          "step": 0.05,
+          "default": 1,
+          "unit": "x",
+          "scope": "both"
+        },
+        "apply_text_normalization": {
+          "type": "select",
+          "values": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "default": "auto",
+          "scope": "request"
+        },
+        "language": {
+          "type": "select",
+          "values": [
+            "auto"
+          ],
+          "default": "auto",
+          "scope": "request",
+          "freeform": true
+        },
+        "timestamps": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request"
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        }
+      },
+      "cu_per_1k_chars": 86
+    },
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_tts"
+  },
+  {
+    "model_name": "xai/tts/v1",
+    "display_name": "xAI TTS v1 (fal)",
+    "description": {
+      "zh": "xAI TTS v1 低价走量档(fal.ai 聚合)- 28 内置音色、21 语种(BCP-47,支持 auto 检测),默认输出 MP3 24kHz/128kbps;provider 上限 15000 字符",
+      "en": "xAI TTS v1 low-cost volume tier (via fal.ai) - 28 built-in voices, 21 languages (BCP-47, auto detection), default MP3 24kHz/128kbps output; provider cap 15000 chars"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-speech"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": {
+      "voices": [
+        {
+          "id": "carina",
+          "label": {
+            "zh": "carina",
+            "en": "carina"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "zagan",
+          "label": {
+            "zh": "zagan",
+            "en": "zagan"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "helix",
+          "label": {
+            "zh": "helix",
+            "en": "helix"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "orion",
+          "label": {
+            "zh": "orion",
+            "en": "orion"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "luna",
+          "label": {
+            "zh": "luna",
+            "en": "luna"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "iris",
+          "label": {
+            "zh": "iris",
+            "en": "iris"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "altair",
+          "label": {
+            "zh": "altair",
+            "en": "altair"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "zenith",
+          "label": {
+            "zh": "zenith",
+            "en": "zenith"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "perseus",
+          "label": {
+            "zh": "perseus",
+            "en": "perseus"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "helios",
+          "label": {
+            "zh": "helios",
+            "en": "helios"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "lux",
+          "label": {
+            "zh": "lux",
+            "en": "lux"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "kepler",
+          "label": {
+            "zh": "kepler",
+            "en": "kepler"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "rigel",
+          "label": {
+            "zh": "rigel",
+            "en": "rigel"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "cosmo",
+          "label": {
+            "zh": "cosmo",
+            "en": "cosmo"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "celeste",
+          "label": {
+            "zh": "celeste",
+            "en": "celeste"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "ursa",
+          "label": {
+            "zh": "ursa",
+            "en": "ursa"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "sirius",
+          "label": {
+            "zh": "sirius",
+            "en": "sirius"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "lumen",
+          "label": {
+            "zh": "lumen",
+            "en": "lumen"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "castor",
+          "label": {
+            "zh": "castor",
+            "en": "castor"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "naksh",
+          "label": {
+            "zh": "naksh",
+            "en": "naksh"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "atlas",
+          "label": {
+            "zh": "atlas",
+            "en": "atlas"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "aurora",
+          "label": {
+            "zh": "aurora",
+            "en": "aurora"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "liora",
+          "label": {
+            "zh": "liora",
+            "en": "liora"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "ara",
+          "label": {
+            "zh": "ara",
+            "en": "ara"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "eve",
+          "label": {
+            "zh": "eve",
+            "en": "eve"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "leo",
+          "label": {
+            "zh": "leo",
+            "en": "leo"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "rex",
+          "label": {
+            "zh": "rex",
+            "en": "rex"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        },
+        {
+          "id": "sal",
+          "label": {
+            "zh": "sal",
+            "en": "sal"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ]
+        }
+      ],
+      "default_voice": "eve",
+      "max_chars_per_call": 2000,
+      "api_type": "fal_tts",
+      "options": {
+        "language": {
+          "type": "select",
+          "values": [
+            "auto",
+            "en",
+            "ar-EG",
+            "ar-SA",
+            "zh",
+            "cs",
+            "nl",
+            "fi",
+            "fr",
+            "de",
+            "hi",
+            "it",
+            "ja",
+            "ko",
+            "pt-BR",
+            "pt-PT",
+            "ru",
+            "es-MX",
+            "es-ES",
+            "tr",
+            "vi"
+          ],
+          "default": "auto",
+          "scope": "request"
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3",
+            "wav",
+            "pcm"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        }
+      },
+      "cu_per_1k_chars": 13
+    },
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_tts"
+  },
+  {
+    "model_name": "qwen3.6-flash",
+    "display_name": "Qwen3.6 Flash",
+    "description": {
+      "zh": "Qwen3.6原生视觉语言系列Flash模型 - 效果相较3.5-Flash显著提升，重点提升agentic coding能力（多项代码智能体基准大幅超越前代）、数学推理与代码推理能力；视觉方面空间智能显著增强，物体定位与目标检测提升尤为突出，支持1M上下文",
+      "en": "Qwen3.6 Native Vision-Language Flash Model - Significant improvement over 3.5-Flash, focused upgrades in agentic coding (far surpassing predecessor on code agent benchmarks), math and code reasoning; notably enhanced spatial intelligence with stronger object grounding and detection, supports 1M context"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 1.99,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "video-to-text"
+    ],
+    "features": [
+      "explicit_cache",
+      "vision",
+      "function_calling",
+      "deep_thinking",
+      "web_search",
+      "batch_inference"
+    ],
+    "speed_tier": "fast",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": true
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "qwen3.7-max",
+    "display_name": "Qwen3.7 Max",
+    "description": {
+      "zh": "Qwen3.7系列规模最大、综合能力最强的Max模型 - 面向智能体时代的新一代旗舰模型，核心优势在于智能体能力的广度与深度，在编程、办公与生产力、长周期自主执行方面均能出色胜任，支持1M上下文与256K思维链",
+      "en": "Qwen3.7 Max Model - Largest and most capable model in the Qwen3.7 series, next-generation flagship for the agentic era with breadth and depth of agentic capabilities, excels at coding, office productivity and long-horizon autonomous execution, supports 1M context and 256K thinking budget"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 15.5,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "implicit_cache",
+      "explicit_cache",
+      "function_calling",
+      "deep_thinking",
+      "web_search",
+      "batch_inference"
+    ],
+    "speed_tier": "balanced",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": true
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "qwen3.8-flash",
+    "display_name": "Qwen3.8 Flash",
+    "description": {
+      "zh": "Qwen3.8系列多模态Flash模型 - 兼具强大的理解生成能力与出色的响应速度，原生支持1M上下文窗口，可一次性处理超长文档、代码仓和复杂对话；在编程辅助、智能体协作、图文理解等场景表现尤为出色，无论是自动修复代码、操作桌面应用，还是分析图表与长视频均能给出高质量结果，兼容 OpenAI 与 Anthropic 主流接口协议",
+      "en": "Qwen3.8 Multimodal Flash Model - Combines strong understanding and generation with fast responses, native 1M context window handles ultra-long documents, code repos and complex conversations in one pass; excels at coding assistance, agent collaboration and vision-language understanding including code repair, desktop app operation, chart and long-video analysis, compatible with OpenAI and Anthropic API protocols"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 131072,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 0.95,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "video-to-text"
+    ],
+    "features": [
+      "implicit_cache",
+      "explicit_cache",
+      "vision",
+      "function_calling",
+      "deep_thinking",
+      "web_search",
+      "structured_output"
+    ],
+    "speed_tier": null,
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": true
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "qwen3.8-max",
+    "display_name": "Qwen3.8 Max",
+    "description": {
+      "zh": "Qwen3.8系列旗舰Max模型 - 2.4万亿参数MoE旗舰，编程与办公能力全面跃升，可自主编程十数天交付完整项目；胜任法律、金融、设计等数百种专业任务，一次对话端到端交付生产级成果；原生视觉理解贯穿规划、执行与验证全流程，支持超长文档与长视频的深度语义解析，长程任务中自主规划与闭环迭代",
+      "en": "Qwen3.8 Max Model - 2.4T-parameter MoE flagship with major leaps in coding and office productivity, capable of autonomous multi-day coding to deliver complete projects; handles hundreds of professional tasks across law, finance and design with end-to-end production-grade delivery in a single conversation; native vision understanding spans planning, execution and verification, with deep semantic parsing of ultra-long documents and videos"
+    },
+    "provider_name": "Qwen International",
+    "provider_country": "SG",
+    "max_tokens": 131072,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 12.4,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "video-to-text"
+    ],
+    "features": [
+      "implicit_cache",
+      "explicit_cache",
+      "vision",
+      "function_calling",
+      "deep_thinking",
+      "web_search",
+      "structured_output"
+    ],
+    "speed_tier": null,
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": true
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "google/gemini-2.5-pro",
+    "display_name": "Gemini 2.5 Pro",
+    "description": {
+      "zh": "Google 顶级 AI 模型 - 专为高级推理、编码、数学和科学任务设计，采用内置思考能力实现更高精度和细致的上下文处理，在 LMArena 排行榜位居榜首",
+      "en": "Google's top-tier AI model - Designed for advanced reasoning, coding, math and scientific tasks, achieving higher accuracy and nuanced context handling with built-in thinking capabilities, ranked #1 on LMArena leaderboard"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 20,
+    "allowed_plans": [
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation",
+      "speech-to-text",
+      "video-to-text"
+    ],
+    "features": [
+      "context_caching",
+      "vision",
+      "function_calling",
+      "structured_output"
+    ],
+    "speed_tier": "fast",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "moonshotai/kimi-k2.5",
+    "display_name": "Kimi K2.5",
+    "description": {
+      "zh": "Moonshot AI 原生多模态模型 - 在 Kimi K2 基础上使用约 15T 混合视觉和文本 token 继续预训练，具备顶级视觉编码能力和自驱动代理集群范式，在通用推理、视觉编码和代理工具调用方面表现出色",
+      "en": "Moonshot AI's native multimodal model - Built on Kimi K2 with ~15T mixed visual and text token continued pretraining, delivers state-of-the-art visual coding capability and self-directed agent swarm paradigm, strong performance in general reasoning, visual coding and agentic tool-calling"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 4.4,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "vision",
+      "function_calling",
+      "reasoning"
+    ],
+    "speed_tier": "balanced",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "fal-ai/elevenlabs/tts/turbo-v2.5",
+    "display_name": "ElevenLabs Turbo v2.5 (fal)",
+    "description": {
+      "zh": "ElevenLabs Turbo v2.5 低延迟档 TTS(fal.ai 聚合)- 32 语种,~250ms 首包,voice_settings 全量可调(stability / similarity_boost / style / speed)",
+      "en": "ElevenLabs Turbo v2.5 low-latency TTS (via fal.ai) - 32 languages, ~250ms time-to-first-byte, full voice_settings control (stability / similarity_boost / style / speed)"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-speech"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": {
+      "voices": [
+        {
+          "id": "Rachel",
+          "label": {
+            "zh": "Rachel",
+            "en": "Rachel"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "young",
+          "tags": [
+            "calm",
+            "narration"
+          ]
+        },
+        {
+          "id": "Aria",
+          "label": {
+            "zh": "Aria",
+            "en": "Aria"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "middle_aged",
+          "tags": [
+            "expressive",
+            "social"
+          ]
+        },
+        {
+          "id": "Sarah",
+          "label": {
+            "zh": "Sarah",
+            "en": "Sarah"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "young",
+          "tags": [
+            "soft",
+            "news"
+          ]
+        },
+        {
+          "id": "Charlie",
+          "label": {
+            "zh": "Charlie",
+            "en": "Charlie"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "australian",
+          "age": "middle_aged",
+          "tags": [
+            "casual",
+            "conversational"
+          ]
+        },
+        {
+          "id": "George",
+          "label": {
+            "zh": "George",
+            "en": "George"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "british",
+          "age": "middle_aged",
+          "tags": [
+            "warm",
+            "narration"
+          ]
+        },
+        {
+          "id": "Callum",
+          "label": {
+            "zh": "Callum",
+            "en": "Callum"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "transatlantic",
+          "age": "middle_aged",
+          "tags": [
+            "intense",
+            "characters"
+          ]
+        },
+        {
+          "id": "Liam",
+          "label": {
+            "zh": "Liam",
+            "en": "Liam"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "american",
+          "age": "young",
+          "tags": [
+            "articulate",
+            "narration"
+          ]
+        },
+        {
+          "id": "Charlotte",
+          "label": {
+            "zh": "Charlotte",
+            "en": "Charlotte"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "swedish",
+          "age": "young",
+          "tags": [
+            "seductive",
+            "characters"
+          ]
+        },
+        {
+          "id": "Alice",
+          "label": {
+            "zh": "Alice",
+            "en": "Alice"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "british",
+          "age": "middle_aged",
+          "tags": [
+            "confident",
+            "news"
+          ]
+        },
+        {
+          "id": "Matilda",
+          "label": {
+            "zh": "Matilda",
+            "en": "Matilda"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "female",
+          "accent": "american",
+          "age": "middle_aged",
+          "tags": [
+            "friendly",
+            "narration"
+          ]
+        },
+        {
+          "id": "Brian",
+          "label": {
+            "zh": "Brian",
+            "en": "Brian"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "american",
+          "age": "middle_aged",
+          "tags": [
+            "deep",
+            "narration"
+          ]
+        },
+        {
+          "id": "Daniel",
+          "label": {
+            "zh": "Daniel",
+            "en": "Daniel"
+          },
+          "category": "standard",
+          "languages": [
+            "en",
+            "zh",
+            "es",
+            "fr",
+            "de",
+            "ja"
+          ],
+          "gender": "male",
+          "accent": "british",
+          "age": "middle_aged",
+          "tags": [
+            "authoritative",
+            "news"
+          ]
+        }
+      ],
+      "default_voice": "Rachel",
+      "max_chars_per_call": 1000,
+      "api_type": "fal_tts",
+      "options": {
+        "stability": {
+          "type": "range",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.5,
+          "scope": "both",
+          "help": {
+            "zh": "越低越有表现力,越高越稳定",
+            "en": "Lower = more expressive, higher = more stable"
+          }
+        },
+        "similarity_boost": {
+          "type": "range",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.75,
+          "scope": "both",
+          "label": {
+            "zh": "相似度",
+            "en": "Similarity"
+          },
+          "help": {
+            "zh": "越高越贴近原音色,过高可能引入伪影",
+            "en": "Higher = closer to the original voice; too high may add artifacts"
+          }
+        },
+        "style": {
+          "type": "range",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0,
+          "scope": "both",
+          "label": {
+            "zh": "风格夸张度",
+            "en": "Style exaggeration"
+          }
+        },
+        "speed": {
+          "type": "range",
+          "min": 0.7,
+          "max": 1.2,
+          "step": 0.05,
+          "default": 1,
+          "unit": "x",
+          "scope": "both"
+        },
+        "apply_text_normalization": {
+          "type": "select",
+          "values": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "default": "auto",
+          "scope": "request"
+        },
+        "language": {
+          "type": "select",
+          "values": [
+            "auto"
+          ],
+          "default": "auto",
+          "scope": "request",
+          "freeform": true
+        },
+        "timestamps": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request"
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        }
+      },
+      "cu_per_1k_chars": 43
+    },
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_tts"
+  },
+  {
+    "model_name": "fal-ai/minimax/speech-02-hd",
+    "display_name": "MiniMax Speech 02 HD (fal)",
+    "description": {
+      "zh": "MiniMax Speech 02 HD 中文强档 TTS(fal.ai 聚合)- voice_id/语速/音高/音量/情绪、language_boost;provider 上限 5000 字符",
+      "en": "MiniMax Speech 02 HD Chinese-strong TTS (via fal.ai) - voice_id/speed/pitch/volume/emotion, language_boost; provider cap 5000 chars"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "free",
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-speech"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": {
+      "voices": [
+        {
+          "id": "Wise_Woman",
+          "label": {
+            "zh": "Wise_Woman",
+            "en": "Wise_Woman"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "age": "middle_aged",
+          "tags": [
+            "wise",
+            "narration"
+          ]
+        },
+        {
+          "id": "Friendly_Person",
+          "label": {
+            "zh": "Friendly_Person",
+            "en": "Friendly_Person"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "neutral",
+          "tags": [
+            "friendly",
+            "conversational"
+          ]
+        },
+        {
+          "id": "Inspirational_girl",
+          "label": {
+            "zh": "Inspirational_girl",
+            "en": "Inspirational_girl"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "age": "young",
+          "tags": [
+            "inspirational"
+          ]
+        },
+        {
+          "id": "Deep_Voice_Man",
+          "label": {
+            "zh": "Deep_Voice_Man",
+            "en": "Deep_Voice_Man"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "age": "middle_aged",
+          "tags": [
+            "deep",
+            "narration"
+          ]
+        },
+        {
+          "id": "Calm_Woman",
+          "label": {
+            "zh": "Calm_Woman",
+            "en": "Calm_Woman"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "tags": [
+            "calm"
+          ]
+        },
+        {
+          "id": "Casual_Guy",
+          "label": {
+            "zh": "Casual_Guy",
+            "en": "Casual_Guy"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "age": "young",
+          "tags": [
+            "casual"
+          ]
+        },
+        {
+          "id": "Lively_Girl",
+          "label": {
+            "zh": "Lively_Girl",
+            "en": "Lively_Girl"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "age": "young",
+          "tags": [
+            "lively"
+          ]
+        },
+        {
+          "id": "Patient_Man",
+          "label": {
+            "zh": "Patient_Man",
+            "en": "Patient_Man"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "patient",
+            "calm"
+          ]
+        },
+        {
+          "id": "Young_Knight",
+          "label": {
+            "zh": "Young_Knight",
+            "en": "Young_Knight"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "age": "young",
+          "tags": [
+            "characters"
+          ]
+        },
+        {
+          "id": "Determined_Man",
+          "label": {
+            "zh": "Determined_Man",
+            "en": "Determined_Man"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "determined"
+          ]
+        },
+        {
+          "id": "Lovely_Girl",
+          "label": {
+            "zh": "Lovely_Girl",
+            "en": "Lovely_Girl"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "age": "young",
+          "tags": [
+            "cute"
+          ]
+        },
+        {
+          "id": "Decent_Boy",
+          "label": {
+            "zh": "Decent_Boy",
+            "en": "Decent_Boy"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "age": "young",
+          "tags": [
+            "gentle"
+          ]
+        },
+        {
+          "id": "Elegant_Man",
+          "label": {
+            "zh": "Elegant_Man",
+            "en": "Elegant_Man"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "male",
+          "tags": [
+            "elegant"
+          ]
+        },
+        {
+          "id": "Sweet_Girl_2",
+          "label": {
+            "zh": "Sweet_Girl_2",
+            "en": "Sweet_Girl_2"
+          },
+          "category": "standard",
+          "languages": [
+            "zh",
+            "en"
+          ],
+          "gender": "female",
+          "age": "young",
+          "tags": [
+            "sweet"
+          ]
+        }
+      ],
+      "default_voice": "Wise_Woman",
+      "max_chars_per_call": 1000,
+      "api_type": "fal_tts",
+      "options": {
+        "speed": {
+          "type": "range",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.05,
+          "default": 1,
+          "unit": "x",
+          "scope": "both"
+        },
+        "vol": {
+          "type": "range",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "default": 1,
+          "scope": "both",
+          "label": {
+            "zh": "音量",
+            "en": "Volume"
+          }
+        },
+        "pitch": {
+          "type": "range",
+          "min": -12,
+          "max": 12,
+          "step": 1,
+          "default": 0,
+          "scope": "both"
+        },
+        "emotion": {
+          "type": "select",
+          "values": [
+            "",
+            "happy",
+            "sad",
+            "angry",
+            "fearful",
+            "disgusted",
+            "surprised",
+            "neutral"
+          ],
+          "default": "",
+          "scope": "both"
+        },
+        "english_normalization": {
+          "type": "boolean",
+          "default": false,
+          "scope": "both"
+        },
+        "language": {
+          "type": "select",
+          "values": [
+            "auto",
+            "zh",
+            "en",
+            "ja",
+            "ko"
+          ],
+          "default": "auto",
+          "scope": "request"
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3",
+            "pcm",
+            "flac"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        }
+      },
+      "cu_per_1k_chars": 86
+    },
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": "fal_tts"
+  },
+  {
+    "model_name": "google/gemini-3.1-flash-image-preview",
+    "display_name": "Gemini 3.1 Flash Image (Nano Banana 2)",
+    "description": {
+      "zh": "Google Gemini 3.1 Flash 图像生成模型（Nano Banana 2）- 最新一代图像生成与编辑模型，以 Flash 速度实现 Pro 级视觉质量，结合先进上下文理解与快速推理，显著降低复杂图像生成和迭代编辑的门槛，支持宽高比配置",
+      "en": "Google Gemini 3.1 Flash Image Model (Nano Banana 2) - Latest generation image generation and editing model delivering Pro-level visual quality at Flash speed, combines advanced contextual understanding with fast cost-efficient inference, making complex image generation and iterative edits significantly more accessible, supports aspect ratio configuration"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 65536,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 6,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "multimodal",
+      "image-text-to-text",
+      "conversational"
+    ],
+    "features": [
+      "vision"
+    ],
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "openai/gpt-5.3-chat",
+    "display_name": "GPT-5.3 Chat",
+    "description": {
+      "zh": "OpenAI GPT-5.3 Chat 日常对话优化模型 - 让日常对话更流畅、更实用、更直接有用，提供更准确的上下文回答，显著减少不必要的拒绝、免责声明和过度谨慎的措辞，支持多模态输入",
+      "en": "OpenAI GPT-5.3 Chat Model - Optimized for smoother, more useful everyday conversations with more accurate contextualized answers, significantly reduces unnecessary refusals, caveats and overly cautious phrasing, supports multimodal input"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 16384,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 28,
+    "allowed_plans": [
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "web_search"
+    ],
+    "speed_tier": "fast",
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "openai/gpt-5.1",
+    "display_name": "GPT-5.1",
+    "description": {
+      "zh": "OpenAI GPT-5 系列前沿模型 - 相比 GPT-5 具有更强的通用推理能力、更好的指令遵循和更自然的对话风格，采用自适应推理动态分配计算资源，在数学、编码和结构化分析任务中表现出色",
+      "en": "OpenAI GPT-5 series frontier model - Stronger general reasoning, better instruction following and more natural conversational style compared to GPT-5, uses adaptive reasoning for dynamic compute allocation, excels in math, coding and structured analysis tasks"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 128000,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 20,
+    "allowed_plans": [
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "function_calling",
+      "reasoning",
+      "web_search"
+    ],
+    "speed_tier": "fast",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "moonshotai/kimi-k2.6",
+    "display_name": "Kimi K2.6",
+    "description": {
+      "zh": "Moonshot AI 新一代多模态模型 - 专为长程编码、编码驱动的 UI/UX 生成和多代理编排设计，可处理 Python/Rust/Go 的复杂端到端编码任务，将提示词与视觉输入转化为生产级界面，代理集群架构可扩展至数百个并行子代理进行自主任务分解，单次运行即可交付文档、网站和电子表格",
+      "en": "Moonshot AI's next-generation multimodal model - Designed for long-horizon coding, coding-driven UI/UX generation and multi-agent orchestration, handles complex end-to-end coding tasks across Python/Rust/Go, converts prompts and visual inputs into production-ready interfaces, agent swarm architecture scales to hundreds of parallel sub-agents for autonomous task decomposition"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 262144,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 6.78,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "structured_output"
+    ],
+    "speed_tier": "thorough",
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": true,
+      "supportsBudget": false
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "anthropic/claude-fable-5.1",
+    "display_name": "Claude Fable 5.1",
+    "description": {
+      "zh": "Anthropic Claude Fable 5.1 - 相比 Claude Fable 5 全面提升，最大增益在代理编码、长时运行的代理工作流和知识工作：长代码重构、前端与视觉任务表现出色，支持 1M 上下文与自适应思考（low/medium/high/xhigh/max 推理级别）",
+      "en": "Anthropic's Claude Fable 5.1 - Improves on Claude Fable 5 across the board, with the biggest gains in agentic coding, long-running agentic workflows and knowledge work: long code refactors, front-end and visual tasks, supports 1M context with adaptive thinking (low/medium/high/xhigh/max reasoning efforts)"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 128000,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 100,
+    "allowed_plans": [
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "extended_thinking",
+      "web_search",
+      "structured_output"
+    ],
+    "speed_tier": null,
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": false,
+      "supportsBudget": true,
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultLevel": "high"
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "anthropic/claude-sonnet-5",
+    "display_name": "Claude Sonnet 5",
+    "description": {
+      "zh": "Anthropic 最强 Sonnet 级模型 - 在编码、代理和专业工作方面达到前沿性能，支持自适应思考与可选推理级别（low/medium/high/max 等），1M 上下文窗口",
+      "en": "Anthropic's most capable Sonnet-class model - Frontier performance across coding, agents and professional work, supports adaptive thinking with selectable reasoning effort levels (low, medium, high, max), 1M context window"
+    },
+    "provider_name": "OpenRouter",
+    "provider_country": "US",
+    "max_tokens": 128000,
+    "context_length": null,
+    "temperature": 0.1,
+    "cost_multiplier": 20,
+    "allowed_plans": [
+      "max"
+    ],
+    "model_types": [
+      "text-generation",
+      "multimodal",
+      "image-text-to-text",
+      "conversational",
+      "code-generation"
+    ],
+    "features": [
+      "prompt_caching",
+      "vision",
+      "function_calling",
+      "reasoning",
+      "extended_thinking",
+      "web_search",
+      "structured_output"
+    ],
+    "speed_tier": null,
+    "thinking": {
+      "supported": true,
+      "canDisable": true,
+      "defaultEnabled": false,
+      "supportsBudget": true,
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": null,
+    "is_platform_default": false,
+    "api_type": null
+  },
+  {
+    "model_name": "fal-ai/elevenlabs/music",
+    "display_name": "ElevenLabs Music (fal)",
+    "description": {
+      "zh": "ElevenLabs Music 音乐生成(fal.ai queue)- 精确时长档 3 s–10 min,MP3 44.1 kHz / 128 kbps;按产出分钟计费 $0.6/min,不足 1 分钟按 1 分钟计;适合卡镜头时长的配乐、片头片尾曲",
+      "en": "ElevenLabs Music (fal.ai queue) - precise-duration tier 3 s–10 min, MP3 44.1 kHz / 128 kbps; $0.6 per output minute rounded up to the next minute; ideal for shot-locked scores and title/credits themes"
+    },
+    "provider_name": "fal.ai",
+    "provider_country": "US",
+    "max_tokens": 1024,
+    "context_length": null,
+    "temperature": 0.8,
+    "cost_multiplier": 1,
+    "allowed_plans": [
+      "starter",
+      "pro",
+      "max"
+    ],
+    "model_types": [
+      "text-to-music"
+    ],
+    "features": null,
+    "speed_tier": null,
+    "thinking": null,
+    "is_active": true,
+    "source": "anna",
+    "byok_provider": null,
+    "tts": null,
+    "image": null,
+    "video": null,
+    "music": {
+      "options": {
+        "durationSec": {
+          "type": "range",
+          "min": 3,
+          "max": 600,
+          "step": 1,
+          "default": 60,
+          "scope": "request",
+          "unit": "s",
+          "affectsPrice": true
+        },
+        "format": {
+          "type": "select",
+          "values": [
+            "mp3"
+          ],
+          "default": "mp3",
+          "scope": "request"
+        },
+        "instrumental": {
+          "type": "boolean",
+          "default": false,
+          "scope": "request"
+        }
+      },
+      "pricing": {
+        "unit": "per_minute",
+        "cuPerMinute": 517,
+        "roundUp": true,
+        "cuExample": {
+          "durationSec": 60,
+          "cu": 517
+        }
+      },
+      "lyrics": true,
+      "lyrics_mode": "prompt_embedded",
+      "instrumental": true,
+      "instrumental_only": false,
+      "vocals": true,
+      "duration": {
+        "type": "range",
+        "min": 3,
+        "max": 600,
+        "default": 60
+      },
+      "formats": [
+        "mp3"
+      ],
+      "default_format": "mp3",
+      "reference_image": false,
+      "stems": false,
+      "continuation": false,
+      "lyrics_max_chars": 2000,
+      "lyrics_languages": null,
+      "prompt_max_chars": 4000,
+      "license_note": {
+        "zh": "经 fal.ai 合作伙伴端点调用,产物授权以 fal 与 ElevenLabs 服务条款为准;禁止提交他人受版权保护的歌词",
+        "en": "Served via fal.ai partner endpoint; output licensing per fal and ElevenLabs terms of service; do not submit third-party copyrighted lyrics"
+      }
+    },
+    "is_platform_default": false,
+    "api_type": "fal_music_generation"
+  }
+]

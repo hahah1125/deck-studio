@@ -218,7 +218,7 @@ export const TOOL_DEFS = [
     type: 'function',
     function: {
       name: 'search_images',
-      description: '联网搜索图片（Openverse / Wikimedia），返回标题、URL、授权信息',
+      description: '联网搜索图片（Bing → Openverse → Wikimedia），返回标题、URL、授权信息；拿到 url 后用 fetch_image 下载',
       parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
     },
   },
@@ -326,6 +326,7 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
   }
 
   if (name === 'write_page') {
+    const before = JSON.stringify(session.pages[page - 1]);
     applyOp(session, {
       type: 'fill_page',
       pageIndex: page - 1,
@@ -334,11 +335,16 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
       notes: args.notes,
     }, { actor: 'agent' });
     if (args.title) applyOp(session, { type: 'update_block', pageIndex: page - 1, block: 'title', value: args.title }, { actor: 'agent' });
+    if (JSON.stringify(session.pages[page - 1]) === before) return `第 ${page} 页内容与原来完全相同，没有产生改动`;
     return `已写第 ${page} 页`;
   }
 
   if (name === 'rewrite_page') {
+    const before = JSON.stringify(session.pages[page - 1]);
     await revisePage({ session, client, pageIndex: page - 1, instruction: args.instruction || '重写这一页', topic: session.title });
+    if (JSON.stringify(session.pages[page - 1]) === before) {
+      return `第 ${page} 页重写后没有变化（模型返回与原内容相同），换一种指令或直接改字段`;
+    }
     return `已重写第 ${page} 页`;
   }
 
@@ -362,6 +368,7 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
   }
 
   if (name === 'set_layout') {
+    if (session.pages[page - 1].layoutHint === args.layout) return `第 ${page} 页版式已经是 ${args.layout}`;
     applyOp(session, { type: 'update_block', pageIndex: page - 1, block: 'layoutHint', value: args.layout }, { actor: 'agent' });
     return `第 ${page} 页版式改为 ${args.layout}`;
   }
@@ -373,6 +380,7 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
   }
 
   if (name === 'set_theme') {
+    if (session.theme === args.theme) return `主题已经是 ${args.theme}`;
     applyOp(session, { type: 'set_theme', theme: args.theme }, { actor: 'agent' });
     return `主题已切到 ${args.theme}`;
   }

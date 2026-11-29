@@ -54,6 +54,16 @@ check('页号越界会被夹到有效范围', () => {
   assert.equal(out.actions[0].page, 6);
 });
 
+check('找图/搜图不接管，交给工具（search_images）', () => {
+  assert.equal(r('找一张珠海航展的图插到第 1 页'), null);
+  assert.equal(r('给第 2 页配一张图'), null);
+});
+
+check('只有明确"导入/上传"才打开本地选择器', () => {
+  const out = r('从本地导入一张图片');
+  assert.deepEqual(out.actions, [{ type: 'pick_image' }]);
+});
+
 check('闲聊 / 提问不接管', () => {
   assert.equal(r('这页讲什么'), null);
   assert.equal(r('帮我想想整体结构'), null);
