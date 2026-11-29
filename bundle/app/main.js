@@ -193,7 +193,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.43</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.44</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -238,7 +238,7 @@ app.innerHTML = `
         <h2><span class="label">工程</span><button id="addProjBtn" class="rail-add" title="新建工程">＋</button></h2>
         <ul id="projList" class="proj-list tree"></ul>
       </section>
-      <section class="proj-wrap files-wrap">
+      <section class="proj-wrap files-wrap" hidden aria-hidden="true">
         <h2><span class="label">文件</span><button id="addPageBtn" class="rail-add" title="新建一页">＋</button></h2>
         <ul id="fileList" class="file-list tree"></ul>
       </section>
@@ -302,6 +302,10 @@ app.innerHTML = `
       <div class="search-row">
         <input id="imgSearchInput" placeholder="搜索图片，例如：珠海航展 战斗机" />
         <button class="primary" id="imgSearchGo">搜索</button>
+      </div>
+      <div class="search-row url-row">
+        <input id="imgUrlInput" placeholder="或粘贴图片直链：https://…/a.jpg" />
+        <button class="ghost" id="imgUrlUse">用链接</button>
       </div>
       <div id="imgSearchResults" class="search-results"></div>
       <p class="search-hint">图片来自 Openverse / Wikimedia Commons；使用前请确认授权（版权）。</p>
@@ -823,6 +827,7 @@ function showCtxMenu(x, y, blockIdToEdit = null) {
   items.push(['add-image', '＋ 图片块']);
   items.push(['add-rule', '＋ 分隔线']);
   items.push(['sep']);
+  items.push(['new-page', '新建一页']);
   items.push(['dup-page', '复制本页']);
   items.push(['del-page', '删除本页']);
 
@@ -845,7 +850,13 @@ function showCtxMenu(x, y, blockIdToEdit = null) {
     else if (act === 'add-text') addBlock('text');
     else if (act === 'add-image') addBlock('image');
     else if (act === 'add-rule') addBlock('rule');
-    else if (act === 'dup-page') actions.duplicate(state.active);
+    else if (act === 'new-page') {
+      const at = state.active + 1;
+      applyOp(state.session, { type: 'insert_page', at, page: { title: '新的一页', layoutHint: 'text-only' } }, { actor: 'user' });
+      state.active = at;
+      persist();
+      render();
+    } else if (act === 'dup-page') actions.duplicate(state.active);
     else if (act === 'del-page') actions.remove(state.active);
   };
 }
@@ -983,7 +994,11 @@ async function runImageSearch() {
   try {
     const r = await fetch(`/api/image-search?q=${encodeURIComponent(q)}`);
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.message || `搜索失败（${r.status}）`);
+    if (!r.ok) {
+      const hint = j.hint ? `<p class="search-hint">${esc(j.hint)}</p>` : '';
+      box.innerHTML = `<p class="search-empty">${esc(j.message || `搜索失败（${r.status}）`)}</p>${hint}`;
+      return;
+    }
     const items = j.items || [];
     if (!items.length) {
       box.innerHTML = '<p class="search-empty">没搜到，换个词试试。</p>';
@@ -1334,6 +1349,15 @@ document.getElementById('imgSearchClose').addEventListener('click', () => {
   document.getElementById('imgSearch').hidden = true;
 });
 document.getElementById('imgSearchGo').addEventListener('click', () => runImageSearch());
+document.getElementById('imgUrlUse').addEventListener('click', () => {
+  const input = document.getElementById('imgUrlInput');
+  const url = input.value.trim();
+  if (!/^https?:\/\//.test(url)) {
+    chatNote('请粘贴 http/https 图片直链。', { persist: false });
+    return;
+  }
+  useImageResult({ url, title: '网络图片', source: url });
+});
 document.getElementById('imgSearchInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();

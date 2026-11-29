@@ -154,8 +154,9 @@ async function imageSearch(q) {
     clearTimeout(timer2);
   }
 
-  const e = new Error('搜图服务不可用：当前网络连不上 Openverse / Wikimedia Commons');
+  const e = new Error('搜图服务不可用：服务器所在网络连不上 Openverse / Wikimedia Commons');
   e.status = 502;
+  e.hint = '若在本机运行，请在普通终端里启动 node tools/serve.mjs（不要在被限制网络的沙箱里跑）';
   throw e;
 }
 
@@ -239,7 +240,7 @@ http
       if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res);
       res.writeHead(405).end('method not allowed');
     } catch (e) {
-      res.writeHead(e.status || 500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: String(e.message || e), message: String(e.message || e) }));
+      res.writeHead(e.status || 500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: String(e.message || e), message: String(e.message || e), ...(e.hint ? { hint: e.hint } : {}) }));
     }
   })
   .listen(port, '127.0.0.1', () => {
