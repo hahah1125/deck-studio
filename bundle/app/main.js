@@ -94,6 +94,8 @@ const state = {
   activeWs: null,
   exports: [],
   files: {},
+  chatOpen: false,
+  chatUnread: false,
   client: createClient(platform),
 };
 
@@ -176,7 +178,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.22</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.23</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -227,11 +229,29 @@ app.innerHTML = `
           <button class="primary">发送</button>
         </div>
       </div>
+
+      <button id="chatDock" class="chat-dock" title="打开对话（Ctrl+J）">
+        <span>对 话</span><i class="dot" hidden></i>
+      </button>
+
+      <div class="chat-overlay" id="chatOverlay" hidden>
+        <div class="chat-panel" role="dialog" aria-label="对话">
+          <header class="chat-panel-head">
+            <span class="chat-panel-title">对话</span>
+            <button class="ghost" id="chatClose" title="收起（Esc）">收起</button>
+          </header>
+          <div class="chat-log" id="chatLogOverlay"></div>
+          <div class="composer">
+            <textarea id="inputOverlay" rows="1" placeholder="和 AI 说：第 3 页改成对比 / 整份稿补备注…"></textarea>
+            <button class="primary">发送</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <aside class="side">
       <section class="pages-wrap">
-        <h2><span class="label">页面</span> <span class="count">${esc(state.session.theme)}</span></h2>
+        <h2><span class="label">页面</span> <span class="count pages-count">${state.session.pages.length} 页</span></h2>
         <div id="thumbs" class="thumbs"></div>
       </section>
       <section class="chat">
@@ -246,17 +266,42 @@ const thumbsEl = document.getElementById('thumbs');
 const boardWrap = document.getElementById('boardWrap');
 const chatLog = () => document.getElementById('chatLog');
 
+const chatEls = () =>
+  [document.getElementById('chatLog'), document.getElementById('chatLogOverlay')].filter(Boolean);
+
 const pushMsg = (role, text, opts = {}) => {
-  const el = document.createElement('div');
-  el.className = `msg ${role}`;
-  el.textContent = text;
-  chatLog().append(el);
-  chatLog().scrollTop = chatLog().scrollHeight;
+  const nodes = [];
+  for (const box of chatEls()) {
+    const node = document.createElement('div');
+    node.className = `msg ${role}`;
+    node.textContent = text;
+    box.append(node);
+    box.scrollTop = box.scrollHeight;
+    nodes.push(node);
+  }
   if (opts.persist !== false) {
     state.messages.push({ role, text, ts: Date.now() });
     if (opts.save !== false) saveChat(state.session.id, state.messages).catch(() => {});
   }
-  return el;
+  if (!state.chatOpen && role !== 'user') setChatUnread(true);
+
+  // 两处镜像：返回一个句柄，改文字/加类/删除会同时作用到两份
+  return {
+    get textContent() {
+      return nodes[0] ? nodes[0].textContent : '';
+    },
+    set textContent(v) {
+      for (const n of nodes) n.textContent = v;
+    },
+    remove() {
+      for (const n of nodes) n.remove();
+    },
+    classList: {
+      add: (c) => nodes.forEach((n) => n.classList.add(c)),
+      remove: (c) => nodes.forEach((n) => n.classList.remove(c)),
+      contains: (c) => nodes.some((n) => n.classList.contains(c)),
+    },
+  };
 };
 const chatNote = (text, opts = {}) => pushMsg('note', text, opts);
 
@@ -264,20 +309,59 @@ const chatNote = (text, opts = {}) => pushMsg('note', text, opts);
 function renderChat() {
   chatLog().innerHTML = '';
   if (!state.messages.length) {
-    const el = document.createElement('div');
-    el.className = 'msg assistant';
-    el.textContent =
+    const welcome =
       '你好，我是 Deck Studio。说一句主题，我出一份稿；之后可以直接说"第 3 页改成对比"，我只改那一页，不会新建。';
-    chatLog().append(el);
+    for (const box of chatEls()) {
+      const el = document.createElement('div');
+      el.className = 'msg assistant';
+      el.textContent = welcome;
+      box.append(el);
+    }
     return;
   }
   for (const m of state.messages) {
-    const el = document.createElement('div');
-    el.className = `msg ${m.role}`;
-    el.textContent = m.text;
-    chatLog().append(el);
+    for (const box of chatEls()) {
+      const el = document.createElement('div');
+      el.className = `msg ${m.role}`;
+      el.textContent = m.text;
+      box.append(el);
+    }
   }
-  chatLog().scrollTop = chatLog().scrollHeight;
+  for (const box of chatEls()) box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- 对话层：盖住画布，可随时召唤 ---------- */
+function setChatUnread(on) {
+  state.chatUnread = on;
+  const dot = document.querySelector('#chatDock .dot');
+  if (dot) dot.hidden = !on;
+}
+
+function openChat() {
+  if (state.chatOpen) return;
+  state.chatOpen = true;
+  document.getElementById('chatOverlay').hidden = false;
+  document.getElementById('chatDock').hidden = true;
+  setChatUnread(false);
+  const base = document.getElementById('input');
+  const over = document.getElementById('inputOverlay');
+  over.value = base.value;
+  over.focus();
+}
+
+function closeChat() {
+  if (!state.chatOpen) return;
+  state.chatOpen = false;
+  document.getElementById('chatOverlay').hidden = true;
+  document.getElementById('chatDock').hidden = false;
+  const base = document.getElementById('input');
+  const over = document.getElementById('inputOverlay');
+  base.value = over.value;
+  base.focus();
+}
+
+function toggleChat() {
+  state.chatOpen ? closeChat() : openChat();
 }
 
 /* ---------- actions ---------- */
@@ -406,6 +490,8 @@ function render() {
   }
   const countEl = document.querySelector('.outline-wrap h2 .count');
   if (countEl) countEl.textContent = `${deck.pages.length} 页`;
+  const pagesCount = document.querySelector('.pages-wrap .pages-count');
+  if (pagesCount) pagesCount.textContent = `${deck.pages.length} 页`;
 
   const sel = document.getElementById('deckSel');
   if (sel) {
@@ -773,6 +859,16 @@ document.getElementById('exportBtn').addEventListener('click', async () => {
 /* ---------- 键盘 ---------- */
 window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 'j') {
+    e.preventDefault();
+    toggleChat();
+    return;
+  }
+  if (e.key === 'Escape' && state.chatOpen) {
+    e.preventDefault();
+    closeChat();
+    return;
+  }
   if (mod && e.key.toLowerCase() === 'z') {
     e.preventDefault();
     e.shiftKey ? actions.doRedo() : actions.doUndo();
@@ -919,24 +1015,38 @@ async function runAgentGoal(goal) {
 
 /* ---------- 对话输入 ---------- */
 function wireComposer() {
-  const input = document.getElementById('input');
-  const send = async () => {
-    const text = input.value.trim();
-    if (!text) return;
-    if (state.busy) {
-      chatNote('还在处理上一条，稍等一下。', { persist: false });
-      return;
-    }
-    input.value = '';
-    pushMsg('user', text);
-    await handleUserText(text);
+  const bind = (input, root) => {
+    const send = async () => {
+      const text = input.value.trim();
+      if (!text) return;
+      if (state.busy) {
+        chatNote('还在处理上一条，稍等一下。', { persist: false });
+        return;
+      }
+      input.value = '';
+      pushMsg('user', text);
+      await handleUserText(text);
+    };
+    root.querySelector('.composer .primary').onclick = send;
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        send();
+      }
+      if (e.key === 'Escape' && state.chatOpen) {
+        e.preventDefault();
+        closeChat();
+      }
+    });
   };
-  document.querySelector('.composer .primary').onclick = send;
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-      e.preventDefault();
-      send();
-    }
+
+  bind(document.getElementById('input'), document.querySelector('.composer-wrap'));
+  bind(document.getElementById('inputOverlay'), document.querySelector('.chat-panel'));
+
+  document.getElementById('chatDock').onclick = openChat;
+  document.getElementById('chatClose').onclick = closeChat;
+  document.getElementById('chatOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'chatOverlay') closeChat(); // 点面板外面收起
   });
 }
 
