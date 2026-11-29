@@ -76,6 +76,38 @@ export async function buildPresentation(deck, PptxGenJS) {
 
     const blocks = getBlocks(page, deck.theme);
     for (const b of blocks) {
+      if (b.kind === 'table') {
+        const cols = b.cols || Math.max(b.headers.length, ...b.rows.map((r) => r.length), 0) || 2;
+        const rows = [];
+        if (b.headers.length) {
+          rows.push(
+            b.headers.map((t) => ({
+              text: String(t || ''),
+              options: { bold: true, color: hex(theme.fg), fill: { color: hex(theme.accent), transparency: 80 } },
+            }))
+          );
+        }
+        for (const r of b.rows) {
+          rows.push(
+            Array.from({ length: cols }, (_, i) => ({ text: String(r[i] || ''), options: { color: hex(theme.muted) } }))
+          );
+        }
+        const rowH = b.h / Math.max(1, rows.length);
+        slide.addTable(rows, {
+          x: b.x,
+          y: b.y,
+          w: b.w,
+          h: b.h,
+          colW: Array.from({ length: cols }, () => b.w / cols),
+          fontFace: 'Microsoft YaHei',
+          fontSize: Math.max(8, Math.min(12, Math.floor(rowH * 72 * 0.45))),
+          border: { type: 'solid', color: hex(theme.line), pt: 0.5 },
+          autoPage: false,
+          valign: 'middle',
+        });
+        continue;
+      }
+
       if (b.kind === 'chart') {
         const chartType = b.chartType === 'line' ? pptx.ChartType.line : pptx.ChartType.bar;
         slide.addChart(

@@ -15,6 +15,8 @@ export function buildAgentPrompt({ goal, deck, maxSteps = 12 }) {
         '- 需要删页时直接调 delete_page，系统会让用户确认。',
         '- 要挪动/缩放块用 move_block（先 get_page 看 block id/role）。',
         '- 插图表/图片/文本前先 get_page 看块位置；新块不能压字，放不下先压缩或移动正文，插完 review_page 复查。',
+        '- 用户要「对比表/表格」必须用 add_table（headers+rows），不要用要点列表凑；缩写（如 TRCC）含义不确定时先问清，不要堆搜索结果。',
+        '- 新建页（add_page）后必须在同一任务里写满内容（结论+要点+备注），不能留只有标题的空页。',
         '- 改完可以调 validate 自检，然后调 done 收尾。',
         '- 需要查资料用 web_search；需要图片用 search_images / fetch_image。',
         '',
@@ -104,6 +106,32 @@ async function completeWithRetry(client, req, { retries = 2, onRetry } = {}) {
   throw last;
 }
 
+/** 空页：标题之外什么都没有（新建页最容易犯） */
+function emptyPageGaps(session, startIds) {
+  const gaps = [];
+  snapshot(session).pages.forEach((p, i) => {
+    const empty = !String(p.lead || '').trim() && !(Array.isArray(p.bullets) && p.bullets.length) && !String(p.notes || '').trim();
+    if (empty && (!startIds || !startIds.has(p.id))) gaps.push(`第 ${i + 1} 页是空页：只有标题，没有结论/要点/备注`);
+  });
+  return gaps;
+}
+
+/** 工具结果给用户看的摘要（不要把 JSON 全倒进对话） */
+function summarizeToolResult(name, out) {
+  const s = String(out ?? '');
+  try {
+    const j = JSON.parse(s);
+    if (name === 'get_page') return `第 ${j.page} 页：${(j.bullets || []).length} 条要点，${(j.blocks || []).length} 个块`;
+    if (name === 'get_state') return `${(j.pages || []).length} 页，主题 ${j.theme || '-'}`;
+    if (name === 'validate') return `自检：${(j.issues || []).length} 个问题`;
+    if (name === 'search_images' || name === 'web_search') return `返回 ${Array.isArray(j) ? j.length : (j.items || j.results || []).length} 条结果`;
+    if (name === 'list_files') return `${(j.files || j || []).length} 个文件`;
+  } catch {
+    /* 非 JSON */
+  }
+  return s.length > 120 ? `${s.slice(0, 120)}…` : s;
+}
+
 export async function runAgentLoop({ client, session, goal, maxSteps = 16, onEvent, enforceContent, takeSteering, signal }) {
   const deck = snapshot(session);
   const messages = buildAgentPrompt({ goal, deck, maxSteps });
@@ -116,7 +144,8 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 16, onEve
   const strict = enforceContent === undefined
     ? /整份|每页|全部/.test(goal) && /补全|完整|内容|要点|展开|充实/.test(goal)
     : Boolean(enforceContent);
-  const gapsOf = (sess) => (strict ? contentGaps(sess) : []);
+  const startIds = new Set(deck.pages.map((p) => p.id));
+  const gapsOf = (sess) => (strict ? contentGaps(sess) : emptyPageGaps(sess, startIds));
 
   for (let i = 0; i < maxSteps; i += 1) {
     if (signal?.aborted) {
@@ -185,7 +214,7 @@ export async function runAgentLoop({ client, session, goal, maxSteps = 16, onEve
         });
         if (call.name === 'done') finished = true;
         steps.push({ thought: call.name, tool: call.name, result: out });
-        onEvent?.({ type: 'tool', index: i, tool: call.name, result: out });
+        onEvent?.({ type: 'tool', index: i, tool: call.name, result: summarizeToolResult(call.name, out) });
       } catch (e) {
         if (e instanceof NeedsConfirm) {
           confirm = e.action;

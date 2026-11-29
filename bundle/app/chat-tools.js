@@ -21,6 +21,7 @@ export function buildToolSystemPrompt(deck, activeIndex) {
     '- 需要查资料/找数据时用 web_search；需要图片时先 search_images 拿候选，再 fetch_image(url) 下载，最后 set_image(src) 放到页面。',
     '- 删除页先用文字问用户，得到确认后再调 delete_page。',
     '- 插图表/图片/文本前先 get_page 看块位置；新块不能压字，放不下先压缩或移动正文，插完复查。',
+    '- 用户要「对比表/表格」必须用 add_table（headers+rows），不要用要点列表凑；缩写含义不确定时先问清。',
     '- 只是提问就直接回答，不要调工具。',
     '- 一次只做必要的改动，不要顺手改别的页。',
     '',

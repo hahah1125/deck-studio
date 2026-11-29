@@ -6,6 +6,59 @@ import { drawChartCanvas } from '../core/chart.js';
 import { getBlocks } from '../core/blocks.js';
 import { wrapText } from '../core/render-svg.js';
 
+function drawTableCanvas(ctx, b, theme, r) {
+  const cols = b.cols || Math.max(b.headers.length, ...b.rows.map((x) => x.length), 0) || 2;
+  const totalRows = b.rows.length + (b.headers.length ? 1 : 0);
+  const rowH = r.height / Math.max(1, totalRows);
+  const colW = r.width / cols;
+  const fs = Math.max(8, Math.min(13, Math.floor(rowH * 0.45)));
+  const chars = Math.max(4, Math.floor((colW - 10) / (fs * 0.62)));
+  const cut = (t) => {
+    const arr = [...String(t || '')];
+    return arr.length > chars ? arr.slice(0, chars - 1).join('') + '…' : arr.join('');
+  };
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.font = `${fs}px 'Microsoft YaHei', sans-serif`;
+  let idx = 0;
+  const row = (cells, head) => {
+    const y = r.top + idx * rowH;
+    if (head) {
+      ctx.fillStyle = theme.accent;
+      ctx.globalAlpha = 0.15;
+      ctx.fillRect(r.left, y, r.width, rowH);
+      ctx.globalAlpha = 1;
+    }
+    ctx.globalAlpha = 0.45;
+    ctx.strokeStyle = theme.line;
+    ctx.beginPath();
+    ctx.moveTo(r.left, y + rowH);
+    ctx.lineTo(r.left + r.width, y + rowH);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < cols; i += 1) {
+      const x = r.left + i * colW;
+      if (i > 0) {
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + rowH);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = head ? theme.fg : theme.muted;
+      ctx.fillText(cut(cells[i]), x + 5, y + rowH / 2);
+    }
+    idx += 1;
+  };
+  if (b.headers.length) row(b.headers, true);
+  for (const cells of b.rows) row(cells, false);
+  ctx.strokeStyle = theme.line;
+  ctx.globalAlpha = 0.5;
+  ctx.strokeRect(r.left, r.top, r.width, r.height);
+  ctx.restore();
+}
+
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -45,6 +98,11 @@ export function drawPageToCanvas(ctx, page, themeName = 'biz', width = 1280, hei
 
   for (const b of getBlocks(page, themeName)) {
     const r = blockRectPx(b);
+
+    if (b.kind === 'table') {
+      drawTableCanvas(ctx, b, theme, r);
+      continue;
+    }
 
     if (b.kind === 'chart') {
       drawChartCanvas(ctx, b, theme, r);

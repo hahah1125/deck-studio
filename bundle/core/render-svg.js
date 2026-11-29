@@ -98,6 +98,39 @@ export function renderPageSVG(page, themeName = 'biz') {
   const body = blocks
     .map((b) => {
       const r = blockRectPx(b);
+      if (b.kind === 'table') {
+        const cols = b.cols || Math.max(b.headers.length, ...b.rows.map((x) => x.length), 0) || 2;
+        const totalRows = b.rows.length + (b.headers.length ? 1 : 0);
+        const rowH = r.height / Math.max(1, totalRows);
+        const colW = r.width / cols;
+        const fs = Math.max(8, Math.min(13, Math.floor(rowH * 0.45)));
+        const chars = Math.max(4, Math.floor((colW - 10) / (fs * 0.62)));
+        const cellText = (t) => {
+          const arr = [...String(t || '')];
+          return esc(arr.length > chars ? arr.slice(0, chars - 1).join('') + '…' : arr.join(''));
+        };
+        let s = '';
+        const row = (cells, idx, head) => {
+          const y = r.top + idx * rowH;
+          if (head) s += `<rect x="${r.left}" y="${y}" width="${r.width}" height="${rowH}" fill="${theme.accent}" fill-opacity="0.15"/>`;
+          s += `<line x1="${r.left}" y1="${y + rowH}" x2="${r.left + r.width}" y2="${y + rowH}" stroke="${theme.line}" stroke-opacity="0.45" stroke-width="1"/>`;
+          for (let i = 0; i < cols; i += 1) {
+            const x = r.left + i * colW;
+            if (i > 0) s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + rowH}" stroke="${theme.line}" stroke-opacity="0.35" stroke-width="1"/>`;
+            s += `<text x="${x + 5}" y="${y + rowH / 2 + fs * 0.36}" font-family="'Microsoft YaHei', sans-serif" font-size="${fs}" ${head ? 'font-weight="600"' : ''} fill="${head ? theme.fg : theme.muted}">${cellText(cells[i])}</text>`;
+          }
+        };
+        let idx = 0;
+        if (b.headers.length) {
+          row(b.headers, idx, true);
+          idx += 1;
+        }
+        for (const cells of b.rows) {
+          row(cells, idx, false);
+          idx += 1;
+        }
+        return `<g>${s}<rect x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" fill="none" stroke="${theme.line}" stroke-opacity="0.5" rx="6"/></g>`;
+      }
       if (b.kind === 'chart') {
         return `<svg x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}" viewBox="0 0 ${Math.round(r.width)} ${Math.round(r.height)}">
           ${chartInnerSVG(b, theme, r.width, r.height)}

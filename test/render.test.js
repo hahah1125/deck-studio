@@ -115,4 +115,18 @@ check('validateMedia：接受合法 src、拒绝非 data 与超大图', () => {
 });
 
 console.log(`\n${pass}/${pass + fail} passed`);
+
+check('表格渲染成 SVG 网格与文字', () => {
+  const svg = renderPageSVG(
+    {
+      ...page,
+      blocks: [
+        { id: 't1', kind: 'table', headers: ['氧化剂', '比冲'], rows: [['液氧', '1200–2000 s'], ['吸气', '1000–1600 s']], cols: 2, x: 1, y: 4, w: 10, h: 2.4 },
+      ],
+    },
+    'biz'
+  );
+  assert.match(svg, /氧化剂/);
+  assert.match(svg, /1200–2000 s/);
+});
 process.exit(fail ? 1 : 0);

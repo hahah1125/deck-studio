@@ -1,8 +1,8 @@
 // Block 模型：一页 = 一组块（文本/图片/分隔线），每块带绝对坐标（英寸）。
 // 页面没有 blocks 时，仍然用 layouts.js 自动排版（向后兼容）。
-import { deriveBlocks } from './layouts.js';
+import { deriveBlocks, fitBulletsSize } from './layouts.js';
 
-const BLOCK_KINDS = ['text', 'image', 'rule', 'chart'];
+const BLOCK_KINDS = ['text', 'image', 'rule', 'chart', 'table'];
 const CHART_TYPES = ['bar', 'line'];
 const MAX_POINTS = 12;
 
@@ -21,6 +21,22 @@ function normalizeChart(b) {
 }
 
 const MAX_BLOCKS = 30;
+const MAX_TABLE_COLS = 6;
+const MAX_TABLE_ROWS = 9;
+
+/** 表格：headers + rows，最多 6 列 × 9 行，单元格截断防溢出 */
+export function normalizeTable(b) {
+  const headers = (Array.isArray(b.headers) ? b.headers : [])
+    .slice(0, MAX_TABLE_COLS)
+    .map((s) => [...String(s)].slice(0, 30).join(''));
+  const rows = (Array.isArray(b.rows) ? b.rows : [])
+    .slice(0, MAX_TABLE_ROWS)
+    .map((r) => (Array.isArray(r) ? r : []).slice(0, MAX_TABLE_COLS).map((c) => [...String(c)].slice(0, 80).join('')));
+  const cols = Math.max(headers.length, ...rows.map((r) => r.length), 0);
+  if (!cols) throw new Error('表格不能为空');
+  if (cols < 2) throw new Error('表格至少 2 列');
+  return { headers, rows, cols, title: String(b.title || '').slice(0, 40) };
+}
 
 const num = (v) => Number.isFinite(Number(v));
 
@@ -61,6 +77,22 @@ export function materialize(page, theme) {
   }));
 }
 
+/** 把正文压到 topY 以上：按剩余高度重新算字号，避免文字溢出到图表/表格上 */
+function shrinkTextAbove(blocks, topY) {
+  for (const b of blocks) {
+    if (b.kind !== 'text' || b.role === 'title') continue;
+    if (b.y + b.h <= topY - 0.1) continue;
+    const nextH = Math.max(0.5, topY - 0.1 - b.y);
+    const items = Array.isArray(b.items) ? b.items : null;
+    if (items && items.length && b.sizePt) {
+      b.sizePt = fitBulletsSize(items, b.w, nextH, b.sizePt, b.lineHeight || 1.5, 9);
+    } else if (b.sizePt) {
+      b.sizePt = Math.max(9, Math.floor(b.sizePt * Math.min(1, nextH / b.h)));
+    }
+    b.h = nextH;
+  }
+}
+
 /** 往页面底部放图表：先把正文压到上方，图表占底部，避免压字 */
 export function withChartBottom(page, theme, chart) {
   const blocks =
@@ -69,13 +101,7 @@ export function withChartBottom(page, theme, chart) {
       : materialize(page, theme);
   const chartY = 4.95;
   const chartH = 2.0;
-  for (const b of blocks) {
-    if (b.kind !== 'text' || b.role === 'title') continue;
-    if (b.y + b.h <= chartY - 0.1) continue;
-    const nextH = Math.max(0.5, chartY - 0.1 - b.y);
-    if (b.sizePt) b.sizePt = Math.max(10, Math.floor(b.sizePt * Math.min(1, nextH / b.h)));
-    b.h = nextH;
-  }
+  shrinkTextAbove(blocks, chartY);
   blocks.push({
     id: 'chart_' + Math.random().toString(36).slice(2, 8),
     kind: 'chart',
@@ -88,6 +114,31 @@ export function withChartBottom(page, theme, chart) {
     y: chartY,
     w: 11.533,
     h: chartH,
+  });
+  return blocks;
+}
+
+/** 往页面底部放表格：正文压到上方，表格占底部（对比表默认落位） */
+export function withTableBottom(page, theme, table) {
+  const blocks =
+    Array.isArray(page.blocks) && page.blocks.length
+      ? JSON.parse(JSON.stringify(page.blocks))
+      : materialize(page, theme);
+  const tableY = 4.9;
+  const tableH = 2.1;
+  shrinkTextAbove(blocks, tableY);
+  const t = normalizeTable(table);
+  blocks.push({
+    id: 'tbl_' + Math.random().toString(36).slice(2, 8),
+    kind: 'table',
+    title: t.title,
+    headers: t.headers,
+    rows: t.rows,
+    cols: t.cols,
+    x: 0.9,
+    y: tableY,
+    w: 11.533,
+    h: tableH,
   });
   return blocks;
 }
@@ -140,6 +191,7 @@ export function validateBlocks(blocks) {
       ...(b.kind === 'image' ? { caption: String(b.caption || '图片占位') } : {}),
       ...(b.kind === 'rule' ? { color: b.color || 'rule' } : {}),
       ...(b.kind === 'chart' ? normalizeChart(b) : {}),
+      ...(b.kind === 'table' ? normalizeTable(b) : {}),
     };
   });
 }

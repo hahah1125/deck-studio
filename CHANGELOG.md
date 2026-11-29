@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.0.60 — 2026-11-29
+
+### 表格 + 空页/重叠/日志噪音修复
+- **表格块**：新增 `kind:'table'`（headers + rows，最多 6 列 × 9 行），DOM / SVG / Canvas / pptx 四端一致；pptx 用原生 `addTable`
+- **`add_table` 工具**：用户要"对比表"时用表格，不再用要点凑；插入时正文按剩余高度用 `fitBulletsSize` 重算字号，表格固定底部 `y=4.9, h=2.1`
+- **空页闸门**：任务中新建的页如果只有标题（没有结论/要点/备注），`done` 会被拒并要求补内容——修"插入「TRCC…」页后只有标题"
+- **工具结果摘要**：`get_page` / `get_state` / `validate` / 搜索不再把整段 JSON 倒进对话，只显示"第 2 页：6 条要点，4 个块"
+- **挪块防重叠**：`move_block` 把图表/表格/图片挪到文字上会直接拒绝（之前只防出界）
+- 提示词：对比表必须 `add_table`；缩写（TRCC）含义不确定先问，不要堆搜索结果
+- 测试：表格合法化/渲染；agent 空页；e2e-chart 7/7
+
 ## v0.0.59 — 2026-11-29
 
 ### agent loop 参考 DSH 重构（@deepseek-ai/dsh-agent-loop）

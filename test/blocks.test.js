@@ -128,4 +128,14 @@ check('blockText：自定义 text 优先', () => {
   assert.equal(blockText({ title: '页面标题' }, b), '自定义');
   assert.equal(blockText({ title: '页面标题' }, { kind: 'text', role: 'title' }), '页面标题');
 });
+
+check('表格：合法化并按列截断', () => {
+  const [b] = validateBlocks([
+    { kind: 'table', headers: ['氧化剂', '比冲'], rows: [['液氧', '1200–2000 s']], x: 1, y: 4, w: 10, h: 2 },
+  ]);
+  assert.equal(b.kind, 'table');
+  assert.equal(b.cols, 2);
+  assert.deepEqual(b.rows[0], ['液氧', '1200–2000 s']);
+  assert.throws(() => validateBlocks([{ kind: 'table', headers: ['A'], rows: [], x: 1, y: 1, w: 2, h: 1 }]), /至少 2 列/);
+});
 process.exit(fail ? 1 : 0);

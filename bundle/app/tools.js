@@ -2,7 +2,7 @@
 // 模型用原生 function calling 调它们；执行器只通过 session ops 改稿，actor=agent。
 import { applyOp, snapshot } from '../core/session.js';
 import { revisePage } from './pipeline.js';
-import { blockText, getBlocks, materialize, withChartBottom } from '../core/blocks.js';
+import { blockText, getBlocks, materialize, withChartBottom, withTableBottom } from '../core/blocks.js';
 import { compressDataUrl } from './canvas-render.js';
 
 const clampPage = (n, total) => Math.min(Math.max(1, Number(n) || 1), Math.max(1, total));
@@ -262,6 +262,23 @@ export const TOOL_DEFS = [
   {
     type: 'function',
     function: {
+      name: 'add_table',
+      description: '给某页加一个对比表格（表头 + 行），用于多方案对比；不要用要点列表代替表格',
+      parameters: {
+        type: 'object',
+        properties: {
+          page: { type: 'integer' },
+          title: { type: 'string' },
+          headers: { type: 'array', items: { type: 'string' } },
+          rows: { type: 'array', items: { type: 'array', items: { type: 'string' } } },
+        },
+        required: ['page', 'headers', 'rows'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'add_chart',
       description: '给某页加一个数据图表（柱状/折线）；只给数据，渲染由应用完成',
       parameters: {
@@ -411,6 +428,19 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
     if (args.h != null) target.h = clamp(args.h, 0.3, H - (Number(target.y) || 0));
     if (args.x != null) target.x = clamp(args.x, 0, W - (Number(target.w) || 0.5));
     if (args.y != null) target.y = clamp(args.y, 0, H - (Number(target.h) || 0.3));
+    // 非文本块不许盖住文字
+    if (target.kind !== 'text') {
+      const hit = blocks.find(
+        (b) =>
+          b !== target &&
+          b.kind === 'text' &&
+          target.x < b.x + b.w - 0.02 &&
+          b.x < target.x + target.w - 0.02 &&
+          target.y < b.y + b.h - 0.02 &&
+          b.y < target.y + target.h - 0.02
+      );
+      if (hit) throw new Error(`这个位置会盖住「${hit.role || hit.kind}」文字，请换位置或先压缩正文`);
+    }
     applyOp(session, { type: 'set_blocks', pageIndex: page - 1, blocks }, { actor: 'agent' });
     return `已调整第 ${page} 页「${target.role || target.kind}」到 x=${target.x.toFixed(2)}, y=${target.y.toFixed(2)}, w=${target.w.toFixed(2)}, h=${target.h.toFixed(2)}`;
   }
@@ -525,6 +555,16 @@ export async function executeTool({ name, args = {}, session, client, allowDelet
       applyAll: Boolean(args.applyAll),
     }, { actor: 'agent' });
     return `已设置第 ${page} 页背景`;
+  }
+
+  if (name === 'add_table') {
+    const p = session.pages[page - 1];
+    const headers = Array.isArray(args.headers) ? args.headers : [];
+    const rows = Array.isArray(args.rows) ? args.rows : [];
+    const blocks = withTableBottom(p, session.theme, { headers, rows, title: args.title });
+    applyOp(session, { type: 'set_blocks', pageIndex: page - 1, blocks }, { actor: 'agent' });
+    const cols = Math.max(headers.length, ...rows.map((r) => (Array.isArray(r) ? r.length : 0)), 0);
+    return `已给第 ${page} 页加表格（${rows.length} 行 × ${cols} 列）；正文已压到上方`;
   }
 
   if (name === 'add_chart') {

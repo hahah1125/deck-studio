@@ -34,6 +34,23 @@ export function renderSlideHTML(page, theme = 'biz', opts = {}) {
       const r = blockRectPx(b);
       const box = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
 
+      if (b.kind === 'table') {
+        const cols = b.cols || Math.max(b.headers.length, ...b.rows.map((r) => r.length), 0) || 2;
+        const fs = Math.max(8, Math.min(13, Math.round((r.height / (b.rows.length + 1)) * 0.45)));
+        const border = '1px solid rgba(128,128,128,.35)';
+        const cell = (t, i, head) =>
+          `<div style="flex:1;min-width:0;padding:3px 6px;border-right:${i < cols - 1 ? border : 'none'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${head ? 'font-weight:600;' : ''}">${esc(t)}</div>`;
+        return `<div class="blk-table" data-block-id="${b.id}" style="${box};display:flex;flex-direction:column;border:${border};border-radius:8px;overflow:hidden;font-size:${fs}px;line-height:1.25">
+          ${b.headers.length ? `<div style="display:flex;background:${color('accent')}22;border-bottom:${border}">${Array.from({ length: cols }, (_, i) => cell(b.headers[i] || '', i, true)).join('')}</div>` : ''}
+          ${b.rows
+            .map(
+              (row, ri) =>
+                `<div style="display:flex;flex:1;${ri < b.rows.length - 1 ? `border-bottom:${border}` : ''}">${Array.from({ length: cols }, (_, i) => cell(row[i] || '', i, false)).join('')}</div>`
+            )
+            .join('')}
+        </div>`;
+      }
+
       if (b.kind === 'chart') {
         const themeMap = { accent, muted, fg, line: accent };
         return `<div class="blk-chart" data-block-id="${b.id}" style="${box}">

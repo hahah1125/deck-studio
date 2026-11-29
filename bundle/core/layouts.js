@@ -55,7 +55,7 @@ function fitTextSize(str, widthIn, maxH, startSize, lineHeight = 1.2, minSize = 
   return size;
 }
 
-function fitBulletsSize(items, widthIn, maxH, startSize, lineHeight = 1.5, minSize = 11) {
+export function fitBulletsSize(items, widthIn, maxH, startSize, lineHeight = 1.5, minSize = 11) {
   let size = startSize;
   while (size > minSize && estimateBulletsHeightIn(items, widthIn, size, lineHeight) > maxH) size -= 1;
   return size;
