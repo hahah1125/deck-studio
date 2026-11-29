@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.0.50 — 2026-11-29
+
+### 文档同步（代码无功能变更）
+- README 重写：GitHub、Anna app 319 / pending_review v0.1.1、当前能力、本地与 harness 运行、测试、安全
+- `docs/architecture.md`：Block 模型 / 图表 / 背景 / 工具与 agent loop / 视觉自检 / 工程文件与版本 / Anna 降级
+- `docs/product-spec.md`：上限更新（≤8 条，两栏 ≤12）；F-83 图表、F-84 背景、F-85 块编辑、F-86 联网找图；补"实际范围"
+- `docs/release.md`：当前状态、被归档后恢复的经过、平台模型阻塞、更新后的限制
+- `docs/interaction-design.md`：现行手势；`docs/dev-tasks.md`：M1–M6 完成度
+- 仓库推到 GitHub（main + 50 个 tag），密钥扫描通过
+
+## v0.0.49 — 2026-11-29
+
+### 修复：平台模型下架时的错误提示
+- `anna.llm` 返回 `APP_PROVIDER_ERROR` / `ModelNotFound` 时，映射成"平台模型不可用，请换模型或离线测试"，不再把 HTTP 500 原文抛给用户
+- 单测覆盖（`platform.test.js` 6/6）
+
+## v0.0.48 — 2026-11-29
+
+### Anna 本地 harness 端到端
+- 真模型 + 真 APS：7/7（iframe 加载、无 `/api` 依赖、改稿、导出、刷新持久化）
+- `anna.files.*` 不可用时导出**回退浏览器下载**
+- 新增 `tools/e2e-anna-harness.mjs`、`docs/anna-testing.md`（四层测试 + 已知坑）
+
+## v0.0.47 — 2026-11-29
+
+### 安全
+- 新增 `tools/check-secrets.mjs`：扫 git 跟踪文本 + `bundle/`，识别 `sk-…`、`Bearer …`、私钥块、明文 key
+- 并入 `npm test`；README 增加"安全 / 密钥"小节
+
 ## v0.0.46 — 2026-11-29
 
 ### 新增：数据图表（柱状 / 折线）
