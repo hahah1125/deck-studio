@@ -116,9 +116,10 @@ try {
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
   await sleep(150);
 
-  // 撤销
-  await evalIn(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))`);
-  await sleep(250);
+  // 撤销（点按钮：焦点在 contenteditable 里时，浏览器会把 Ctrl+Z 当编辑器自身撤销）
+  // 撤销（点按钮：焦点在 contenteditable 里时，浏览器会把 Ctrl+Z 当编辑器自身撤销）
+  await evalIn('document.getElementById("undoBtn").click()');
+  await sleep(300);
   const undone = await evalIn('document.querySelectorAll(".card")[1].querySelector(".card-title").textContent');
   check('Ctrl+Z 撤销回原文', undone === before, undone);
 

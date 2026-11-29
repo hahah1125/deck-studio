@@ -3,14 +3,15 @@
 import { createSession, applyOp, undo, redo, snapshot } from '../core/session.js';
 import { renderSlideHTML } from '../core/render-html.js';
 import { readPptxBuffer, toPages } from '../core/pptx.js';
-import { mountBoard } from './board.js';
-import { renderOutline, renderThumbs } from './rail.js';
+import { paintBoard } from './board.js';
+import { paintOutline, paintThumbs } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken, revisePage } from './pipeline.js';
 import { downloadPresentation } from './export.js';
 import { pageToDataURL } from './canvas-render.js';
 import { detectPlatform } from './platform.js';
-import { loadLibrary, loadDeck, saveDeck } from './storage.js';
+import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat } from './storage.js';
+import { chatOnce } from './chat.js';
 import { esc } from './util.js';
 
 /* ---------- 演示数据（首次启动用） ---------- */
@@ -84,6 +85,7 @@ const state = {
   railCollapsed: params.get('rail') === 'min' ? true : Boolean(prefs.railCollapsed),
   busy: false,
   token: null,
+  messages: [],
   client: createClient(platform),
 };
 
@@ -100,6 +102,7 @@ async function boot() {
   const loaded = wantId ? await loadDeck(wantId) : null;
   if (loaded && loaded.pages) {
     state.session = loaded;
+    state.messages = await loadChat(loaded.id);
     return;
   }
   const demo = buildDemo();
@@ -109,6 +112,7 @@ async function boot() {
 }
 
 await boot();
+globalThis.__dsState = state;
 
 /* ---------- 落盘（同步更新缓存，异步写存储） ---------- */
 function persist() {
@@ -126,7 +130,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.13</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.14</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -173,15 +177,39 @@ const thumbsEl = document.getElementById('thumbs');
 const boardWrap = document.getElementById('boardWrap');
 const chatLog = () => document.getElementById('chatLog');
 
-const pushMsg = (role, text) => {
+const pushMsg = (role, text, opts = {}) => {
   const el = document.createElement('div');
   el.className = `msg ${role}`;
   el.textContent = text;
   chatLog().append(el);
   chatLog().scrollTop = chatLog().scrollHeight;
+  if (opts.persist !== false) {
+    state.messages.push({ role, text, ts: Date.now() });
+    if (opts.save !== false) saveChat(state.session.id, state.messages).catch(() => {});
+  }
   return el;
 };
-const chatNote = (text) => pushMsg('note', text);
+const chatNote = (text, opts = {}) => pushMsg('note', text, opts);
+
+/** 按持久化的消息重建聊天区（切稿/刷新时用） */
+function renderChat() {
+  chatLog().innerHTML = '';
+  if (!state.messages.length) {
+    const el = document.createElement('div');
+    el.className = 'msg assistant';
+    el.textContent =
+      '你好，我是 Deck Studio。说一句主题，我出一份稿；之后可以直接说"第 3 页改成对比"，我只改那一页，不会新建。';
+    chatLog().append(el);
+    return;
+  }
+  for (const m of state.messages) {
+    const el = document.createElement('div');
+    el.className = `msg ${m.role}`;
+    el.textContent = m.text;
+    chatLog().append(el);
+  }
+  chatLog().scrollTop = chatLog().scrollHeight;
+}
 
 /* ---------- actions ---------- */
 const actions = {
@@ -193,6 +221,13 @@ const actions = {
   },
   updateBlock(pageIndex, block, value) {
     try {
+      const page = state.session.pages[pageIndex];
+      if (!page) return;
+      // 值没变就不写历史（双击编辑的重复提交会污染撤销栈）
+      if (JSON.stringify(page[block]) === JSON.stringify(value)) {
+        render();
+        return;
+      }
       applyOp(state.session, { type: 'update_block', pageIndex, block, value }, { actor: 'user' });
       persist();
       render();
@@ -212,11 +247,13 @@ const actions = {
     }
   },
   doUndo() {
+    cancelActiveEdit();
     undo(state.session, { actor: 'user' });
     persist();
     render();
   },
   doRedo() {
+    cancelActiveEdit();
     redo(state.session, { actor: 'user' });
     persist();
     render();
@@ -306,15 +343,15 @@ function render() {
     railBtn.title = state.railCollapsed ? '展开大纲' : '收起大纲';
   }
 
-  renderOutline(outlineEl, deck, state.active);
-  renderThumbs(thumbsEl, deck, state.active, deck.theme);
+  paintOutline(outlineEl, deck, state.active);
+  paintThumbs(thumbsEl, deck, state.active, deck.theme);
 
   if (!deck.pages.length) {
     boardWrap.innerHTML = `<div class="empty-state"><h2>还没有页</h2><p>在右边说一句主题（比如"给管理层汇报 Q4 增长策略"），我给你出结构再逐页写。</p></div>`;
   } else if (state.view === 'slides') {
     renderSlides(deck);
   } else {
-    mountBoard(boardWrap, deck, state.active, actions);
+    paintBoard(boardWrap, deck, state.active, actions);
   }
 
   document.querySelectorAll('#themeSeg button').forEach((b) => b.classList.toggle('is-on', b.dataset.theme === deck.theme));
@@ -399,6 +436,8 @@ document.getElementById('deckSel').addEventListener('change', async (e) => {
   state.active = 0;
   state.busy = false;
   state.token = null;
+  state.messages = await loadChat(loaded.id);
+  renderChat();
   render();
 });
 
@@ -414,7 +453,7 @@ document.getElementById('importBtn').addEventListener('click', () => fileInput.c
 fileInput.addEventListener('change', async () => {
   const f = fileInput.files && fileInput.files[0];
   if (!f) return;
-  const note = chatNote(`正在导入 ${f.name}…`);
+  const note = chatNote(`正在导入 ${f.name}…`, { persist: false });
   try {
     const buf = new Uint8Array(await f.arrayBuffer());
     const parsed = await readPptxBuffer(buf);
@@ -431,9 +470,11 @@ fileInput.addEventListener('change', async () => {
     });
     state.session = session;
     state.active = 0;
+    state.messages = [];
+    renderChat();
     persist();
     render();
-    note.textContent = `导入完成：${pages.length} 页${truncated ? `（${truncated} 页文字被截断）` : ''}。只导入了文字，图片/动画不在。`;
+    chatNote(`导入完成：${pages.length} 页${truncated ? `（${truncated} 页文字被截断）` : ''}。只导入了文字，图片/动画不在。`);
   } catch (e) {
     note.textContent = `导入失败：${e.message}`;
   } finally {
@@ -481,6 +522,8 @@ async function startGeneration(topic) {
   state.token = createToken();
   state.session = createSession({ title: topic, brief: { topic } });
   state.active = 0;
+  state.messages = [];
+  renderChat();
   persist();
   render();
 
@@ -557,19 +600,28 @@ async function runFill(topic) {
   }
 }
 
+/** 结束正在进行的就地编辑（不提交），避免撤销时卡片被"编辑中"逻辑跳过 */
+function cancelActiveEdit() {
+  const editing = document.querySelector('[contenteditable="plaintext-only"]');
+  if (!editing) return;
+  editing.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  editing.contentEditable = 'false';
+  editing.classList.remove('editing');
+}
+
 /* ---------- 对话输入 ---------- */
 function wireComposer() {
   const input = document.getElementById('input');
   const send = async () => {
     const text = input.value.trim();
     if (!text) return;
-    input.value = '';
-    pushMsg('user', text);
     if (state.busy) {
-      chatNote('还在生成中，先等它写完（或点停止）。');
+      chatNote('还在处理上一条，稍等一下。', { persist: false });
       return;
     }
-    await startGeneration(text);
+    input.value = '';
+    pushMsg('user', text);
+    await handleUserText(text);
   };
   document.querySelector('.composer .primary').onclick = send;
   input.addEventListener('keydown', (e) => {
@@ -578,6 +630,90 @@ function wireComposer() {
       send();
     }
   });
+}
+
+/** 用户说一句话：空稿走生成，否则走对话（改当前稿，不新建） */
+async function handleUserText(text) {
+  const deck = snapshot(state.session);
+  if (!deck.pages.length) {
+    await startGeneration(text);
+    return;
+  }
+
+  state.busy = true;
+  const pending = chatNote('正在想…', { persist: false });
+  pending.classList.add('pending');
+  try {
+    const { reply, actions } = await chatOnce({
+      client: state.client,
+      deck,
+      activeIndex: state.active,
+      history: state.messages.slice(0, -1),
+      userText: text,
+    });
+    pending.remove();
+    state.busy = false;
+    pushMsg('assistant', reply || '（模型没有回话）');
+    if (actions.length) {
+      const results = await runActions(actions);
+      results.forEach((r) => chatNote(r));
+    }
+  } catch (e) {
+    pending.remove();
+    state.busy = false;
+    pushMsg('assistant', `出错了：${e.message}`);
+  }
+}
+
+/** 执行对话层给出的动作（都作用在当前稿上，actor=agent，可撤销） */
+async function runActions(actions) {
+  const out = [];
+  for (const a of actions) {
+    try {
+      if (a.type === 'create_deck') {
+        await startGeneration(a.topic);
+        out.push(`已按你的要求新建《${a.topic}》`);
+        continue;
+      }
+      if (a.type === 'rewrite_page') {
+        const idx = Math.min(Math.max(0, a.page - 1), state.session.pages.length - 1);
+        await revisePage({
+          session: state.session,
+          client: state.client,
+          pageIndex: idx,
+          instruction: a.instruction,
+          topic: state.session.title,
+        });
+        state.active = idx;
+        out.push(`已重写第 ${a.page} 页`);
+      } else if (a.type === 'update_field') {
+        const idx = a.page - 1;
+        applyOp(state.session, { type: 'update_block', pageIndex: idx, block: a.field, value: a.value }, { actor: 'agent' });
+        state.active = Math.min(Math.max(0, idx), state.session.pages.length - 1);
+        out.push(`已改第 ${a.page} 页的 ${a.field}`);
+      } else if (a.type === 'add_page') {
+        const at = Math.min(Math.max(0, a.after), state.session.pages.length);
+        applyOp(
+          state.session,
+          { type: 'insert_page', at, page: { title: a.title, layoutHint: a.layoutHint } },
+          { actor: 'agent' }
+        );
+        state.active = at;
+        out.push(`已在第 ${at} 页后插入「${a.title}」`);
+      } else if (a.type === 'delete_page') {
+        applyOp(state.session, { type: 'delete_page', pageIndex: a.page - 1 }, { actor: 'agent' });
+        out.push(`已删除第 ${a.page} 页`);
+      } else if (a.type === 'set_theme') {
+        applyOp(state.session, { type: 'set_theme', theme: a.theme }, { actor: 'agent' });
+        out.push(`主题已切到 ${a.theme}`);
+      }
+    } catch (e) {
+      out.push(`「${a.type}」失败：${e.message}`);
+    }
+  }
+  persist();
+  render();
+  return out;
 }
 
 /* ---------- 主 agent 的意图入口 ---------- */
@@ -627,8 +763,7 @@ async function handleIntent(payload) {
 }
 
 /* ---------- 启动 ---------- */
-chatLog().innerHTML =
-  '<div class="msg bot">你好，我是 Deck Studio。\n说一句主题，我按 8 页出结构再逐页写；双击卡片上的文字能直接改，Ctrl+Z 撤销。</div>';
+renderChat();
 
 wireComposer();
 platform.onIntent(handleIntent);
@@ -640,8 +775,8 @@ render();
 
 state.client.health().then((h) => {
   if (!h.llm) {
-    chatNote('当前没配模型 key（/api/complete 返回 501），生成会失败；上面的演示数据可以直接编辑。');
-  } else {
-    chatNote(`模型就绪：${h.model || 'anna'}（${platform.kind}）`);
+    chatNote('当前没配模型 key（/api/complete 返回 501），生成会失败；上面的演示数据可以直接编辑。', {
+      persist: false,
+    });
   }
 });

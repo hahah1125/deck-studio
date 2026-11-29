@@ -44,12 +44,40 @@ const server = http.createServer((req, res) => {
       /* ignore */
     }
     const system = payload.messages?.[0]?.content || '';
+    const userText = [...(payload.messages || [])].reverse().find((m) => m.role === 'user')?.content || '';
+    const isChat = system.includes('对话层');
     const isOutline = system.includes('结构大纲');
     let content;
 
     if (badJson > 0) {
       badJson -= 1;
       content = '这不是 JSON';
+    } else if (isChat) {
+      const pageMatch = /第\s*(\d+)\s*页/.exec(userText);
+      if (pageMatch) {
+        const page = Number(pageMatch[1]);
+        if (/标题/.test(userText)) {
+          content = JSON.stringify({
+            reply: `好，我把第 ${page} 页的标题改短。`,
+            actions: [{ type: 'update_field', page, field: 'title', value: 'MOCK 短标题' }],
+          });
+        } else {
+          content = JSON.stringify({
+            reply: `好，我重写第 ${page} 页。`,
+            actions: [{ type: 'rewrite_page', page, instruction: userText }],
+          });
+        }
+      } else if (/主题|配色/.test(userText)) {
+        content = JSON.stringify({ reply: '好，换成暖色主题。', actions: [{ type: 'set_theme', theme: 'warm' }] });
+      } else if (/讲什么|几页|什么内容/.test(userText)) {
+        content = JSON.stringify({ reply: '这份稿子一共 4 页，当前页讲的是要点。', actions: [] });
+      } else {
+        // 裸主题：按"新做一份"处理（与旧行为兼容）
+        content = JSON.stringify({
+          reply: `好，我按「${userText}」出一份新稿。`,
+          actions: [{ type: 'create_deck', topic: userText, pages: PAGES }],
+        });
+      }
     } else {
       content = JSON.stringify(isOutline ? outline() : pageContent());
     }

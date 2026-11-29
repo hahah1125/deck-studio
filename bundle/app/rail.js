@@ -1,4 +1,5 @@
 // 左栏：大纲（置顶常驻）+ 页面缩略图（可滚动）
+// 与看板一样做增量更新：只替换内容变化的行/缩略图，避免整栏重刷。
 import { esc } from './util.js';
 import { renderSlideHTML } from '../core/render-html.js';
 
@@ -10,28 +11,64 @@ const LAYOUT_LABEL = {
   hero: '封面',
 };
 
-export function renderOutline(el, deck, activeIndex) {
-  el.innerHTML = deck.pages
-    .map(
-      (p, i) => `<li class="orow${i === activeIndex ? ' is-active' : ''}" data-index="${i}">
-        <span class="ono">${String(i + 1).padStart(2, '0')}</span>
-        <span class="ott">${esc(p.title || '（无标题）')}</span>
-        <span class="olay">${LAYOUT_LABEL[p.layoutHint] || ''}</span>
-      </li>`
-    )
-    .join('');
+const rowHash = (p, i) => JSON.stringify([p.id, p.title, p.layoutHint, i]);
+const thumbHash = (p, i, theme) => JSON.stringify([p.id, p.title, p.lead, p.bullets, p.media, p.layoutHint, theme, i]);
+
+const rowHTML = (p, i, active) => `<li class="orow${i === active ? ' is-active' : ''}" data-index="${i}" data-pid="${p.id}" data-hash="${encodeURIComponent(rowHash(p, i))}">
+  <span class="ono">${String(i + 1).padStart(2, '0')}</span>
+  <span class="ott">${esc(p.title || '（无标题）')}</span>
+  <span class="olay">${LAYOUT_LABEL[p.layoutHint] || ''}</span>
+</li>`;
+
+export function paintOutline(el, deck, active) {
+  const rows = [...el.children];
+  const sameShape = rows.length === deck.pages.length && rows.every((r, i) => r.dataset.pid === deck.pages[i].id);
+
+  if (!sameShape) {
+    el.innerHTML = deck.pages.map((p, i) => rowHTML(p, i, active)).join('');
+    return;
+  }
+
+  deck.pages.forEach((p, i) => {
+    const row = rows[i];
+    if (row.dataset.hash !== encodeURIComponent(rowHash(p, i))) {
+      row.outerHTML = rowHTML(p, i, active);
+    } else {
+      row.classList.toggle('is-active', i === active);
+    }
+  });
+}
+
+function thumbHTML(p, i, active, theme, scale) {
+  return `<button class="thumb${i === active ? ' is-active' : ''}" data-index="${i}" data-pid="${p.id}"
+    data-hash="${encodeURIComponent(thumbHash(p, i, theme))}" title="${esc(p.title)}">
+    ${renderSlideHTML(p, theme, { scale })}
+    <span class="thumb-no">${i + 1}</span>
+  </button>`;
 }
 
 /** 缩略图按容器宽度自适应缩放，铺满格子 */
-export function renderThumbs(el, deck, activeIndex, theme) {
+export function paintThumbs(el, deck, active, theme) {
   const width = (el.clientWidth || 200) - 2;
   const scale = width / 1280;
-  el.innerHTML = deck.pages
-    .map(
-      (p, i) => `<button class="thumb${i === activeIndex ? ' is-active' : ''}" data-index="${i}" title="${esc(p.title)}">
-        ${renderSlideHTML(p, theme, { scale })}
-        <span class="thumb-no">${i + 1}</span>
-      </button>`
-    )
-    .join('');
+  const items = [...el.children];
+  const sameShape = items.length === deck.pages.length && items.every((t, i) => t.dataset.pid === deck.pages[i].id);
+
+  if (!sameShape) {
+    el.innerHTML = deck.pages.map((p, i) => thumbHTML(p, i, i === active, theme, scale)).join('');
+    return;
+  }
+
+  deck.pages.forEach((p, i) => {
+    const t = items[i];
+    if (t.dataset.hash !== encodeURIComponent(thumbHash(p, i, theme))) {
+      t.outerHTML = thumbHTML(p, i, i === active, theme, scale);
+    } else {
+      t.classList.toggle('is-active', i === active);
+    }
+  });
 }
+
+// 兼容旧调用
+export const renderOutline = paintOutline;
+export const renderThumbs = paintThumbs;

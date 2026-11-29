@@ -70,3 +70,25 @@ export async function removeDeck(id) {
     /* 忽略 */
   }
 }
+
+/* ---------- 对话记录（每份稿子一份） ---------- */
+const chatKey = (id) => `ds.chat.${id}.v1`;
+
+export async function loadChat(deckId) {
+  const p = getPlatform();
+  try {
+    const msgs = await p.storage.get(chatKey(deckId));
+    return Array.isArray(msgs) ? msgs : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveChat(deckId, messages) {
+  const p = getPlatform();
+  try {
+    await p.storage.set(chatKey(deckId), messages.slice(-200));
+  } catch {
+    /* 忽略 */
+  }
+}
