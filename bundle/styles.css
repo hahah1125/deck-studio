@@ -108,6 +108,7 @@ main {
   position: relative; width: 100%; aspect-ratio: 16 / 9; padding: 0;
   border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
   background: #000; cursor: pointer; display: block;
+  flex: 0 0 auto;
 }
 .thumb > .slide { position: absolute; top: 0; left: 0; pointer-events: none; }
 .thumb.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255, 158, 108, 0.2); }
@@ -213,14 +214,14 @@ main {
 /* 工作区 / 项目（仿 DSH 左栏） */
 .rail .ws-wrap, .rail .proj-wrap { padding: 8px 10px 4px; border-bottom: 1px solid var(--line); }
 .rail .ws-list, .rail .proj-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.rail .wsrow, .rail .projrow {
+.rail .wsrow, .rail .projrow, .rail .export-row {
   display: flex; align-items: center; gap: 6px; cursor: pointer;
   padding: 5px 7px; border-radius: 7px; font-size: 12.5px; color: var(--muted);
 }
-.rail .wsrow:hover, .rail .projrow:hover { background: rgba(255, 255, 255, 0.04); color: var(--fg); }
+.rail .wsrow:hover, .rail .projrow:hover, .rail .export-row:hover { background: rgba(255, 255, 255, 0.04); color: var(--fg); }
 .rail .wsrow.is-active { background: rgba(255, 158, 108, 0.12); color: var(--fg); }
 .rail .projrow.is-active { background: rgba(255, 158, 108, 0.08); color: var(--fg); }
-.rail .wsname, .rail .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail .wsname, .rail .pname, .rail .export-row .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rail .wscount, .rail .pcount { font-size: 11px; opacity: 0.55; }
 .rail .proj-empty { padding: 4px 7px; font-size: 12px; color: var(--muted); opacity: 0.7; }
 .rail-add {
@@ -254,6 +255,38 @@ main {
   .deck-select { display: none; }
   .topbar .badge { display: none; }
 }
+
+/* 中栏：看板 + 底部输入框（像 DSH 的 composer） */
+.stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.stage .board-wrap { flex: 1; min-height: 0; }
+.composer-wrap {
+  padding: 10px 18px 14px; display: flex; justify-content: center;
+  border-top: 1px solid var(--line); background: var(--panel);
+}
+.composer-wrap .composer { width: min(760px, 100%); border-top: none; padding: 0; }
+
+/* 右栏：页面缩略图 + 对话 */
+.side {
+  border-left: 1px solid var(--line); background: var(--panel);
+  display: flex; flex-direction: column; min-height: 0;
+}
+.pages-wrap {
+  flex: 0 0 44%; min-height: 0; display: flex; flex-direction: column;
+  padding: 10px 10px 8px; border-bottom: 1px solid var(--line);
+}
+.pages-wrap .thumbs {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start;
+}
+.side .chat { flex: 1; min-height: 0; border-left: none; border-top: none; background: transparent; }
+
+/* 左栏文件树 */
+.proj-list.tree .projrow { padding-left: 6px; }
+.proj-list.tree .picon { width: 14px; text-align: center; color: var(--dim); font-size: 11px; }
+.proj-list.tree .projrow.is-active .picon { color: var(--accent); }
+.exports-wrap { max-height: 132px; display: flex; flex-direction: column; }
+.exports-wrap .proj-list { overflow-y: auto; }
+.export-row { opacity: 0.8; cursor: default; }
 
 .empty-state {
   height: 100%; display: flex; flex-direction: column;

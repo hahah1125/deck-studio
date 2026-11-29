@@ -56,16 +56,26 @@ export function paintThumbs(el, deck, active, theme) {
 
   if (!sameShape) {
     el.innerHTML = deck.pages.map((p, i) => thumbHTML(p, i, i === active, theme, scale)).join('');
-    return;
+  } else {
+    deck.pages.forEach((p, i) => {
+      const t = items[i];
+      if (t.dataset.hash !== encodeURIComponent(thumbHash(p, i, theme))) {
+        t.outerHTML = thumbHTML(p, i, i === active, theme, scale);
+      } else {
+        t.classList.toggle('is-active', i === active);
+      }
+    });
   }
+  requestAnimationFrame(() => fitThumbs(el));
+}
 
-  deck.pages.forEach((p, i) => {
-    const t = items[i];
-    if (t.dataset.hash !== encodeURIComponent(thumbHash(p, i, theme))) {
-      t.outerHTML = thumbHTML(p, i, i === active, theme, scale);
-    } else {
-      t.classList.toggle('is-active', i === active);
-    }
+/** 布局变化后按每个缩略图的实际宽度重设缩放 */
+export function fitThumbs(el) {
+  el.querySelectorAll('.thumb').forEach((t) => {
+    const w = t.clientWidth;
+    if (!w) return;
+    const slide = t.querySelector('.slide');
+    if (slide) slide.style.transform = `scale(${w / 1280})`;
   });
 }
 
@@ -87,14 +97,31 @@ export function paintWorkspaces(el, list, activeId) {
 
 export function paintProjects(el, decks, activeId) {
   if (!decks.length) {
-    el.innerHTML = '<li class="proj-empty">还没有项目</li>';
+    el.innerHTML = '<li class="proj-empty">还没有文件</li>';
     return;
   }
   el.innerHTML = decks
     .map(
       (d) => `<li class="projrow${d.id === activeId ? ' is-active' : ''}" data-id="${d.id}" title="${esc(d.title)}">
+        <span class="picon">▤</span>
         <span class="pname">${esc(d.title)}</span>
         <span class="pcount">${d.pages ?? 0}</span>
+      </li>`
+    )
+    .join('');
+}
+
+/** 导出过的文件（只显示，不可点开） */
+export function paintExports(el, list) {
+  if (!list.length) {
+    el.innerHTML = '<li class="proj-empty">还没有导出的文件</li>';
+    return;
+  }
+  el.innerHTML = list
+    .map(
+      (e) => `<li class="export-row" title="${esc(new Date(e.at).toLocaleString())}">
+        <span class="picon">⇩</span>
+        <span class="pname">${esc(e.name)}</span>
       </li>`
     )
     .join('');

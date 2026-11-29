@@ -94,6 +94,31 @@ export async function saveWorkspaces(list) {
   }
 }
 
+/* ---------- 导出记录（左栏文件树里可见） ---------- */
+const EXPORTS_KEY = 'ds.exports.v1';
+
+export async function loadExports() {
+  const p = getPlatform();
+  try {
+    const list = await p.storage.get(EXPORTS_KEY);
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addExport(name) {
+  const p = getPlatform();
+  const list = (await loadExports()).filter((e) => e.name !== name);
+  list.unshift({ name, at: Date.now() });
+  try {
+    await p.storage.set(EXPORTS_KEY, list.slice(0, 20));
+  } catch {
+    /* 忽略 */
+  }
+  return list.slice(0, 20);
+}
+
 /* ---------- 对话记录（每份稿子一份） ---------- */
 const chatKey = (id) => `ds.chat.${id}.v1`;
 

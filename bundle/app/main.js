@@ -4,13 +4,13 @@ import { createSession, applyOp, undo, redo, snapshot } from '../core/session.js
 import { renderSlideHTML } from '../core/render-html.js';
 import { readPptxBuffer, toPages } from '../core/pptx.js';
 import { paintBoard, beginEdit } from './board.js';
-import { paintOutline, paintThumbs, paintWorkspaces, paintProjects } from './rail.js';
+import { paintOutline, paintThumbs, paintWorkspaces, paintProjects, paintExports } from './rail.js';
 import { createClient } from './llm.js';
 import { generateOutline, fillPages, createToken, revisePage } from './pipeline.js';
 import { downloadPresentation } from './export.js';
 import { pageToDataURL, compressImage } from './canvas-render.js';
 import { detectPlatform } from './platform.js';
-import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat, loadWorkspaces, saveWorkspaces, removeDeck } from './storage.js';
+import { loadLibrary, loadDeck, saveDeck, loadChat, saveChat, loadWorkspaces, saveWorkspaces, removeDeck, loadExports, addExport } from './storage.js';
 import { chatOnce } from './chat.js';
 import { localRoute } from './router.js';
 import { runAgentLoop } from './agent.js';
@@ -91,6 +91,7 @@ const state = {
   messages: [],
   workspaces: [],
   activeWs: null,
+  exports: [],
   client: createClient(platform),
 };
 
@@ -120,6 +121,7 @@ async function boot() {
     state.library = await loadLibrary();
   }
 
+  state.exports = await loadExports();
   state.workspaces = await loadWorkspaces();
   state.activeWs = params.get('ws') || prefs.activeWs || state.workspaces[0].id;
   if (!state.workspaces.some((w) => w.id === state.activeWs)) state.activeWs = state.workspaces[0].id;
@@ -163,7 +165,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.20</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.21</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <div class="actions">
@@ -193,22 +195,37 @@ app.innerHTML = `
         <ul id="wsList" class="ws-list"></ul>
       </section>
       <section class="proj-wrap">
-        <h2><span class="label">项目</span><button id="addProjBtn" class="rail-add" title="新建项目">＋</button></h2>
-        <ul id="projList" class="proj-list"></ul>
+        <h2><span class="label">文件</span><button id="addProjBtn" class="rail-add" title="新建演示稿">＋</button></h2>
+        <ul id="projList" class="proj-list tree"></ul>
+      </section>
+      <section class="proj-wrap exports-wrap">
+        <h2><span class="label">导出</span></h2>
+        <ul id="exportList" class="proj-list tree"></ul>
       </section>
       <section class="outline-wrap">
         <h2><span class="label">大纲</span> <span class="count">${state.session.pages.length} 页</span></h2>
         <ol id="outline" class="outline"></ol>
       </section>
-      <section class="thumbs-wrap">
+    </aside>
+
+    <section class="stage">
+      <div class="board-wrap" id="boardWrap"></div>
+      <div class="composer-wrap">
+        <div class="composer">
+          <textarea id="input" rows="1" placeholder="和 AI 说：第 3 页改成对比 / 整份稿补备注…"></textarea>
+          <button class="primary">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="pages-wrap">
         <h2><span class="label">页面</span> <span class="count">${esc(state.session.theme)}</span></h2>
         <div id="thumbs" class="thumbs"></div>
       </section>
-    </aside>
-    <section class="board-wrap" id="boardWrap"></section>
-    <aside class="chat">
-      <div class="chat-log" id="chatLog"></div>
-      <div class="composer"><textarea id="input" rows="1" placeholder="说说你想怎么改…"></textarea><button class="primary">发送</button></div>
+      <section class="chat">
+        <div class="chat-log" id="chatLog"></div>
+      </section>
     </aside>
   </main>
 `;
@@ -386,6 +403,8 @@ function render() {
       .join('');
   }
 
+  const exportEl = document.getElementById('exportList');
+  if (exportEl) paintExports(exportEl, state.exports);
   const wsEl = document.getElementById('wsList');
   if (wsEl) paintWorkspaces(wsEl, state.workspaces, state.activeWs);
   const projEl = document.getElementById('projList');
@@ -698,6 +717,8 @@ document.getElementById('exportBtn').addEventListener('click', async () => {
   try {
     const out = await downloadPresentation(snapshot(state.session), window.PptxGenJS, platform);
     note.textContent = `已导出：${out.filename}`;
+    state.exports = await addExport(out.filename);
+    paintExports(document.getElementById('exportList'), state.exports);
   } catch (e) {
     note.textContent = `导出失败：${e.message}`;
   }
