@@ -77,6 +77,13 @@ check('"做一份关于 AI 的 PPT"也能建稿', () => {
   assert.match(out.actions[0].topic, /AI/);
 });
 
+check('页数（12 页）会透传到建稿', () => {
+  const out = r('涡轮火箭组合循环（TRCC）介绍，12页');
+  assert.equal(out.actions[0].type, 'create_deck');
+  assert.equal(out.actions[0].pages, 12);
+  assert.match(out.actions[0].topic, /TRCC/);
+});
+
 check('页面/块操作不误判成新主题', () => {
   assert.equal(r('把第 3 页的要点块整体往下移 0.4 英寸'), null);
   assert.equal(r('第 3 页加个图表'), null);

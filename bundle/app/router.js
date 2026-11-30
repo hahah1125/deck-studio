@@ -19,17 +19,23 @@ export function localRoute(text, { pageCount = 0, activeIndex = 0 } = {}) {
   // 输入主题 → 直接建稿（不先问模型、不先搜资料）
   const isGreeting = /^(你好|您好|hi|hello|在吗|嗨)[!！。\s]*$/i.test(t);
   const isQuestion = /[?？]|^(怎么|为什么|为何|什么|如何|哪|是否|能不能|可不可以)/.test(t) || /(什么|怎么|如何|为什么|多少|哪些)/.test(t);
-  const isEdit = /(改|换|删|插|加|调|重写|补|拆|合并|移动|移|挪|缩放|对齐|放大|缩小|导出|保存|撤销|确认|取消|找|搜|配|导入|上传|选|打开|查看|讲讲|说说|看看|检查|想想|第\s*\d+\s*页|页|块|框|图|表|背景|主题|标题|要点|备注|颜色|字号|位置)/.test(t);
+  const isEdit = /(改|换|删|插|加|调|重写|补|拆|合并|移动|移|挪|缩放|对齐|放大|缩小|导出|保存|撤销|确认|取消|找|搜|配|导入|上传|选|打开|查看|讲讲|说说|看看|检查|想想|第\s*\d+\s*页|页面|块|框|图|表|背景|主题|标题|要点|备注|颜色|字号|位置)/.test(t);
   const explicitMake = /(做|生成|写|来|出|创建).{0,8}(一份|一个|个|份|套)?\s*(ppt|幻灯片|演示|汇报|稿)/i.test(t);
   const topicLike = t.length >= 4 && t.length <= 40 && !isGreeting && !isQuestion && !isEdit && !/https?:/i.test(t);
   if (explicitMake || topicLike) {
-    const topic = t
-      .replace(/^(帮我|请|麻烦|给我)?\s*(做|生成|写|来|出|创建)?\s*(一份|一个|个|份|套)?\s*(关于)?\s*/i, '')
-      .replace(/(的)?\s*(ppt|幻灯片|演示|汇报|稿)$/i, '')
-      .trim() || t;
+    const want = Number((/(\d+)\s*页/.exec(t) || [])[1]);
+    const pages = Number.isFinite(want) && want >= 4 && want <= 24 ? want : 8;
+    const topic =
+      t
+        .replace(/^(帮我|请|麻烦|给我)?\s*(做|生成|写|来|出|创建)?\s*(一份|一个|个|份|套)?\s*(关于)?\s*/i, '')
+        .replace(/(的)?\s*(ppt|幻灯片|演示|汇报|稿)$/i, '')
+        .replace(/\d+\s*页/g, '')
+        .replace(/^(介绍|介绍一下|讲讲)\s*/i, '')
+        .replace(/[，,\s]+$/g, '')
+        .trim() || t;
     return {
-      actions: [{ type: 'create_deck', topic, pages: 8 }],
-      reply: `好，我按「${topic}」出 8 页：先给大纲，再逐页写正文。`,
+      actions: [{ type: 'create_deck', topic, pages }],
+      reply: `好，我按「${topic}」出 ${pages} 页：先给大纲，再逐页写正文。`,
     };
   }
 

@@ -232,7 +232,7 @@ function persist() {
 const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.60</span></div>
+    <div class="brand"><span class="spark">◆</span> Deck Studio <span class="badge">v0.0.61</span></div>
     <select id="deckSel" class="deck-select" title="切换演示稿"></select>
     <div class="title">${esc(state.session.title)}</div>
     <span id="saveState" class="save-state"></span>
@@ -1959,7 +1959,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 /* ---------- 生成 ---------- */
-async function startGeneration(topic) {
+async function startGeneration(topic, pages = 8) {
   state.busy = true;
   state.token = createToken();
   const title = [...String(topic)].slice(0, 24).join('');
@@ -1982,7 +1982,7 @@ async function startGeneration(topic) {
       session: state.session,
       client: state.client,
       topic,
-      pages: 8,
+      pages,
       onEvent: (e) => {
         if (e.type === 'outline') note.textContent = `结构出来了：${e.pages} 页。`;
       },
@@ -2263,6 +2263,7 @@ async function handleUserText(text) {
   pending.classList.add('pending');
   try {
     let createdTopic = null;
+    let createdPages = 8;
     const before = state.session.pages.length;
     let reply = '';
     if (platform.tools === false) {
@@ -2287,8 +2288,9 @@ async function handleUserText(text) {
         history: state.messages.slice(0, -1),
         userText: text,
         allowDelete: false,
-        onCreateDeck: (topic) => {
+        onCreateDeck: (topic, pages) => {
           createdTopic = topic;
+          createdPages = Number(pages) || 8;
         },
         onEvent: (e) => {
           if (e.type === 'tool_done') chatNote(`　→ ${e.result}`, { persist: false });
@@ -2303,9 +2305,15 @@ async function handleUserText(text) {
       pushMsg('assistant', '（你切换了项目，这条指令没有执行；需要的话在新项目里再说一次。）');
       return;
     }
-    pushMsg('assistant', reply || '（模型没有回话）');
+    const genericReply = /^[（(【\[]?(做完了|完成了|好了|done|完成|ok)[)）】\]]?[。.!！]?$/i.test(String(reply || '').trim());
+    pushMsg(
+      'assistant',
+      genericReply
+        ? `这一轮结束：当前 ${state.session.pages.length} 页，改动已保存（可 Ctrl+Z 撤销）。`
+        : reply || '（模型没有回话）'
+    );
     if (createdTopic) {
-      await startGeneration(createdTopic);
+      await startGeneration(createdTopic, createdPages);
       return;
     }
     if (state.session.pages.length !== before) {
@@ -2335,7 +2343,7 @@ async function runActions(actions, opts = {}) {
     }
     try {
       if (a.type === 'create_deck') {
-        await startGeneration(a.topic);
+        await startGeneration(a.topic, Number(a.pages) || 8);
         out.push(`已按你的要求新建《${a.topic}》`);
         continue;
       }
@@ -2410,7 +2418,7 @@ async function runActions(actions, opts = {}) {
 async function handleIntent(payload) {
   const p = payload || {};
   if (p.action === 'create_deck' && p.topic) {
-    await startGeneration(String(p.topic));
+    await startGeneration(String(p.topic), Number(p.pages) || 8);
     return;
   }
   if (p.action === 'edit_page' && Number.isInteger(p.page)) {
